@@ -17,3 +17,9 @@ npm run icons     # znovu vygeneruje PNG ikony PWA
 
 Struktura: `src/engine/` (čisté TS, bez Reactu/DOM), `src/audio/` (procedurální Web Audio), `src/store/` (Zustand + persist),
 `src/views/` (4 pracoviště), `src/components/` (shell, modály, UI prvky).
+
+## GitHub Pages
+
+Workflow `.github/workflows/pages.yml` při každém pushi spustí testy, sestaví hru a nasadí ji na GitHub Pages.
+Jednorázově je potřeba v repozitáři zvolit **Settings → Pages → Source: GitHub Actions**.
+Hra pak běží na `https://stepanvcelak11.github.io/N-co-/` včetně offline režimu a instalace na plochu.
