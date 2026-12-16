@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { STATUS } from '../theme';
 import { CATALOG, STAGE_INFO, WEATHER_INFO, contextMultiplier } from '../engine/catalog';
 import { BATTLE, FACTION_INFO, NODES, currentStage, enemyOf } from '../engine/campaign';
 import { forecastBattle } from '../engine/simulation';
@@ -224,7 +225,10 @@ export function MapView() {
               <ReportLines report={report} />
             </>
           ) : (
-            <p className="text-[11px] italic text-ash">Zatím žádné hlášení. První bitevní den začne po přeskupení armád.</p>
+            <>
+              <p className="mb-2 text-[11px] italic text-ash">Zatím žádné hlášení. První bitevní den začne po přeskupení armád.</p>
+              <ForecastBlock att={fc.att} def={fc.def} attacker={op.attacker} />
+            </>
           )}
         </Panel>
       </div>
@@ -287,6 +291,43 @@ function TerritoryOverview({ game, selected, onSelect }: { game: ReturnType<type
           <span style={{ color: CHART.ALLIANCE }}>{fmt(income('ALLIANCE'))}</span> zl./den
         </span>
       </div>
+    </div>
+  );
+}
+
+/** Tomorrow's expected clash, as two bars and a plain-language verdict. */
+function ForecastBlock({ att, def, attacker }: { att: number; def: number; attacker: Faction }) {
+  const defender = enemyOf(attacker);
+  const max = Math.max(att, def, 1);
+  const r = att / Math.max(1, def);
+  const verdict =
+    r > 1.25
+      ? { text: `${FACTION_INFO[attacker].short} nejspíš prolomí obranu. Chcete-li to zastavit, posilte ${FACTION_INFO[defender].short}.`, kind: 'bad' as const }
+      : r < 0.8
+        ? { text: `Obrana ${FACTION_INFO[defender].short} útok nejspíš odrazí.`, kind: 'good' as const }
+        : { text: 'Vyrovnaný střet. O výsledku rozhodnou dodávky a počasí.', kind: 'warn' as const };
+  const row = (f: Faction, v: number, role: string) => (
+    <div>
+      <div className="mb-0.5 flex justify-between text-[10px]">
+        <span className="font-semibold" style={{ color: CHART[f] }}>
+          {FACTION_INFO[f].short} · {role}
+        </span>
+        <span className="font-mono text-parchment">{fmt(v)}</span>
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-[#0a0c0f] ring-1 ring-slate-edge">
+        <div className="h-full rounded-full" style={{ width: `${(v / max) * 100}%`, background: CHART[f] }} />
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-1.5 rounded border border-slate-edge bg-[#0f1216] p-2">
+      <div className="text-[10px] uppercase tracking-widest text-ash">Předpověď střetu</div>
+      {row(attacker, att, 'útok')}
+      {row(defender, def, 'obrana')}
+      <p className="rounded px-2 py-1 text-[11px] font-semibold leading-snug" style={{ color: STATUS[verdict.kind], background: `${STATUS[verdict.kind]}1f`, boxShadow: `inset 0 0 0 1px ${STATUS[verdict.kind]}55` }}>
+        {verdict.text}
+      </p>
+      <p className="text-[10px] text-ash">Počítá se s vojskem, morálkou, hybností a zbraněmi, které strany už mají. Vaše dodávky pruhy posunou.</p>
     </div>
   );
 }

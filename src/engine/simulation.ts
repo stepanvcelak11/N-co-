@@ -952,7 +952,7 @@ export function forecastBattle(state: GameState): { attacker: Faction; att: numb
   const node = NODES[op.nodeId];
   const calc = (f: Faction, defending: boolean) => {
     const fs = s.factions[f];
-    let p = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * (defending ? node.defenseBonus : 1);
+    let p = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * (defending ? node.defenseBonus : 1) * (1 + (fs.edge ?? 0));
     for (const l of s.arsenal.filter((x) => x.owner === f)) {
       const d = CATALOG[l.itemId];
       const ctx =
