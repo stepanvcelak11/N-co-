@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { RESOURCE_INFO, WORKSHOP_INFO } from '../engine/catalog';
-import { FACTION_INFO } from '../engine/campaign';
 import { ECONOMY, SYMPATHY_NAME, TRAIT_INFO } from '../engine/economy';
 import {
   VICTORY,
@@ -16,14 +15,14 @@ import {
   stockValue,
   totalBonds,
 } from '../engine/simulation';
-import type { ChronicleKind, GameState, Master } from '../engine/types';
+import type { ChronicleKind, GameState, Master, WorkshopId } from '../engine/types';
 import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
-import { LedgerChart, Ring } from '../art/charts';
+import { CHART, LedgerChart, Ring } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
-import { RESOURCE_COLOR } from '../theme';
+import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 
 function Market({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
@@ -87,39 +86,64 @@ function Market({ game }: { game: GameState }) {
   );
 }
 
+function loyaltyColor(v: number) {
+  return v < 25 ? STATUS.bad : v < 45 ? STATUS.warn : STATUS.good;
+}
+
 function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameState }) {
   const run = useGame((s) => s.run);
-  const sympColor = m.sympathy === 'NEUTRAL' ? '#8b909c' : FACTION_INFO[m.sympathy].color;
+  const sympColor = m.sympathy === 'NEUTRAL' ? STATUS.muted : CHART[m.sympathy];
   const slotTaken = !!game.workshops[m.specialty].masterId;
+  const wc = WORKSHOP_COLOR[m.specialty];
+  const lc = loyaltyColor(m.loyalty);
   return (
-    <li className="rounded border border-slate-edge bg-slate-raised/30 p-1.5 text-[11px]">
-      <div className="flex items-center gap-1.5">
-        <MasterAvatar m={m} size={38} />
+    <li className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${wc}` }}>
+      <div className="flex items-center gap-1.5 pl-1">
+        <div className="relative shrink-0">
+          <MasterAvatar m={m} size={38} />
+          <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border border-coal" style={{ background: wc }}>
+            <WorkshopIcon id={m.specialty} size={11} />
+          </span>
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <WorkshopIcon id={m.specialty} size={16} />
-            <span className="truncate font-semibold">{m.name}</span>
+            <span className="truncate font-semibold text-parchment">{m.name}</span>
+            <span className="shrink-0 text-[10px]" style={{ color: wc }}>
+              · {WORKSHOP_INFO[m.specialty].name}
+            </span>
           </div>
           <p className="truncate text-[10px] italic text-ash">{m.bio}</p>
         </div>
-        <Tag color={sympColor}>{SYMPATHY_NAME[m.sympathy]}</Tag>
-        <Tag color="#d4a359" title={TRAIT_INFO[m.trait].desc}>
-          {TRAIT_INFO[m.trait].name}
-        </Tag>
-      </div>
-      <div className="mt-1 flex items-center gap-2">
-        <div className="flex-1">
-          <Meter value={m.loyalty} color={m.loyalty < 25 ? '#e5584a' : m.loyalty < 45 ? '#f0a33c' : '#4cc38a'} label="Loajalita" right={Math.round(m.loyalty)} thin />
+        <div className="flex shrink-0 flex-col items-end gap-0.5">
+          <Pill color={sympColor} title="Sympatie mistra — sabotáž této strany mu bere loajalitu">
+            {m.sympathy === 'NEUTRAL' ? '◯' : '⚑'} {SYMPATHY_NAME[m.sympathy]}
+          </Pill>
+          <Pill color="#d4a359" title={TRAIT_INFO[m.trait].desc}>
+            ✦ {TRAIT_INFO[m.trait].name}
+          </Pill>
         </div>
-        <span className="text-[10px] text-ash">
-          {m.dailyWage} zl./d · zrychlení {Math.round(m.speedBonus * 100)} %
-        </span>
       </div>
-      <div className="mt-1 flex gap-1">
+      <div className="mt-1 flex flex-wrap items-center gap-1 pl-1">
+        <Pill color="#f2c14e" title="Denní mzda">
+          <Coin size={9} /> {m.dailyWage}/den
+        </Pill>
+        <Pill kind="info" title="Šance zkrátit výrobu o den">
+          ⚡ +{Math.round(m.speedBonus * 100)} %
+        </Pill>
+        {hired && m.loyalty < 25 && (
+          <Pill kind="bad" solid title="Pod 15 loajality mistr uteče a prozradí vás">
+            ⚠ hrozí útěk
+          </Pill>
+        )}
+        <div className="min-w-[110px] flex-1">
+          <Meter value={m.loyalty} color={lc} label="Loajalita" right={Math.round(m.loyalty)} thin />
+        </div>
+      </div>
+      <div className="mt-1 flex gap-1 pl-1">
         {hired ? (
           <>
-            <Btn small onClick={() => run((s) => payBonus(s, m.id), 'coins')} disabled={game.gold < 150}>
-              Prémie 150 zl.
+            <Btn small variant="brass" onClick={() => run((s) => payBonus(s, m.id), 'coins')} disabled={game.gold < 150}>
+              🎁 Prémie 150 zl.
             </Btn>
             <Btn small variant="danger" onClick={() => run((s) => dismissMaster(s, m.id))}>
               Propustit
@@ -127,7 +151,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
           </>
         ) : (
           <Btn small variant="brass" onClick={() => run((s) => hireMaster(s, m.id), 'hammer')} disabled={slotTaken || game.gold < m.dailyWage * 3}>
-            {slotTaken ? `${WORKSHOP_INFO[m.specialty].name} obsazena` : `Najmout (nástupné ${m.dailyWage * 3})`}
+            {slotTaken ? `${WORKSHOP_INFO[m.specialty].name} obsazena` : `🤝 Najmout (nástupné ${m.dailyWage * 3})`}
           </Btn>
         )}
       </div>
@@ -135,15 +159,72 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
   );
 }
 
+/** One tile per workshop: who runs it, or an empty dashed slot. */
+function MasterSlots({ game }: { game: GameState }) {
+  return (
+    <div className="grid grid-cols-4 gap-1">
+      {(Object.keys(WORKSHOP_INFO) as WorkshopId[]).map((id) => {
+        const wc = WORKSHOP_COLOR[id];
+        const m = game.masters.find((x) => x.id === game.workshops[id].masterId);
+        return (
+          <div
+            key={id}
+            className={cx('flex flex-col items-center gap-0.5 rounded p-1 text-center', !m && 'border border-dashed')}
+            style={m ? { background: `${wc}1a`, boxShadow: `inset 0 2px 0 ${wc}` } : { borderColor: `${wc}66` }}
+            title={m ? `${m.name} — ${WORKSHOP_INFO[id].name}` : `${WORKSHOP_INFO[id].name}: bez mistra`}
+          >
+            <div className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: wc }}>
+              <WorkshopIcon id={id} size={12} />
+              <span className="truncate">{WORKSHOP_INFO[id].name}</span>
+            </div>
+            {m ? (
+              <>
+                <MasterAvatar m={m} size={30} />
+                <div className="w-full truncate text-[10px] text-parchment">{m.name.split(' ')[0]}</div>
+                <div className="h-1 w-full overflow-hidden rounded-full bg-[#0a0c0f]">
+                  <div className="h-full" style={{ width: `${m.loyalty}%`, background: loyaltyColor(m.loyalty) }} />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="grid h-[30px] w-[30px] place-items-center rounded-full border border-dashed text-sm" style={{ borderColor: `${wc}66`, color: `${wc}aa` }}>
+                  +
+                </div>
+                <div className="text-[10px] text-ash">volné místo</div>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function StaffHead({ icon, color, children }: { icon: string; color: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-1 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color, background: `linear-gradient(90deg, ${color}22, transparent)` }}>
+      <span aria-hidden>{icon}</span>
+      {children}
+    </div>
+  );
+}
+
 function Staff({ game }: { game: GameState }) {
+  const wages = game.masters.reduce((a, m) => a + m.dailyWage, 0);
   return (
     <div data-tut="staff" className="space-y-2">
       <div>
-        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Vaši mistři ({game.masters.length}/4)</div>
-        {game.masters.length ? <ul className="space-y-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>Žádní mistři.</Empty>}
+        <StaffHead icon="🏭" color="#56c28a">
+          Obsazení dílen ({game.masters.length}/4) · mzdy mistrů {wages} zl./den
+        </StaffHead>
+        <MasterSlots game={game} />
       </div>
       <div>
-        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Hostinec U Rezavé podkovy — uchazeči</div>
+        <StaffHead icon="👷" color="#f08a3c">Vaši mistři</StaffHead>
+        {game.masters.length ? <ul className="space-y-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>Žádní mistři — najměte je v hostinci níže.</Empty>}
+      </div>
+      <div>
+        <StaffHead icon="🍺" color="#d4a359">Hostinec U Rezavé podkovy — uchazeči</StaffHead>
         {game.masterPool.length ? <ul className="space-y-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>Nikdo nečeká.</Empty>}
       </div>
       <p className="text-[10px] text-ash">Mistr dává šanci zkrátit výrobu o den. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).</p>
