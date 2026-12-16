@@ -34,6 +34,14 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // React and Zustand change rarely: a separate chunk stays cached across game updates.
+        manualChunks: { vendor: ['react', 'react-dom', 'zustand'] },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

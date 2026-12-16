@@ -257,6 +257,7 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 15. **Přístupnost:** výrazný zlatý fokus pro ovládání klávesnicí na všech ovládacích prvcích, aria popisky u tlačítek jen s ikonou, `aria-current` v navigaci, `aria-pressed` u přepínačů, modální okna jako `role=dialog`. Při systémovém „omezit pohyb“ se animace vypnou. Tlačítka s cenou (Noční návštěva, prodej zpráv) mají jednotný tvar akce vlevo, mince s cenou vpravo.
 16. **Síň slávy:** souhrn (prstenec úspěšnosti, počet válek, vítězství, rekord zlata) a karty her se zlatým/červeným proužkem, štítkem obtížnosti v barvě (Učeň zelená → Železná pěst červená) a pruhem zlata vůči rekordu. Na konci hry kompaktní verze bez souhrnu.
 17. **Cesty k vítězství (Rozvaha):** místo tří prstenců s hustým textem karty s ikonou, počtem splněných podmínek (např. 1/3), celkovým pruhem podle nejslabší podmínky a seznamem podmínek, každá s ✓/○, hodnotou a vlastním pruhem v barvě frakce. Opravy rodu: Komisařka Lyra si zapsala / poslala.
+18. **Technika:** React a Zustand v samostatném balíku `vendor` (47 kB gzip), takže aktualizace hry stahuje jen kód hry (~100 kB gzip). Líné načítání obrazovek jsem záměrně nepoužil: přepnutí sekce by na Androidu probliklo a PWA stejně ukládá vše předem. Nový test `texts.test.ts` sbírá texty všech událostí (25 počátečních stavů) a kroniky z botem odehraných her a hlídá ženský rod u Komisařky Lyry a zbytky „(a)“, `undefined`, `NaN`.
 
 ## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
