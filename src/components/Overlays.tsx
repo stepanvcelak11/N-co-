@@ -13,13 +13,11 @@ import { ReportLines } from '../views/MapView';
 import { Btn, Modal, cx, fmt } from './ui';
 import { Medallion, TownScene } from '../art/scenes';
 import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
-import { STATUS } from '../theme';
+import { KIND_STYLE, STATUS } from '../theme';
 import { ledgerLook } from './ledgerIcon';
 import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
-import type { ChronicleKind } from '../engine/types';
 
-const KIND_ICON: Partial<Record<ChronicleKind, string>> = { TRADE: '💰', WORKSHOP: '⚒', INTRIGUE: '🕯', EVENT: '📜', FINANCE: '🏦' };
 import { warTension } from '../engine/advisor';
 
 export function EventModal() {
@@ -156,7 +154,9 @@ export function DayReportModal() {
               const col = c.tone === 'bad' ? '#e5584a' : c.tone === 'good' ? '#4cc38a' : c.tone === 'warn' ? '#f0a33c' : '#5aa9e6';
               return (
                 <li key={i} className="flex gap-1.5 rounded px-1.5 py-1 leading-snug text-parchment/90" style={{ background: `${col}14`, boxShadow: `inset 3px 0 0 ${col}` }}>
-                  <span className="shrink-0">{KIND_ICON[c.kind] ?? '•'}</span>
+                  <span className="shrink-0" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
+                    {KIND_STYLE[c.kind].icon}
+                  </span>
                   <span>{c.text}</span>
                 </li>
               );
@@ -715,6 +715,7 @@ export function Toasts() {
               {t.tone === 'bad' ? '⚠' : t.tone === 'good' ? '✓' : '•'}
             </span>
             <span className="line-clamp-2">{t.text}</span>
+            {(t.count ?? 1) > 1 && <span className="ml-auto shrink-0 self-start rounded-full bg-white/10 px-1.5 font-mono text-[10px]">×{t.count}</span>}
           </div>
         );
       })}

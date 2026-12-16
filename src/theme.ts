@@ -1,7 +1,7 @@
 // Visual identity: each part of the game has its own colour so the player always
 // knows where they are, and resources / states read at a glance instead of by text.
 import { createContext, useContext } from 'react';
-import type { Resource, WorkshopId } from './engine/types';
+import type { ChronicleKind, Resource, WorkshopId } from './engine/types';
 import type { ViewId } from './store/gameStore';
 
 export const SECTION: Record<ViewId, { color: string; tint: string; name: string }> = {
@@ -36,3 +36,13 @@ export const WORKSHOP_COLOR: Record<WorkshopId, string> = {
 
 /** Attack vs. defence are shown in two fixed colours across the whole game. */
 export const ROLE_COLOR = { ATTACK: '#ef6a52', DEFENSE: '#5aa9e6' } as const;
+
+/** Chronicle entry kinds: one icon and colour everywhere (kronika, zápisník, ranní hlášení). */
+export const KIND_STYLE: Record<ChronicleKind, { icon: string; color: string }> = {
+  WAR: { icon: '⚔', color: '#ef6a52' },
+  TRADE: { icon: '💰', color: '#f2c14e' },
+  FINANCE: { icon: '🏦', color: '#f2c14e' },
+  WORKSHOP: { icon: '⚒', color: '#f08a3c' },
+  INTRIGUE: { icon: '🕯', color: '#b48cf2' },
+  EVENT: { icon: '📜', color: '#5aa9e6' },
+};

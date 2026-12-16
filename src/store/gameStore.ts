@@ -63,6 +63,8 @@ export interface Toast {
   id: number;
   text: string;
   tone: 'good' | 'bad' | 'neutral';
+  /** Same message repeated while still on screen: shown once with ×N. */
+  count?: number;
 }
 
 interface Store {
@@ -253,7 +255,9 @@ export const useGame = create<Store>()(
       },
       toast: (text, tone = 'neutral') => {
         const id = toastId++;
-        set({ toasts: [...get().toasts.slice(-3), { id, text, tone }] });
+        const same = get().toasts.find((t) => t.text === text && t.tone === tone);
+        const rest = get().toasts.filter((t) => t !== same);
+        set({ toasts: [...rest.slice(-3), { id, text, tone, count: (same?.count ?? 1) + (same ? 1 : 0) }] });
         setTimeout(() => get().dismissToast(id), tone === 'bad' ? 5200 : 3800);
       },
       dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),

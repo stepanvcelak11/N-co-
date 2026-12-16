@@ -22,7 +22,7 @@ import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
-import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
+import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
 
 function Market({ game }: { game: GameState }) {
@@ -433,14 +433,6 @@ const KINDS: { value: ChronicleKind | 'ALL'; label: string; icon: string; color:
   { value: 'INTRIGUE', label: 'Intriky', icon: '🕯', color: '#b48cf2' },
   { value: 'EVENT', label: 'Události', icon: '📜', color: '#5aa9e6' },
 ];
-const KIND_STYLE: Record<ChronicleKind, { icon: string; color: string }> = {
-  WAR: { icon: '⚔', color: '#ef6a52' },
-  TRADE: { icon: '💰', color: '#f2c14e' },
-  FINANCE: { icon: '🏦', color: '#f2c14e' },
-  WORKSHOP: { icon: '⚒', color: '#f08a3c' },
-  INTRIGUE: { icon: '🕯', color: '#b48cf2' },
-  EVENT: { icon: '📜', color: '#5aa9e6' },
-};
 const TONE_COLOR = { good: '#4cc38a', bad: '#e5584a', warn: '#f0a33c', neutral: '' } as const;
 
 function Chronicle({ game }: { game: GameState }) {

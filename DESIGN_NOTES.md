@@ -261,6 +261,7 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 19. **Čitelná mapa:** mapa měří svou skutečnou šířku (ResizeObserver) a když by popisky uzlů vyšly pod 11 px, zvětší je a použije krátké názvy (Citadela, Doly, Pevnost, Most, Bažiny, Pánve, Přístav). Popisek má tečku a rámeček v barvě vlastníka uzlu a nikdy nepřeteče přes okraj mapy. GitHub Pages deploy s odděleným vendor balíkem ověřen (success).
 20. **Účetní položky s ikonami:** `ledgerLook()` třídí volný text položek (📦 dodávka v barvě frakce, 👷 mzdy, 🛒 nákup, 💰 prodej, 📜 dluhopisy, 🤝 lidé, 🕯 zprávy, 🌑 černý trh, 🗝 úplatky a špinavosti, 🏦 úvěr, 🏘 město). Rozvaha Dnes/Včera má souhrn +/−/čistý zisk a pruh velikosti každé položky; ranní hlášení ukazuje ikony u tří největších položek.
 21. **Haptika:** krátké vibrace na telefonech a tabletech: ťuknutí na konci klidného dne, dvojitý puls při bitvě, silný vzor při změně vlastníka uzlu, jemný při hotové výrobě, trojité při chybě a fanfára na konci hry. Lze vypnout v Pracovně (📳 Vibrace), ukládá se. Opraven dosud mrtvý gong při konci hry vyvolaném akcí. Zápisník (Co se stalo) má u peněz ikony podle druhu.
+22. **Jednotné ikony kroniky:** `KIND_STYLE` přesunuto do `theme.ts` a použito v Kronice, Zápisníku (Co se stalo) i ranním hlášení; válečné zápisy mají v hlášení nově ⚔ (dřív tečku). Toasty se stejným textem se nehromadí: zobrazí se jednou s počtem „×N“.
 
 ## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.

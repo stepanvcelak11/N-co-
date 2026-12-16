@@ -7,6 +7,7 @@ import { useGame } from '../store/gameStore';
 import { CHART } from '../art/charts';
 import { Btn, Modal, Seg, cx, fmt } from './ui';
 import { ledgerLook } from './ledgerIcon';
+import { KIND_STYLE } from '../theme';
 
 type Tab = 'overview' | 'plan' | 'done';
 
@@ -179,8 +180,11 @@ export function JournalModal() {
                       </li>
                     ))}
                     {chron.map((c, i) => (
-                      <li key={`c${i}`} className={cx('flex gap-2', c.tone === 'bad' ? 'text-[#f3c0b8]' : c.tone === 'good' ? 'text-[#a9e0cf]' : 'text-parchment/80')}>
-                        <span className="w-16 shrink-0 text-right text-ash">·</span>
+                      <li key={`c${i}`} className={cx('flex items-start gap-1.5', c.tone === 'bad' ? 'text-[#f3c0b8]' : c.tone === 'good' ? 'text-[#a9e0cf]' : 'text-parchment/80')}>
+                        <span className="w-16 shrink-0" />
+                        <span className="w-4 shrink-0 text-center" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
+                          {KIND_STYLE[c.kind].icon}
+                        </span>
                         <span>{c.text}</span>
                       </li>
                     ))}
