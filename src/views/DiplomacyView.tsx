@@ -239,7 +239,7 @@ function IntelDesk({ game }: { game: GameState }) {
         <p className="mt-1 text-[10px] text-ash">Kupec získá +15 % v příští fázi bitvy. {Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+{ESPIONAGE.intelLeakAmount} podezření u zrazené strany).</p>
       </div>
       <div>
-        <SectionHead icon="🔍" color="#f0a33c" title="Manipulace s podezřením" hint="při 100 % vás strana veřejně obviní" />
+        <SectionHead icon="🔍" color="#f0a33c" title="Manipulace s podezřením" hint={`padělatel −${ESPIONAGE.forgerReduction} · důkazy −${ESPIONAGE.plantReduction} (riziko) · při 100 % vás obviní`} />
         <div className="grid grid-cols-2 gap-1">
           {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => (
             <div key={f} className="space-y-1 rounded border p-1.5" style={{ borderColor: `${CHART[f]}55`, background: `${CHART[f]}0f`, boxShadow: `inset 3px 0 0 ${CHART[f]}` }}>
@@ -253,10 +253,10 @@ function IntelDesk({ game }: { game: GameState }) {
                 <div className="h-full rounded-full" style={{ width: `${game.factions[f].suspicion}%`, background: suspColor(game.factions[f].suspicion) }} />
               </div>
               <Btn small className="w-full" disabled={game.gold < cost} onClick={() => run((s) => hireForger(s, f), 'paper')} title="Padělatel účetních knih: −20 podezření">
-                Padělatel −{ESPIONAGE.forgerReduction} · {cost}
+                <CostLabel label="🖋 Padělatel" cost={cost} />
               </Btn>
               <Btn small variant="warn" className="w-full" disabled={game.gold < ESPIONAGE.plantCost} onClick={() => run((s) => plantEvidence(s, f), 'paper')} title="Podstrčit důkazy zkorumpovanému důstojníkovi: −30 podezření, 25 % riziko prozrazení">
-                Podstrčit důkazy −{ESPIONAGE.plantReduction} · {ESPIONAGE.plantCost}
+                <CostLabel label="🗂 Důkazy" cost={ESPIONAGE.plantCost} />
               </Btn>
             </div>
           ))}
@@ -275,7 +275,7 @@ function IntelDesk({ game }: { game: GameState }) {
                 </span>
               </div>
               <Btn small variant="alliance" className="w-full" disabled={game.gold < ECONOMY.bondTranche || game.factions[f].trust < 30} onClick={() => run((s) => buyBonds(s, f), 'coins')}>
-                Koupit {fmt(ECONOMY.bondTranche)}
+                <CostLabel label="📜 Koupit" cost={ECONOMY.bondTranche} />
               </Btn>
               <Btn small className="w-full" disabled={game.factions[f].bondsHeld <= 0} onClick={() => run((s) => redeemBonds(s, f), 'coins')}>
                 Odprodat (90 %)
@@ -304,7 +304,7 @@ export function DiplomacyView() {
           ]}
         />
       </div>
-      <div className="hidden min-h-0 flex-1 grid-cols-[1fr_0.9fr_1fr] gap-2 desk:grid">
+      <div className="hidden min-h-0 flex-1 grid-cols-[1fr_1fr_1fr] gap-2 desk:grid">
         <EnvoyPanel f="EMPIRE" game={game} />
         <IntelDesk game={game} />
         <EnvoyPanel f="ALLIANCE" game={game} />
@@ -332,11 +332,28 @@ function suspColor(v: number) {
 function SectionHead({ icon, color, title, hint }: { icon: string; color: string; title: string; hint?: string }) {
   return (
     <div className="mb-1 flex items-center gap-1.5 rounded px-1.5 py-1" style={{ background: `linear-gradient(90deg, ${color}26, transparent)` }}>
-      <span className="text-sm leading-none">{icon}</span>
-      <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color }}>
-        {title}
+      <span className="text-sm leading-none" aria-hidden>
+        {icon}
       </span>
-      {hint && <span className="ml-auto truncate text-[10px] text-ash">{hint}</span>}
+      <div className="min-w-0 leading-tight">
+        <div className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>
+          {title}
+        </div>
+        {hint && <div className="text-[10px] text-ash">{hint}</div>}
+      </div>
     </div>
+  );
+}
+
+/** Button label with the action on the left and its price on the right. */
+function CostLabel({ label, cost }: { label: string; cost: number }) {
+  return (
+    <span className="flex w-full items-center justify-between gap-1 whitespace-nowrap">
+      <span className="truncate">{label}</span>
+      <span className="flex shrink-0 items-center gap-0.5 font-mono">
+        <Coin size={10} />
+        {fmt(cost)}
+      </span>
+    </span>
   );
 }
