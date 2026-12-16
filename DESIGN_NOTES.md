@@ -251,6 +251,7 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 9. **Oznámení** propouštějí kliknutí, mají nejvýš 2 řádky a ukazují se nejvýš 2 současně. Lišta „Poslední vzdor“ už nebliká (méně nekonečných animací kvůli Androidu).
 10. **Graf rozvahy:** zelené příjmy, červené výdaje, osa s popisky, pevně 14 sloupců a zlatá čára denního zisku.
 11. **Sklad:** karty v barvě dílny a štítky „📦 Aliance · 2 ks“ u šarží, na které čeká podepsaná zakázka.
+12. **Konec hry:** graf pokladny přes celou válku (zpětně dopočítaný z účetní knihy, vyznačené maximum), pruh fronty po uzlech v barvách frakcí, poměr vyhraných bitev a barevné dlaždice statistik s ikonami (šedé, když je hodnota nulová). Celý pětidenní průvodce znovu prošel E2E testem na třech velikostech obrazovky.
 
 ## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.

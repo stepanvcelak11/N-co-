@@ -11,7 +11,9 @@ import type { DifficultyId } from '../engine/types';
 import { ReportLines } from '../views/MapView';
 import { Btn, Modal, cx, fmt } from './ui';
 import { Medallion, TownScene } from '../art/scenes';
-import { CHART, ForceBars } from '../art/charts';
+import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
+import { STATUS } from '../theme';
+import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
 import type { ChronicleKind } from '../engine/types';
 
@@ -326,21 +328,42 @@ function EndingBody() {
             ))}
           </ul>
         )}
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[11px] tab:grid-cols-6">
-          {[
-            ['Čisté jmění', fmt(netWorth(game))],
-            ['Nejvíc zlata', fmt(st.peakGold)],
-            ['Dodávek', st.batchesDelivered],
-            ['Sabotovaných', st.sabotagedDelivered],
-            ['Rozpadlo se', st.brittleShattered],
-            ['Prodaných zpráv', st.intelSold],
-            ['Zabaveno', st.confiscated],
-            ['Černý trh', st.blackMarketSales],
-            ['Obtížnost', DIFFICULTY[game.difficulty].name],
-          ].map(([k, v]) => (
-            <div key={k as string} className="rounded border border-slate-edge p-1.5">
-              <div className="font-mono text-sm text-parchment">{v}</div>
-              <div className="text-ash">{k}</div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+          <div className="rounded border border-slate-edge bg-coal/40 p-2">
+            <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
+              <span>Pokladna během války</span>
+              <span className="font-mono normal-case text-[#f2c14e]">● {fmt(game.gold)} zl.</span>
+            </div>
+            <GoldJourney ledger={game.ledger} today={game.todayLedger} gold={game.gold} />
+          </div>
+          <div className="space-y-2 rounded border border-slate-edge bg-coal/40 p-2">
+            <div className="text-[10px] uppercase tracking-wide text-ash">Fronta na konci</div>
+            <FrontStrip owners={game.nodeOwner} names={NODES.map((n) => n.name)} />
+            <div className="text-[10px] uppercase tracking-wide text-ash">Bitvy (posledních {game.reports.length})</div>
+            <BattleTally reports={game.reports} />
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px] sm:grid-cols-5">
+          {(
+            [
+              ['💰', 'Čisté jmění', fmt(netWorth(game)), '#f2c14e'],
+              ['★', 'Nejvíc zlata', fmt(st.peakGold), '#d4a359'],
+              ['📦', 'Dodávek', st.batchesDelivered, STATUS.good],
+              ['☠', 'Sabotovaných', st.sabotagedDelivered, st.sabotagedDelivered ? STATUS.bad : STATUS.muted],
+              ['💥', 'Rozpadlo se', st.brittleShattered, st.brittleShattered ? STATUS.warn : STATUS.muted],
+              ['🕯', 'Prodaných zpráv', st.intelSold, '#b48cf2'],
+              ['⚖', 'Zabaveno', st.confiscated, st.confiscated ? STATUS.bad : STATUS.muted],
+              ['🌑', 'Černý trh', st.blackMarketSales, st.blackMarketSales ? '#b48cf2' : STATUS.muted],
+              ['⚔', 'Uzlů dobyto', st.capturedNodes, STATUS.info],
+              ['🎚', 'Obtížnost', DIFFICULTY[game.difficulty].name, STATUS.muted],
+            ] as [string, string, string | number, string][]
+          ).map(([ic, k, v, c]) => (
+            <div key={k} className="flex items-center gap-1.5 rounded border border-slate-edge bg-slate-raised/60 p-1.5" style={{ borderLeft: `3px solid ${c}` }}>
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded text-sm" style={{ background: `${c}22`, color: c }}>{ic}</span>
+              <div className="min-w-0">
+                <div className="truncate font-mono text-sm leading-tight" style={{ color: c === STATUS.muted ? '#e9dfc7' : c }}>{v}</div>
+                <div className="truncate text-[10px] text-ash">{k}</div>
+              </div>
             </div>
           ))}
         </div>
@@ -362,6 +385,26 @@ function EndingBody() {
           <Btn onClick={() => downloadSave(exportSave(game), `balance-of-iron-konec-den${game.day}.json`)}>Exportovat záznam</Btn>
         </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function BattleTally({ reports }: { reports: BattleReport[] }) {
+  const done = reports.filter((r) => r.outcome && r.outcome !== 'STALEMATE');
+  if (done.length === 0) return <div className="text-[11px] text-ash">Žádná rozhodnutá bitva.</div>;
+  const won = (f: 'EMPIRE' | 'ALLIANCE') => done.filter((r) => (r.outcome === 'CAPTURED' ? r.attacker === f : r.attacker !== f)).length;
+  const e = won('EMPIRE');
+  const a = won('ALLIANCE');
+  return (
+    <div>
+      <div className="flex h-3 overflow-hidden rounded-sm">
+        <div style={{ width: `${(e / (e + a)) * 100}%`, background: CHART.EMPIRE }} />
+        <div style={{ width: `${(a / (e + a)) * 100}%`, background: CHART.ALLIANCE }} />
+      </div>
+      <div className="mt-0.5 flex justify-between text-[10px]">
+        <span style={{ color: CHART.EMPIRE }}>⚔ {e} vítězství</span>
+        <span style={{ color: CHART.ALLIANCE }}>{a} vítězství ⚔</span>
       </div>
     </div>
   );

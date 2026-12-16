@@ -221,3 +221,80 @@ export function Ring({ value, max, size = 44, color = '#d4a359', children }: { v
     </div>
   );
 }
+
+/** Gold over the whole campaign, rebuilt backwards from today's purse and the ledger. */
+export function GoldJourney({ ledger, today, gold, height = 120 }: { ledger: LedgerDay[]; today: LedgerDay; gold: number; height?: number }) {
+  const days = [...ledger];
+  if (today.items.length > 0 && !days.some((d) => d.day === today.day)) days.push(today);
+  if (days.length < 2) return null;
+  const pts: { day: number; g: number }[] = [];
+  let g = gold;
+  for (let i = days.length - 1; i >= 0; i--) {
+    pts.unshift({ day: days[i].day, g });
+    g -= days[i].income - days[i].expenses;
+  }
+  pts.unshift({ day: days[0].day - 1, g });
+  const W = 560;
+  const PAD = 30;
+  const H = height;
+  const max = Math.max(1, ...pts.map((p) => p.g));
+  const min = Math.min(0, ...pts.map((p) => p.g));
+  const x = (i: number) => PAD + (i / (pts.length - 1)) * (W - PAD - 8);
+  const y = (v: number) => 8 + (1 - (v - min) / (max - min)) * (H - 22);
+  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.g).toFixed(1)}`).join(' ');
+  const area = `${x(0)},${y(Math.max(min, 0))} ${line} ${x(pts.length - 1)},${y(Math.max(min, 0))}`;
+  const peak = pts.reduce((b, p, i) => (p.g > pts[b].g ? i : b), 0);
+  const first = pts[0].g;
+  const up = gold >= first;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Vývoj zlata od ${fmt(first)} do ${fmt(gold)}`}>
+      <defs>
+        <linearGradient id="gj-fill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#f2c14e" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#f2c14e" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {[0, 0.5, 1].map((f) => (
+        <g key={f}>
+          <line x1={PAD} x2={W - 8} y1={y(min + (max - min) * f)} y2={y(min + (max - min) * f)} stroke="#2e3442" strokeDasharray="2 4" />
+          <text x={PAD - 4} y={y(min + (max - min) * f) + 3} textAnchor="end" fontSize="10" fill="#8b909c">
+            {fmt(min + (max - min) * f)}
+          </text>
+        </g>
+      ))}
+      <polygon points={area} fill="url(#gj-fill)" />
+      <polyline points={line} fill="none" stroke="#f2c14e" strokeWidth="2.2" strokeLinejoin="round" />
+      <circle cx={x(peak)} cy={y(pts[peak].g)} r="4" fill="#f2c14e" stroke="#181c24" strokeWidth="1.5" />
+      <text x={Math.min(x(peak), W - 70)} y={Math.max(12, y(pts[peak].g) - 7)} fontSize="10" fill="#f2c14e">
+        ★ {fmt(pts[peak].g)}
+      </text>
+      <circle cx={x(pts.length - 1)} cy={y(gold)} r="3.5" fill={up ? '#4cc38a' : '#e5584a'} />
+      <text x={PAD} y={H - 2} fontSize="10" fill="#8b909c">{pts[0].day + 1}. den</text>
+      <text x={W - 8} y={H - 2} fontSize="10" fill="#8b909c" textAnchor="end">{pts[pts.length - 1].day}. den</text>
+    </svg>
+  );
+}
+
+/** Final front line: one segment per node, coloured by its owner. */
+export function FrontStrip({ owners, names }: { owners: (Faction | null)[]; names: string[] }) {
+  const count = (f: Faction | null) => owners.filter((o) => o === f).length;
+  return (
+    <div>
+      <div className="flex h-5 overflow-hidden rounded border border-slate-edge">
+        {owners.map((o, i) => (
+          <div
+            key={i}
+            title={`${names[i] ?? i + 1}: ${o ? FACTION_INFO[o].short : 'neutrální'}`}
+            className="flex-1 border-r border-coal/60 last:border-r-0"
+            style={{ background: o ? CHART[o] : '#3a3f4b' }}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px]">
+        <span style={{ color: CHART.EMPIRE }}>■ {FACTION_INFO.EMPIRE.short} {count('EMPIRE')}</span>
+        {count(null) > 0 && <span className="text-ash">■ neutrální {count(null)}</span>}
+        <span style={{ color: CHART.ALLIANCE }}>{FACTION_INFO.ALLIANCE.short} {count('ALLIANCE')} ■</span>
+      </div>
+    </div>
+  );
+}
