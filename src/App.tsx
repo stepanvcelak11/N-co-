@@ -63,7 +63,7 @@ export default function App() {
     };
   }, []);
   return (
-    <div className="flex h-[100dvh] w-[100dvw] flex-col overflow-hidden bg-coal text-parchment">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-coal text-parchment">
       <TopBar />
       <LastStandBanner />
       <div className="flex min-h-0 flex-1">
