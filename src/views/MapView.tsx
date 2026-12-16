@@ -8,7 +8,7 @@ import { warTension } from '../engine/advisor';
 import { useGame } from '../store/gameStore';
 import { CampaignMap } from '../art/map';
 import { edgeLabel } from '../engine/scenarios';
-import { CHART_TROOPS, ForceBars } from '../art/charts';
+import { CHART, CHART_TROOPS, ForceBars } from '../art/charts';
 import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
 import { Meter, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 
@@ -77,7 +77,7 @@ export function MapView() {
             <span className="flex items-center gap-1 text-[10px] text-ash">
               <WeatherIcon id={game.weather} size={16} /> {WEATHER_INFO[game.weather].name} → <WeatherIcon id={game.weatherForecast} size={14} />
             </span>
-          } className="min-h-0 flex-[3] desk:col-span-2 desk:row-start-1" bodyClass="min-h-0 p-1">
+          } className="min-h-0 flex-[3] tab:flex-none desk:col-span-2 desk:row-start-1" bodyClass="min-h-0 p-1">
           <CampaignMap game={game} selected={selected} onSelect={setSelected} />
         </Panel>
         <Panel title={sel.name} right={<Tag color={ownerColor(game.nodeOwner[sel.id])}>{game.nodeOwner[sel.id] ? FACTION_INFO[game.nodeOwner[sel.id]!].short : 'sporné'}</Tag>} className="min-h-0 flex-[2] desk:col-start-1 desk:row-start-2" bodyClass="min-h-0 overflow-y-auto p-2 text-[11px] leading-snug tab:text-xs">
@@ -99,6 +99,7 @@ export function MapView() {
               <Coin /> <span className="font-mono text-parchment">{sel.income}</span>/den
             </span>
           </div>
+          <TerritoryOverview game={game} selected={sel.id} onSelect={setSelected} />
         </Panel>
       </div>
       <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto tab:gap-2 desk:contents">
@@ -226,6 +227,65 @@ export function MapView() {
             <p className="text-[11px] italic text-ash">Zatím žádné hlášení. První bitevní den začne po přeskupení armád.</p>
           )}
         </Panel>
+      </div>
+    </div>
+  );
+}
+
+/** Who holds what: one row per territory along the front line, west → east. */
+function TerritoryOverview({ game, selected, onSelect }: { game: ReturnType<typeof useGame.getState>['game']; selected: number; onSelect: (id: number) => void }) {
+  const count = (f: Faction) => game.nodeOwner.filter((o) => o === f).length;
+  const income = (f: Faction) => NODES.reduce((a, n) => a + (game.nodeOwner[n.id] === f ? n.income : 0), 0);
+  const e = count('EMPIRE');
+  const a = count('ALLIANCE');
+  const contested = NODES.length - e - a;
+  return (
+    <div className="mt-3 border-t border-slate-edge pt-2">
+      <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-widest text-ash">
+        <span>Území</span>
+        <span className="normal-case tracking-normal">
+          <span style={{ color: CHART.EMPIRE }}>{e}</span> : <span style={{ color: CHART.ALLIANCE }}>{a}</span>
+          {contested > 0 && <span> · sporná {contested}</span>}
+        </span>
+      </div>
+      <div className="mb-1.5 flex h-2.5 overflow-hidden rounded-full">
+        <span style={{ width: `${(e / NODES.length) * 100}%`, background: CHART.EMPIRE }} />
+        <span style={{ width: `${(contested / NODES.length) * 100}%`, background: '#4a505c' }} />
+        <span className="flex-1" style={{ background: CHART.ALLIANCE }} />
+      </div>
+      <ul className="grid gap-0.5">
+        {NODES.map((n) => {
+          const o = game.nodeOwner[n.id];
+          const front = game.operation.nodeId === n.id;
+          return (
+            <li key={n.id}>
+              <button
+                type="button"
+                onClick={() => onSelect(n.id)}
+                className={cx('flex w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-[10px] tab:text-[11px]', selected === n.id ? 'bg-slate-raised' : 'hover:bg-slate-raised/60')}
+                style={{ boxShadow: `inset 3px 0 0 ${ownerColor(o)}` }}
+              >
+                <span className="flex-1 truncate">{n.name}</span>
+                {front && <Pill kind="bad">⚔ fronta</Pill>}
+                <span className="flex items-center gap-0.5 font-mono text-ash">
+                  <Coin size={10} />
+                  {n.income}
+                </span>
+                <span className="w-16 text-right font-semibold" style={{ color: ownerColor(o) === '#8b909c' ? '#8b909c' : o === 'EMPIRE' ? CHART.EMPIRE : CHART.ALLIANCE }}>
+                  {o ? FACTION_INFO[o].short : 'sporné'}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-1 flex justify-between text-[10px] text-ash">
+        <span>
+          Příjem z území: <span style={{ color: CHART.EMPIRE }}>{fmt(income('EMPIRE'))}</span>
+        </span>
+        <span>
+          <span style={{ color: CHART.ALLIANCE }}>{fmt(income('ALLIANCE'))}</span> zl./den
+        </span>
       </div>
     </div>
   );

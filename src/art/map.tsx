@@ -204,7 +204,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
   const ax = from.x + (front.x - from.x) * (0.25 + progress * 0.55);
   const ay = from.y + (front.y - from.y) * (0.25 + progress * 0.55);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label="Taktická mapa">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full tab:h-auto desk:h-full" role="img" aria-label="Taktická mapa">
       <defs>
         <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1a1e24" />
