@@ -11,7 +11,11 @@ import type { DifficultyId } from '../engine/types';
 import { ReportLines } from '../views/MapView';
 import { Btn, Modal, cx, fmt } from './ui';
 import { Medallion, TownScene } from '../art/scenes';
-import { ForceBars } from '../art/charts';
+import { CHART, ForceBars } from '../art/charts';
+import { ItemIcon } from '../art/icons';
+import type { ChronicleKind } from '../engine/types';
+
+const KIND_ICON: Partial<Record<ChronicleKind, string>> = { TRADE: '💰', WORKSHOP: '⚒', INTRIGUE: '🕯', EVENT: '📜', FINANCE: '🏦' };
 import { warTension } from '../engine/advisor';
 
 export function EventModal() {
@@ -109,19 +113,65 @@ export function DayReportModal() {
             </p>
           ))}
         </div>
-        <div>
-          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Manufaktura a obchod</h3>
-          <ul className="space-y-0.5 text-[11px]">
-            {chron.map((c, i) => (
-              <li key={i} className={cx(c.tone === 'bad' ? 'text-[#e0a49b]' : c.tone === 'good' ? 'text-[#9fd6bf]' : c.tone === 'warn' ? 'text-[#f0b67f]' : 'text-parchment/85')}>
-                {c.text}
-              </li>
-            ))}
+        <div className="space-y-2">
+          <h3 className="text-[10px] uppercase tracking-wide text-ash">Manufaktura a obchod</h3>
+          {ledger && (ledger.income > 0 || ledger.expenses > 0) && (
+            <div className="rounded border border-slate-edge bg-[#0f1216] p-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="rounded px-1.5 py-1" style={{ background: '#4cc38a1a', boxShadow: 'inset 0 0 0 1px #4cc38a44' }}>
+                  <div className="text-[9px] uppercase tracking-wide text-[#8fd8b2]">Příjmy</div>
+                  <div className="font-mono text-sm font-semibold text-[#4cc38a]">+{fmt(ledger.income)}</div>
+                </div>
+                <div className="rounded px-1.5 py-1" style={{ background: '#e5584a1a', boxShadow: 'inset 0 0 0 1px #e5584a44' }}>
+                  <div className="text-[9px] uppercase tracking-wide text-[#f0a69c]">Výdaje</div>
+                  <div className="font-mono text-sm font-semibold text-[#e5584a]">−{fmt(ledger.expenses)}</div>
+                </div>
+              </div>
+              <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-slate-edge">
+                <span style={{ width: `${(ledger.income / Math.max(1, ledger.income + ledger.expenses)) * 100}%`, background: '#4cc38a' }} />
+                <span className="flex-1" style={{ background: '#e5584a' }} />
+              </div>
+              <ul className="mt-1 space-y-0.5 text-[10px]">
+                {[...ledger.items].sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount)).slice(0, 3).map((it, i) => (
+                  <li key={i} className="flex justify-between gap-2">
+                    <span className="truncate text-parchment/80">{it.label}</span>
+                    <span className={cx('font-mono', it.amount >= 0 ? 'text-[#4cc38a]' : 'text-[#e5584a]')}>
+                      {it.amount >= 0 ? '+' : '−'}
+                      {fmt(Math.abs(it.amount))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <ul className="space-y-1 text-[11px]">
+            {chron.map((c, i) => {
+              const col = c.tone === 'bad' ? '#e5584a' : c.tone === 'good' ? '#4cc38a' : c.tone === 'warn' ? '#f0a33c' : '#5aa9e6';
+              return (
+                <li key={i} className="flex gap-1.5 rounded px-1.5 py-1 leading-snug text-parchment/90" style={{ background: `${col}14`, boxShadow: `inset 3px 0 0 ${col}` }}>
+                  <span className="shrink-0">{KIND_ICON[c.kind] ?? '•'}</span>
+                  <span>{c.text}</span>
+                </li>
+              );
+            })}
           </ul>
           {newContracts.length > 0 && (
-            <p className="mt-2 text-[11px] text-parchment/90">
-              Nové poptávky: {newContracts.map((c) => `${FACTION_INFO[c.faction].short}${c.express ? ' (expres)' : ''}`).join(', ')}.
-            </p>
+            <div>
+              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Nové poptávky</div>
+              <div className="flex flex-wrap gap-1">
+                {newContracts.map((c) => (
+                  <span
+                    key={c.id}
+                    className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
+                    style={{ background: `${CHART[c.faction]}22`, color: CHART[c.faction], boxShadow: `inset 0 0 0 1px ${CHART[c.faction]}66` }}
+                  >
+                    <ItemIcon id={c.itemId} size={18} />
+                    {FACTION_INFO[c.faction].short}
+                    {c.express && ' ⚡'}
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       </div>
