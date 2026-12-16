@@ -25,7 +25,7 @@ import { ItemIcon, ResourceIcon, WorkshopIcon, Coin } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { Ring } from '../art/charts';
 import { Btn, Empty, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
-import { ROLE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
+import { RESOURCE_COLOR, ROLE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 
 /** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle.
  *  Deliberately static: any continuous animation here (CSS or SMIL) made some Android
@@ -400,13 +400,15 @@ export function WorkshopView() {
               {(Object.entries(mats) as [Resource, number][]).map(([r, n]) => (
                 <span
                   key={r}
-                  className={cx('flex items-center gap-1 rounded border py-0.5 pl-0.5 pr-1.5 text-[10px]', game.materials[r] >= n ? 'border-slate-edge' : 'border-empire/70 bg-empire/10')}
+                  className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
+                  style={game.materials[r] >= n ? { background: `${RESOURCE_COLOR[r]}1f`, color: RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}55` } : { background: '#e5584a26', color: '#f0a69c', boxShadow: 'inset 0 0 0 1px #e5584a' }}
                   title={`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`}
                 >
                   <ResourceIcon id={r} size={18} />
                   <span className="font-mono">
                     {n}
-                    <span className="text-ash">/{game.materials[r]}</span>
+                    <span className="opacity-60">/{game.materials[r]}</span>
+                    {game.materials[r] < n && ' ✗'}
                   </span>
                 </span>
               ))}

@@ -214,7 +214,7 @@ function IntelDesk({ game }: { game: GameState }) {
     <Panel icon="🕯️" title="Pult zpravodajství" className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
       <RivalBox game={game} />
       <div>
-        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Zpravodajské střípky</div>
+        <SectionHead icon="🕯" color="#b48cf2" title="Zpravodajské střípky" hint="prodejte zprávu soupeři té strany, o které je" />
         {game.intel.length === 0 ? (
           <Empty>Když frakce objedná strategické vybavení (pontony, praky, beranidla, pláty, šifry), dozvíte se o tom.</Empty>
         ) : (
@@ -222,7 +222,7 @@ function IntelDesk({ game }: { game: GameState }) {
             {game.intel.map((i) => {
               const buyer = enemyOf(i.about);
               return (
-                <li key={i.id} className="rounded border border-slate-edge bg-[#12151b] p-1.5 text-[11px]">
+                <li key={i.id} className="rounded border border-slate-edge bg-[#12151b] p-1.5 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${CHART[buyer]}` }}>
                   <p className="italic text-parchment/90">„{i.text}“</p>
                   <div className="mt-1 flex items-center gap-1">
                     <Tag color={FACTION_INFO[i.about].color}>o {FACTION_INFO[i.about].short}</Tag>
@@ -239,12 +239,18 @@ function IntelDesk({ game }: { game: GameState }) {
         <p className="mt-1 text-[10px] text-ash">Kupec získá +15 % v příští fázi bitvy. {Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+{ESPIONAGE.intelLeakAmount} podezření u zrazené strany).</p>
       </div>
       <div>
-        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Manipulace s podezřením</div>
+        <SectionHead icon="🔍" color="#f0a33c" title="Manipulace s podezřením" hint="při 100 % vás strana veřejně obviní" />
         <div className="grid grid-cols-2 gap-1">
           {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => (
-            <div key={f} className="space-y-1 rounded border border-slate-edge p-1">
-              <div className="text-[10px]" style={{ color: FACTION_INFO[f].color }}>
-                {FACTION_INFO[f].short} · podezření {Math.round(game.factions[f].suspicion)}
+            <div key={f} className="space-y-1 rounded border p-1.5" style={{ borderColor: `${CHART[f]}55`, background: `${CHART[f]}0f`, boxShadow: `inset 3px 0 0 ${CHART[f]}` }}>
+              <div className="flex items-center justify-between text-[10px] font-semibold" style={{ color: CHART[f] }}>
+                <span>{FACTION_INFO[f].short}</span>
+                <span className="font-mono" style={{ color: suspColor(game.factions[f].suspicion) }}>
+                  🔍 {Math.round(game.factions[f].suspicion)} %
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-[#0a0c0f]">
+                <div className="h-full rounded-full" style={{ width: `${game.factions[f].suspicion}%`, background: suspColor(game.factions[f].suspicion) }} />
               </div>
               <Btn small className="w-full" disabled={game.gold < cost} onClick={() => run((s) => hireForger(s, f), 'paper')} title="Padělatel účetních knih: −20 podezření">
                 Padělatel −{ESPIONAGE.forgerReduction} · {cost}
@@ -257,14 +263,18 @@ function IntelDesk({ game }: { game: GameState }) {
         </div>
       </div>
       <div>
-        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Válečné dluhopisy</div>
+        <SectionHead icon="📜" color="#f2c14e" title="Válečné dluhopisy" hint={`kupon ${ECONOMY.bondCoupon * 100} % denně`} />
         <div className="grid grid-cols-2 gap-1">
           {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => (
-            <div key={f} className="space-y-1 rounded border border-slate-edge p-1">
-              <div className="text-[10px]" style={{ color: FACTION_INFO[f].color }}>
-                {FACTION_INFO[f].short} · drženo {fmt(game.factions[f].bondsHeld)}
+            <div key={f} className="space-y-1 rounded border p-1.5" style={{ borderColor: `${CHART[f]}55`, background: `${CHART[f]}0f`, boxShadow: `inset 3px 0 0 ${CHART[f]}` }}>
+              <div className="flex items-center justify-between text-[10px] font-semibold" style={{ color: CHART[f] }}>
+                <span>{FACTION_INFO[f].short}</span>
+                <span className="flex items-center gap-0.5 font-mono text-[#f2c14e]">
+                  <Coin size={10} />
+                  {fmt(game.factions[f].bondsHeld)}
+                </span>
               </div>
-              <Btn small className="w-full" disabled={game.gold < ECONOMY.bondTranche || game.factions[f].trust < 30} onClick={() => run((s) => buyBonds(s, f), 'coins')}>
+              <Btn small variant="alliance" className="w-full" disabled={game.gold < ECONOMY.bondTranche || game.factions[f].trust < 30} onClick={() => run((s) => buyBonds(s, f), 'coins')}>
                 Koupit {fmt(ECONOMY.bondTranche)}
               </Btn>
               <Btn small className="w-full" disabled={game.factions[f].bondsHeld <= 0} onClick={() => run((s) => redeemBonds(s, f), 'coins')}>
@@ -311,6 +321,22 @@ export function DiplomacyView() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function suspColor(v: number) {
+  return v >= 85 ? '#e5584a' : v >= 60 ? '#f0a33c' : v >= 30 ? '#e3cf4a' : '#4cc38a';
+}
+
+function SectionHead({ icon, color, title, hint }: { icon: string; color: string; title: string; hint?: string }) {
+  return (
+    <div className="mb-1 flex items-center gap-1.5 rounded px-1.5 py-1" style={{ background: `linear-gradient(90deg, ${color}26, transparent)` }}>
+      <span className="text-sm leading-none">{icon}</span>
+      <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color }}>
+        {title}
+      </span>
+      {hint && <span className="ml-auto truncate text-[10px] text-ash">{hint}</span>}
     </div>
   );
 }
