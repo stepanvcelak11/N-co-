@@ -258,6 +258,7 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 16. **Síň slávy:** souhrn (prstenec úspěšnosti, počet válek, vítězství, rekord zlata) a karty her se zlatým/červeným proužkem, štítkem obtížnosti v barvě (Učeň zelená → Železná pěst červená) a pruhem zlata vůči rekordu. Na konci hry kompaktní verze bez souhrnu.
 17. **Cesty k vítězství (Rozvaha):** místo tří prstenců s hustým textem karty s ikonou, počtem splněných podmínek (např. 1/3), celkovým pruhem podle nejslabší podmínky a seznamem podmínek, každá s ✓/○, hodnotou a vlastním pruhem v barvě frakce. Opravy rodu: Komisařka Lyra si zapsala / poslala.
 18. **Technika:** React a Zustand v samostatném balíku `vendor` (47 kB gzip), takže aktualizace hry stahuje jen kód hry (~100 kB gzip). Líné načítání obrazovek jsem záměrně nepoužil: přepnutí sekce by na Androidu probliklo a PWA stejně ukládá vše předem. Nový test `texts.test.ts` sbírá texty všech událostí (25 počátečních stavů) a kroniky z botem odehraných her a hlídá ženský rod u Komisařky Lyry a zbytky „(a)“, `undefined`, `NaN`.
+19. **Čitelná mapa:** mapa měří svou skutečnou šířku (ResizeObserver) a když by popisky uzlů vyšly pod 11 px, zvětší je a použije krátké názvy (Citadela, Doly, Pevnost, Most, Bažiny, Pánve, Přístav). Popisek má tečku a rámeček v barvě vlastníka uzlu a nikdy nepřeteče přes okraj mapy. GitHub Pages deploy s odděleným vendor balíkem ověřen (success).
 
 ## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.

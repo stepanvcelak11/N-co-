@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 // Illustrated campaign map: territory tint, hand-drawn terrain, node buildings
 // with owner banners, the marching army and a live weather layer.
 import { CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
@@ -5,6 +6,10 @@ import type { Faction, GameState, NodeDef, Terrain } from '../engine/types';
 
 const OWN = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
 const W = 1000;
+/** One-word names used when the map is drawn small (phones). */
+const SHORT = ['Citadela', 'Doly', 'Pevnost', 'Most', 'Bažiny', 'Pánve', 'Přístav'];
+/** Smallest on-screen label size in CSS px. */
+const MIN_LABEL_PX = 11;
 const H = 360;
 
 function Mountain({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
@@ -188,6 +193,15 @@ function WeatherLayer({ weather }: { weather: GameState['weather'] }) {
 }
 
 export function CampaignMap({ game, selected, onSelect }: { game: GameState; selected: number; onSelect: (n: number) => void }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setWidth(el.getBoundingClientRect().width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const op = game.operation;
   const front = NODES[op.nodeId];
   const fighting = op.regroupDays === 0;
@@ -203,8 +217,12 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
   const progress = (op.progress + 100) / 200; // 0..1, 1 = at the gates
   const ax = from.x + (front.x - from.x) * (0.25 + progress * 0.55);
   const ay = from.y + (front.y - from.y) * (0.25 + progress * 0.55);
+  // How many viewBox units one CSS pixel covers: on a phone the 1000-wide map can be ~350 px.
+  const unit = W / Math.max(1, width || W);
+  const small = 15 / unit < MIN_LABEL_PX;
+  const fs = small ? Math.min(34, MIN_LABEL_PX * unit) : 15;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full tab:h-auto desk:h-full" role="img" aria-label="Taktická mapa">
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-full w-full tab:h-auto desk:h-full" role="img" aria-label="Taktická mapa">
       <defs>
         <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1a1e24" />
@@ -291,11 +309,22 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
             <g transform="translate(30 -40)">
               <Banner color={OWN(owner)} front={isFront} />
             </g>
-            <g transform={`translate(0 ${below ? 30 : -78})`}>
-              <rect x={-n.name.length * 4.6 - 8} y="-14" width={n.name.length * 9.2 + 16} height="20" rx="4" fill="#0d0f12" opacity="0.75" stroke={isFront ? '#d4a359' : '#2a2f3a'} />
-              <text textAnchor="middle" fontSize="15" fill={isFront ? '#d4a359' : '#d9d2c2'} fontWeight={isFront ? 700 : 400} fontFamily="Georgia, serif">
-                {n.name}
-              </text>
+            <g transform={`translate(0 ${below ? 30 + (fs - 15) * 0.6 : -78 - (fs - 15) * 0.9})`}>
+              {(() => {
+                const label = small ? SHORT[n.id] ?? n.name : n.name;
+                const half = label.length * fs * 0.3 + fs * 0.9;
+                // Keep the label inside the map on both edges.
+                const dx = Math.max(6 + half - n.x, Math.min(0, W - 6 - half - n.x));
+                return (
+                  <g transform={`translate(${dx} 0)`}>
+                    <rect x={-half} y={-fs * 0.95} width={half * 2} height={fs * 1.35} rx={fs * 0.3} fill="#0d0f12" opacity="0.8" stroke={isFront ? '#d4a359' : OWN(owner)} strokeOpacity={isFront ? 1 : 0.6} strokeWidth={small ? 2 : 1} />
+                    <circle cx={-half + fs * 0.55} cy={-fs * 0.3} r={fs * 0.25} fill={OWN(owner)} />
+                    <text x={fs * 0.3} textAnchor="middle" fontSize={fs} fill={isFront ? '#d4a359' : '#e9dfc7'} fontWeight={isFront ? 700 : 400} fontFamily="Georgia, serif">
+                      {label}
+                    </text>
+                  </g>
+                );
+              })()}
             </g>
           </g>
         );
