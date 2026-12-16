@@ -1,4 +1,5 @@
 import { JournalButton } from './Journal';
+import { RESOURCE_COLOR, SECTION } from '../theme';
 import { useEffect, useState } from 'react';
 import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
@@ -81,7 +82,7 @@ export function TopBar() {
           Den {Math.min(game.day, game.maxDays)}/{game.maxDays}
         </span>
       </div>
-      <div className="flex items-center gap-1 font-mono text-xs tab:text-sm" title="Pokladna manufaktury">
+      <div className="flex items-center gap-1 rounded-full bg-brass/15 px-1.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-brass/40 tab:text-sm" title="Pokladna manufaktury">
         <Coin size={14} />
         <span key={Math.round(game.gold)} className={cx('inline-block animate-[coinPop_.35s_ease-out]', game.gold < 300 ? 'text-warn' : 'text-parchment')}>{fmt(game.gold)}</span>
         <span className="hidden text-ash tab:inline">zl.</span>
@@ -91,8 +92,13 @@ export function TopBar() {
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden tab:gap-3">
         {RESOURCES.map((r) => (
-          <span key={r} className="flex items-center gap-0.5 font-mono text-[10px] tab:text-xs" title={`${RESOURCE_INFO[r].name}: ${game.materials[r]} ks (cena ${game.prices[r]} zl.)`}>
-            <ResourceIcon id={r} size={15} />
+          <span
+            key={r}
+            className="flex items-center gap-0.5 rounded-full px-1 py-px font-mono text-[10px] font-semibold tab:gap-1 tab:px-1.5 tab:text-xs"
+            style={{ background: `${RESOURCE_COLOR[r]}1f`, color: game.materials[r] < 3 ? '#f0a33c' : RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}40` }}
+            title={`${RESOURCE_INFO[r].name}: ${game.materials[r]} ks (cena ${game.prices[r]} zl.)`}
+          >
+            <ResourceIcon id={r} size={14} />
             <span>{game.materials[r]}</span>
           </span>
         ))}
@@ -181,6 +187,7 @@ export function Rail() {
       {NAV.map((n) => {
         const b = badge[n.id];
         const active = view === n.id;
+        const sc = SECTION[n.id].color;
         return (
           <button
             type="button"
@@ -189,12 +196,15 @@ export function Rail() {
             onClick={() => setView(n.id)}
             className={cx(
               'relative flex min-h-[44px] items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:justify-start tab:px-2',
-              active ? 'border-brass/50 bg-brass/10 text-brass' : 'border-transparent text-ash hover:bg-slate-raised hover:text-parchment',
+              active ? 'font-semibold' : 'border-transparent text-parchment/75 hover:bg-slate-raised hover:text-parchment',
               highlight[briefingStep] === n.id && 'ring-2 ring-brass animate-pulse',
             )}
             title={n.label}
+            style={active ? { borderColor: `${sc}99`, background: `${sc}24`, color: sc, boxShadow: `inset 3px 0 0 ${sc}` } : undefined}
           >
-            <NavIcon id={n.id} />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded" style={{ color: sc, background: active ? `${sc}30` : `${sc}14` }}>
+              <NavIcon id={n.id} />
+            </span>
             <span className="hidden min-w-0 tab:block">
               <span className="block truncate text-[12px] leading-tight desk:text-[13px]">{n.label}</span>
               <span className="block truncate text-[10px] leading-tight text-ash">{n.sub}</span>
@@ -223,7 +233,7 @@ export function Dashboard() {
   const op = game.operation;
   return (
     <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden border-l border-slate-edge bg-[#0f1216] p-2 desk:flex">
-      <Panel title="Výrobní fronta" className="shrink-0">
+      <Panel icon="⚙️" title="Výrobní fronta" className="shrink-0">
         <ul className="space-y-1.5 text-xs">
           {WORKSHOPS.map((w) => {
             const q = game.workshops[w].queue;
@@ -250,7 +260,7 @@ export function Dashboard() {
           })}
         </ul>
       </Panel>
-      <Panel title="Expresní poptávky" className="shrink-0">
+      <Panel icon="⚡" title="Expresní poptávky" className="shrink-0">
         {game.contracts.filter((c) => c.express).length === 0 ? (
           <p className="text-[11px] italic text-ash">Fronta zatím nic nežádá.</p>
         ) : (
@@ -268,7 +278,7 @@ export function Dashboard() {
           </ul>
         )}
       </Panel>
-      <Panel title="Poslední hlášení" className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
+      <Panel icon="📯" title="Poslední hlášení" className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
         <p className="mb-1 text-[11px] text-ash">
           {NODES[op.nodeId].name} · {op.regroupDays > 0 ? 'přeskupení' : STAGE_INFO[currentStage(op)].name}
         </p>

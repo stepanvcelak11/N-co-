@@ -201,7 +201,42 @@ Výsledek: pasivní hráč přijde o hlavní město zhruba v 7–8 kampaních z 
 
 **Mistři** mají jména podle pohlaví (generují se ženy i muži), jména jsou unikátní a texty událostí se skloňují podle pohlaví.
 
-## 11. Nápady do budoucna
+## 11. Zápisník, pětidenní průvodce a barevný systém (5. iterace)
+
+**Trhání obrazu na Android tabletu, druhé kolo.** Hráč problém nahlásil znovu. V pruhu šumu byly vidět zbytky obrazovky vyslanců, tedy stará data GPU dlaždic, která se po přepnutí pohledu nepřekreslila. Opatření:
+- Výheň je teď úplně statická. Na pohledu Manufaktury už neběží žádná nekonečná animace.
+- Po každé změně pohledu se na jeden snímek změní barva pozadí, což vynutí kompletní překreslení vrstvy.
+- Na Androidu jsou Úsporné efekty zapnuté automaticky, dokud si je hráč sám nepřepne.
+
+**Zápisník (📖, klávesa J)** odpovídá na „ztrácím přehled“. Má tři části:
+- **Na stole:** co hoří (kontrolní seznam konce dne), co lze dodat hned, co se vyrábí a kdy to bude hotové, podepsané zakázky s termíny, sklad a dvoubarevný pruh skutečné síly armád se slovním verdiktem.
+- **Můj plán:** vlastní úkoly s odškrtáváním a rychlými návrhy. Ukládají se do uložené hry.
+- **Co se stalo:** příjmy, výdaje a kronika posledních čtyř dnů.
+
+Číslo na ikoně ukazuje počet otevřených bodů.
+
+**Průvodce na pět dní.** Má 25 kroků rozdělených po dnech:
+1. Výroba, zakázka, zápisník a plán.
+2. Hlášení, průběh výroby a trh.
+3. Dodávka, mapa a hybnost, mistr.
+4. Sabotáž, zpravodajství a druhá zakázka pro aktuálně slabšího.
+5. Ranní porada se zápisníkem.
+
+Slabší strana se počítá z aktuální síly, ne ze scénáře. Krok „Dodejte zboží“ radí podle situace: hotovo, ještě se vyrábí, nebo „na podepsanou zakázku nic nevyrábíte“. Krok se uvolní nejpozději 8. den, takže se nedá zaseknout.
+
+**Oznámení** se přesunula nahoru doprostřed, protože dole vpravo zakrývala tlačítka oken („K práci“).
+
+**Barevný systém** (`src/theme.ts`), aby nebylo vše béžové:
+- Každá sekce má svou barvu: Mapa modrá, Manufaktura oranžová, Audienční síň fialová, Správa zelená. Barvu převezmou panely sekce (pruh a hlavička), aktivní záložky i navigace.
+- Každá surovina má svou barvu: odznaky v horní liště, proužek a graf na trhu a ukazatel zásoby.
+- Každá dílna má svou barvu (kovárna oranžová, tesařství okrová, alchymie tyrkysová, logistika modrá).
+- Útok je vždy červený ⚔ a obrana modrá 🛡.
+- Stavové štítky (`Pill`) mají jednotné barvy: zelená dobré, oranžová pozor, červená nebezpečí.
+- Termíny zakázek jsou barevné (zelená, oranžová, červená). Segmenty dodávek mají barvu strany a zvýrazní, co už je skladem.
+- Hybnost na mapě se kreslí jako dvousměrný ukazatel.
+- Nákup na trhu má zelená tlačítka, prodej červená.
+
+## 12. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

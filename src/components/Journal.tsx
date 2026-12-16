@@ -4,6 +4,7 @@ import { CATALOG, WORKSHOP_INFO } from '../engine/catalog';
 import { FACTION_INFO } from '../engine/campaign';
 import { WORKSHOPS, type Faction, type GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
+import { CHART } from '../art/charts';
 import { Btn, Modal, Seg, cx, fmt } from './ui';
 
 type Tab = 'overview' | 'plan' | 'done';
@@ -131,14 +132,7 @@ export function JournalModal() {
               <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">Čeká na vás</h3>
               <Lines lines={todo} empty="Nic naléhavého. Můžete klidně ukončit den." />
               <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">Válka</h3>
-              <p className="rounded border border-slate-edge bg-coal/40 px-2 py-1 text-[11px] leading-snug tab:text-xs">
-                {t.text}
-                <br />
-                <span className="text-ash">
-                  Síla: {FACTION_INFO.EMPIRE.short} {strength(game, 'EMPIRE').toFixed(0)} · {FACTION_INFO.ALLIANCE.short} {strength(game, 'ALLIANCE').toFixed(0)} — slabší je{' '}
-                  <b className="text-parchment">{strength(game, 'EMPIRE') < strength(game, 'ALLIANCE') ? FACTION_INFO.EMPIRE.name : FACTION_INFO.ALLIANCE.name}</b>.
-                </span>
-              </p>
+              <StrengthBar game={game} note={t.text} />
             </section>
             <section>
               <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">Rozběhnuté</h3>
@@ -259,5 +253,36 @@ export function JournalButton() {
         {n > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-warn px-0.5 font-mono text-[9px] text-coal">{n}</span>}
       </button>
     </span>
+  );
+}
+
+/** Two-coloured bar comparing the armies' real strength (momentum × troops × morale). */
+function StrengthBar({ game, note }: { game: GameState; note: string }) {
+  const e = strength(game, 'EMPIRE');
+  const a = strength(game, 'ALLIANCE');
+  const pe = (e / (e + a)) * 100;
+  const ratio = Math.max(e, a) / Math.max(1, Math.min(e, a));
+  const strong: Faction = e >= a ? 'EMPIRE' : 'ALLIANCE';
+  const weak: Faction = strong === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+  const verdict =
+    ratio < 1.12
+      ? 'Síly jsou zhruba vyrovnané.'
+      : ratio < 1.5
+        ? `${FACTION_INFO[strong].short} má navrch. Podpořte ${FACTION_INFO[weak].short}.`
+        : `${FACTION_INFO[strong].short} má drtivou převahu! ${FACTION_INFO[weak].short} potřebuje zbraně hned.`;
+  return (
+    <div className="rounded border border-slate-edge bg-coal/40 px-2 py-1.5 text-[11px] leading-snug tab:text-xs">
+      <div className="mb-1 flex justify-between font-semibold">
+        <span style={{ color: CHART.EMPIRE }}>{FACTION_INFO.EMPIRE.short} {e.toFixed(0)}</span>
+        <span style={{ color: CHART.ALLIANCE }}>{a.toFixed(0)} {FACTION_INFO.ALLIANCE.short}</span>
+      </div>
+      <div className="relative flex h-3 overflow-hidden rounded-full">
+        <span style={{ width: `${pe}%`, background: CHART.EMPIRE }} />
+        <span className="flex-1" style={{ background: CHART.ALLIANCE }} />
+        <span className="absolute inset-y-0 left-1/2 w-0.5 bg-parchment/80" />
+      </div>
+      <p className={cx('mt-1 font-semibold', ratio >= 1.5 ? 'text-[#f3c0b8]' : ratio >= 1.12 ? 'text-[#f5cf9f]' : 'text-[#a9e0cf]')}>{verdict}</p>
+      <p className="text-ash">Fronta: {note}</p>
+    </div>
   );
 }

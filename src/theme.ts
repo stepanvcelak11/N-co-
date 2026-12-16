@@ -1,7 +1,7 @@
 // Visual identity: each part of the game has its own colour so the player always
 // knows where they are, and resources / states read at a glance instead of by text.
 import { createContext, useContext } from 'react';
-import type { Resource } from './engine/types';
+import type { Resource, WorkshopId } from './engine/types';
 import type { ViewId } from './store/gameStore';
 
 export const SECTION: Record<ViewId, { color: string; tint: string; name: string }> = {
@@ -26,3 +26,13 @@ export type StatusKind = keyof typeof STATUS;
 /** Accent of the section currently on screen; panels pick it up automatically. */
 export const AccentContext = createContext<string | null>(null);
 export const useAccent = () => useContext(AccentContext);
+
+export const WORKSHOP_COLOR: Record<WorkshopId, string> = {
+  FORGE: '#f08a3c',
+  CARPENTRY: '#c8a05a',
+  ALCHEMY: '#4cc3b0',
+  LOGISTICS: '#7fa8e0',
+};
+
+/** Attack vs. defence are shown in two fixed colours across the whole game. */
+export const ROLE_COLOR = { ATTACK: '#ef6a52', DEFENSE: '#5aa9e6' } as const;

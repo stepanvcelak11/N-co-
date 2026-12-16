@@ -8,9 +8,9 @@ import { warTension } from '../engine/advisor';
 import { useGame } from '../store/gameStore';
 import { CampaignMap } from '../art/map';
 import { edgeLabel } from '../engine/scenarios';
-import { ForceBars } from '../art/charts';
+import { CHART_TROOPS, ForceBars } from '../art/charts';
 import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
-import { Meter, Panel, Tag, cx, fmt } from '../components/ui';
+import { Meter, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 
 const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
 
@@ -73,7 +73,7 @@ export function MapView() {
   return (
     <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2 desk:grid-cols-[1fr_1fr] desk:grid-rows-[minmax(0,1.25fr)_auto_minmax(0,1fr)]">
       <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2 desk:contents">
-        <Panel title="Taktická mapa" right={
+        <Panel icon="🗺️" title="Taktická mapa" right={
             <span className="flex items-center gap-1 text-[10px] text-ash">
               <WeatherIcon id={game.weather} size={16} /> {WEATHER_INFO[game.weather].name} → <WeatherIcon id={game.weatherForecast} size={14} />
             </span>
@@ -149,19 +149,24 @@ export function MapView() {
                   {FACTION_INFO[f].short} {f === op.attacker ? '· útok' : '· obrana'}
                 </div>
                 <Meter value={game.factions[f].morale} color={FACTION_INFO[f].color} label="Morálka" right={Math.round(game.factions[f].morale)} thin />
-                <Meter value={game.factions[f].troops} max={110} color="#8b909c" label="Živá síla" right={`${Math.round(game.factions[f].troops)} %`} thin />
+                <Meter value={game.factions[f].troops} max={110} color={CHART_TROOPS[f]} label="Živá síla" right={`${Math.round(game.factions[f].troops)} %`} thin />
                 <div className="text-[10px] text-ash">
                   Odhad síly: <span className="font-mono text-parchment">{fmt(f === op.attacker ? fc.att : fc.def)}</span>
                 </div>
-                <div className="flex items-center gap-1 text-[10px]" title="Válečná hybnost: veteráni, sklady, velení. Roste vítězstvími, pomalu vyprchává.">
-                  <span className="text-ash">Hybnost:</span>
-                  <span className={cx('font-semibold', (game.factions[f].edge ?? 0) >= 0.12 ? 'text-warn' : (game.factions[f].edge ?? 0) <= -0.08 ? 'text-ash' : 'text-parchment')}>
-                    {edgeLabel(game.factions[f].edge)}
+                <div className="flex items-center gap-1.5 text-[10px]" title="Válečná hybnost: veteráni, sklady, velení. Roste vítězstvími, pomalu vyprchává.">
+                  <span className="text-ash">Hybnost</span>
+                  <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#0a0c0f] ring-1 ring-slate-edge">
+                    <span className="absolute inset-y-0 left-1/2 w-px bg-ash/60" />
+                    {(() => {
+                      const e = game.factions[f].edge ?? 0;
+                      const w = Math.min(50, Math.abs(e) * 100);
+                      return <span className="absolute inset-y-0" style={{ left: e >= 0 ? '50%' : `${50 - w}%`, width: `${w}%`, background: e >= 0 ? '#4cc38a' : '#e5584a' }} />;
+                    })()}
                   </span>
-                  <span className="font-mono text-ash">
-                    ({(game.factions[f].edge ?? 0) >= 0 ? '+' : ''}
-                    {Math.round((game.factions[f].edge ?? 0) * 100)} %)
-                  </span>
+                  <Pill kind={(game.factions[f].edge ?? 0) >= 0.1 ? 'good' : (game.factions[f].edge ?? 0) <= -0.08 ? 'bad' : 'muted'}>
+                    {edgeLabel(game.factions[f].edge)} {(game.factions[f].edge ?? 0) >= 0 ? '+' : ''}
+                    {Math.round((game.factions[f].edge ?? 0) * 100)}%
+                  </Pill>
                 </div>
               </div>
             ))}

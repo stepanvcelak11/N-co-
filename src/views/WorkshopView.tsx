@@ -24,7 +24,8 @@ import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon, WorkshopIcon, Coin } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { Ring } from '../art/charts';
-import { Btn, Empty, Panel, Seg, Tag, cx, fmt } from '../components/ui';
+import { Btn, Empty, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
+import { ROLE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 
 /** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle.
  *  Deliberately static: any continuous animation here (CSS or SMIL) made some Android
@@ -74,13 +75,14 @@ export function LotTags({ quality, sabotage }: { quality: Quality; sabotage: Sab
   );
 }
 
-function EffBar({ label, m }: { label: string; m: number }) {
+function EffBar({ label, m, role }: { label: string; m: number; role: 'ATTACK' | 'DEFENSE' }) {
   const pct = Math.min(100, (m / 2) * 100);
+  const rc = ROLE_COLOR[role];
   return (
-    <div className="flex items-center gap-1 text-[9px] text-ash" title={`${label} ×${m.toFixed(2)} pro dnešní fázi`}>
-      <span className="w-8 shrink-0">{label}</span>
-      <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-edge">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: effColor(m) }} />
+    <div className="flex items-center gap-1 text-[9px]" style={{ color: rc }} title={`${label} ×${m.toFixed(2)} pro dnešní fázi`}>
+      <span className="w-12 shrink-0 whitespace-nowrap font-semibold">{role === 'ATTACK' ? '⚔' : '🛡'} {label}</span>
+      <span className="relative h-2 flex-1 overflow-hidden rounded-full" style={{ background: `${rc}22` }}>
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: rc, opacity: m >= 1.05 ? 1 : m >= 0.8 ? 0.7 : 0.45 }} />
         <span className="absolute inset-y-0 left-1/2 w-px bg-coal" />
       </span>
       <span className="w-7 text-right font-mono" style={{ color: effColor(m) }}>
@@ -100,19 +102,21 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
   const m = masterOf(game, ws);
   const info = WORKSHOP_INFO[ws];
   const blocked = game.day < w.blockedUntil;
+  const wc = WORKSHOP_COLOR[ws];
   return (
     <div
       onClick={onSelect}
-      className={cx('cursor-pointer rounded border p-1.5 transition-colors tab:p-2', selected ? 'border-brass/70 bg-brass/5' : 'border-slate-edge bg-slate-raised/40 hover:border-ash/50')}
+      className={cx('cursor-pointer rounded border p-1.5 transition-colors tab:p-2', selected ? '' : 'border-slate-edge bg-slate-raised/50 hover:border-ash/50')}
+      style={{ boxShadow: `inset 3px 0 0 ${wc}`, ...(selected ? { borderColor: `${wc}b0`, background: `${wc}14` } : {}) }}
     >
       <div className="flex items-center gap-2">
         <Hearth ws={ws} active={w.queue.length > 0} blocked={blocked} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-display text-xs text-parchment tab:text-sm">{info.name}</span>
+            <span className="font-display text-xs font-semibold tab:text-sm" style={{ color: wc }}>{info.name}</span>
             <span className="flex gap-0.5" title={`Úroveň ${w.level} · ${WORKSHOP_CAPACITY[w.level]} ks najednou`}>
               {[1, 2, 3].map((l) => (
-                <span key={l} className={cx('h-2 w-2 rotate-45 border', l <= w.level ? 'border-brass bg-brass' : 'border-slate-edge')} />
+                <span key={l} className="h-2 w-2 rotate-45 border" style={l <= w.level ? { borderColor: wc, background: wc } : { borderColor: '#2e3442' }} />
               ))}
             </span>
             {blocked && <Tag color="#b84438">stojí</Tag>}
@@ -148,11 +152,15 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
         )}
       </div>
       <ul className="mt-1 space-y-1">
-        {w.queue.length === 0 && <li className="text-[10px] italic text-warn/80">Nečinná — výhně chladnou.</li>}
+        {w.queue.length === 0 && (
+          <li>
+            <Pill kind="warn">💤 Nečinná · zadejte výrobu</Pill>
+          </li>
+        )}
         {w.queue.map((o, i) => (
           <li key={o.id} className={cx('flex items-center gap-1.5 text-[10px] tab:text-[11px]', i > 0 && 'opacity-70')}>
             {i === 0 ? (
-              <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={30} color={o.sabotage !== 'NONE' ? '#d97724' : '#d4a359'}>
+              <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={30} color={o.sabotage !== 'NONE' ? '#d97724' : wc}>
                 <ItemIcon id={o.itemId} size={16} />
               </Ring>
             ) : (
@@ -164,7 +172,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
               {lotName(o.itemId, o.quality)} <span className="font-mono text-ash">×{o.qty}</span>
             </span>
             {o.sabotage !== 'NONE' && <span className="text-warn" title={SABOTAGE_INFO[o.sabotage].name}>⚠</span>}
-            <span className="font-mono text-ash">{o.daysRemaining} d</span>
+            <Pill kind={o.daysRemaining <= 1 ? 'good' : 'info'} title="Zbývá dní">⧗ {o.daysRemaining} d</Pill>
             <button
               type="button"
               className="px-1 text-ash hover:text-empire"
@@ -238,7 +246,7 @@ export function WorkshopView() {
 
   return (
     <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
-      <Panel title="Dílny" className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
+      <Panel icon="⚒️" title="Dílny" className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
         {WORKSHOPS.map((w) => (
           <WorkshopCard
             key={w}
@@ -301,13 +309,13 @@ export function WorkshopView() {
                           </span>
                         </div>
                         <div className="mt-1 grid grid-cols-2 gap-x-2">
-                          <EffBar label="útok" m={mAtt} />
-                          <EffBar label="obrana" m={mDef} />
+                          <EffBar label="útok" m={mAtt} role="ATTACK" />
+                          <EffBar label="obrana" m={mDef} role="DEFENSE" />
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-ash">
                           <span title="Dny výroby">⧗ {d.productionDays} d</span>
                           <span title="Základní síla">⚔ {d.basePower}</span>
-                          {want > 0 && <Tag color="#d4a359">poptávka {want}</Tag>}
+                          {want > 0 && <Pill kind="good" solid>★ poptávka {want}</Pill>}
                           {stockCount(id) > 0 && <Tag color="#8b909c">sklad {stockCount(id)}</Tag>}
                         </div>
                       </div>
@@ -323,9 +331,9 @@ export function WorkshopView() {
                 value={quality}
                 onChange={setQuality}
                 options={[
-                  { value: 'STANDARD', label: 'Standard' },
-                  { value: 'MASTERWORK', label: 'Mistrovská', color: '#d4a359' },
-                  { value: 'SUBSTITUTE', label: 'Náhražka', color: '#c79a6b' },
+                  { value: 'STANDARD', label: '● Standard', color: '#9fb4c8' },
+                  { value: 'MASTERWORK', label: '★ Mistrovská', color: '#f2c14e' },
+                  { value: 'SUBSTITUTE', label: '▼ Náhražka', color: '#c79a6b' },
                 ]}
               />
               <p className="mt-0.5 text-[10px] text-ash">
@@ -340,10 +348,10 @@ export function WorkshopView() {
                 value={sabotage}
                 onChange={setSabotage}
                 options={[
-                  { value: 'NONE', label: 'Žádná' },
-                  { value: 'BRITTLE_ALLOY', label: 'Křehká', color: '#d97724' },
-                  { value: 'OFF_BALANCE', label: 'Těžiště', color: '#d97724' },
-                  { value: 'BACKDOOR_FLAW', label: 'Slabina', color: '#d97724' },
+                  { value: 'NONE', label: '✓ Žádná', color: STATUS.good },
+                  { value: 'BRITTLE_ALLOY', label: '⚠ Křehká', color: STATUS.warn },
+                  { value: 'OFF_BALANCE', label: '⚠ Těžiště', color: STATUS.warn },
+                  { value: 'BACKDOOR_FLAW', label: '☠ Slabina', color: STATUS.bad },
                 ]}
               />
               {sabotage !== 'NONE' && (

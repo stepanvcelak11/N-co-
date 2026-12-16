@@ -1,6 +1,7 @@
 import { Dashboard, OrientationGuard, Rail, TopBar } from './components/Shell';
 import { useEffect, useRef } from 'react';
 import { JournalModal } from './components/Journal';
+import { AccentContext, SECTION } from './theme';
 import { sound } from './audio/soundEngine';
 import { dayChecklist } from './engine/advisor';
 import { TitleScreen } from './components/TitleScreen';
@@ -103,12 +104,14 @@ export default function App() {
       <LastStandBanner />
       <div className="flex min-h-0 flex-1">
         <Rail />
+        <AccentContext.Provider value={SECTION[view].color}>
         <main className="min-h-0 min-w-0 flex-1">
           {view === 'map' && <MapView />}
           {view === 'workshop' && <WorkshopView />}
           {view === 'diplomacy' && <DiplomacyView />}
           {view === 'management' && <ManagementView />}
         </main>
+        </AccentContext.Provider>
         <Dashboard />
       </div>
       <DayReportModal />

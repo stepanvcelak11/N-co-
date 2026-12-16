@@ -19,15 +19,16 @@ import {
 import type { ChronicleKind, GameState, Master } from '../engine/types';
 import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
-import { ResourceIcon, WorkshopIcon } from '../art/icons';
+import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { LedgerChart, Ring } from '../art/charts';
-import { Btn, Empty, Meter, Panel, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
+import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
+import { RESOURCE_COLOR } from '../theme';
 
 function Market({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   return (
-    <Panel title="Komoditní trh" right={game.day < game.marketBlockedUntil ? <Tag color="#d97724">cizinecká přirážka</Tag> : undefined} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
+    <Panel icon="⚖️" title="Komoditní trh" right={game.day < game.marketBlockedUntil ? <Tag color="#d97724">cizinecká přirážka</Tag> : undefined} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
       <ul data-tut="market" className="space-y-1.5">
         {RESOURCES.map((r) => {
           const info = RESOURCE_INFO[r];
@@ -36,29 +37,42 @@ function Market({ game }: { game: GameState }) {
           const change = ((game.prices[r] - prev) / prev) * 100;
           const vsBase = game.prices[r] / info.basePrice;
           return (
-            <li key={r} className="rounded border border-slate-edge bg-slate-raised/30 p-1.5">
+            <li key={r} className="rounded border border-slate-edge bg-slate-raised/40 p-1.5" style={{ boxShadow: `inset 3px 0 0 ${RESOURCE_COLOR[r]}` }}>
               <div className="flex items-center gap-1.5">
-                <ResourceIcon id={r} size={26} />
-                <span className="w-14 text-[11px] font-semibold tab:w-16 tab:text-xs">{info.name}</span>
-                <span className="font-mono text-xs text-parchment tab:text-sm">{game.prices[r]}</span>
-                <span className={cx('font-mono text-[10px]', change > 0 ? 'text-warn' : change < 0 ? 'text-alliance' : 'text-ash')}>
-                  {change > 0 ? '▲' : change < 0 ? '▼' : '•'}
-                  {Math.abs(change).toFixed(0)}%
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded" style={{ background: `${RESOURCE_COLOR[r]}22` }}>
+                  <ResourceIcon id={r} size={26} />
                 </span>
+                <span className="w-14 text-[11px] font-semibold tab:w-16 tab:text-xs" style={{ color: RESOURCE_COLOR[r] }}>
+                  {info.name}
+                </span>
+                <span className="flex items-center gap-0.5 font-mono text-xs font-semibold text-parchment tab:text-sm">
+                  <Coin size={12} />
+                  {game.prices[r]}
+                </span>
+                <Pill kind={change > 0.5 ? 'bad' : change < -0.5 ? 'good' : 'muted'} title="Změna ceny od včerejška">
+                  {change > 0.5 ? '▲' : change < -0.5 ? '▼' : '•'}
+                  {Math.abs(change).toFixed(0)}%
+                </Pill>
+                {vsBase > 1.3 && <Pill kind="warn" title="Výrazně nad běžnou cenou">drahé</Pill>}
+                {vsBase < 0.9 && <Pill kind="good" title="Pod běžnou cenou">levné</Pill>}
                 <span className="ml-auto">
-                  <Sparkline data={hist} width={96} height={24} color={vsBase > 1.3 ? '#d97724' : '#d4a359'} />
+                  <Sparkline data={hist} width={96} height={24} color={RESOURCE_COLOR[r]} />
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-1">
-                <span className="mr-auto text-[10px] text-ash">
-                  sklad <span className="font-mono text-parchment">{game.materials[r]}</span>
+                <span className="mr-auto flex items-center gap-1.5 text-[10px] text-ash" title="Zásoba ve skladu">
+                  sklad
+                  <span className="relative h-2 w-14 overflow-hidden rounded-full tab:w-20" style={{ background: `${RESOURCE_COLOR[r]}22` }}>
+                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (game.materials[r] / 30) * 100)}%`, background: game.materials[r] < 3 ? '#f0a33c' : RESOURCE_COLOR[r] }} />
+                  </span>
+                  <span className="font-mono font-semibold text-parchment">{game.materials[r]}</span>
                 </span>
                 {[1, 5, 10].map((n) => (
-                  <Btn key={n} small onClick={() => run((s) => buyMaterial(s, r, n), 'coins')} disabled={game.gold < game.prices[r] * n}>
+                  <Btn key={n} small variant="alliance" onClick={() => run((s) => buyMaterial(s, r, n), 'coins')} disabled={game.gold < game.prices[r] * n} title={`Koupit ${n} ks za ~${fmt(game.prices[r] * n)} zl.`}>
                     +{n}
                   </Btn>
                 ))}
-                <Btn small variant="ghost" onClick={() => run((s) => sellMaterial(s, r, Math.min(5, s.materials[r])), 'coins')} disabled={game.materials[r] <= 0} title={`Výkup za ${Math.round(ECONOMY.sellBackRatio * 100)} % ceny`}>
+                <Btn small variant="danger" onClick={() => run((s) => sellMaterial(s, r, Math.min(5, s.materials[r])), 'coins')} disabled={game.materials[r] <= 0} title={`Výkup za ${Math.round(ECONOMY.sellBackRatio * 100)} % ceny`}>
                   −5
                 </Btn>
               </div>
@@ -95,7 +109,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
       </div>
       <div className="mt-1 flex items-center gap-2">
         <div className="flex-1">
-          <Meter value={m.loyalty} color={m.loyalty < 25 ? '#b84438' : m.loyalty < 45 ? '#d97724' : '#388265'} label="Loajalita" right={Math.round(m.loyalty)} thin />
+          <Meter value={m.loyalty} color={m.loyalty < 25 ? '#e5584a' : m.loyalty < 45 ? '#f0a33c' : '#4cc38a'} label="Loajalita" right={Math.round(m.loyalty)} thin />
         </div>
         <span className="text-[10px] text-ash">
           {m.dailyWage} zl./d · zrychlení {Math.round(m.speedBonus * 100)} %

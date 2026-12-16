@@ -13,7 +13,7 @@ import { useGame } from '../store/gameStore';
 import { EnvoyPortrait } from '../art/portraits';
 import { Dial, CHART } from '../art/charts';
 import { ItemIcon, Coin } from '../art/icons';
-import { Btn, Empty, Meter, Panel, Seg, Tag, cx, fmt } from '../components/ui';
+import { Btn, DeadlinePill, Empty, Meter, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
 import { LotTags } from './WorkshopView';
 
 function ContractCard({ c, game }: { c: Contract; game: GameState }) {
@@ -25,8 +25,13 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
   const wsFor = CATALOG[c.itemId].workshop as WorkshopId;
   const left = c.deadlineDay - game.day;
   const missing = c.qty - c.delivered;
+  const fc = c.faction === 'EMPIRE' ? CHART.EMPIRE : CHART.ALLIANCE;
+  const have = lots.reduce((a, l) => a + l.qty, 0);
   return (
-    <li className={cx('rounded border p-1.5', c.express ? 'border-warn/60 bg-warn/5' : c.accepted ? 'border-brass/40 bg-slate-raised/40' : 'border-slate-edge bg-slate-raised/20')}>
+    <li
+      className={cx('rounded border p-1.5', c.express ? 'border-warn/60 bg-warn/10' : c.accepted ? '' : 'border-slate-edge bg-slate-raised/40')}
+      style={{ boxShadow: `inset 3px 0 0 ${c.express ? '#f0a33c' : fc}`, ...(c.accepted && !c.express ? { borderColor: `${fc}99`, background: `${fc}14` } : {}) }}
+    >
       <div className="flex items-center gap-1.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216]">
           <ItemIcon id={c.itemId} size={28} />
@@ -41,7 +46,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
           </div>
           <div className="mt-0.5 flex items-center gap-[2px]" title={`Dodáno ${c.delivered} z ${c.qty}`}>
             {Array.from({ length: c.qty }, (_, i) => (
-              <span key={i} className={cx('h-1.5 flex-1 rounded-sm', i < c.delivered ? 'bg-brass' : 'bg-slate-edge')} />
+              <span key={i} className="h-2 flex-1 rounded-sm" style={{ background: i < c.delivered ? fc : i < c.delivered + have ? `${fc}66` : '#2e3442' }} />
             ))}
             <span className="ml-1 font-mono text-[10px] text-ash">
               {c.delivered}/{c.qty}
@@ -50,10 +55,14 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
         </div>
       </div>
       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
-        {c.express && <Tag color="#d97724">Expres +50 %</Tag>}
-        {c.accepted && !c.express && <Tag color="#d4a359">Podepsáno</Tag>}
-        {c.minQuality && <Tag color="#b84438" title="Inspektor odmítne náhražky">bez náhražek</Tag>}
-        <span className={cx('ml-auto', left <= 0 ? 'text-warn' : 'text-ash')}>{left <= 0 ? 'dnes!' : `${left} d`}</span>
+        {c.express && <Pill kind="warn" solid>⚡ Expres +50 %</Pill>}
+        {c.accepted && !c.express && <Pill color={fc} solid>✍ Podepsáno</Pill>}
+        {!c.accepted && !c.express && <Pill kind="muted">nabídka</Pill>}
+        {c.minQuality && <Tag color="#e5584a" title="Inspektor odmítne náhražky">bez náhražek</Tag>}
+        {have > 0 && <Pill kind="good">📦 skladem {have}</Pill>}
+        <span className="ml-auto">
+          <DeadlinePill days={left} />
+        </span>
       </div>
       <p className="mt-0.5 text-[10px] italic text-ash">{c.note}</p>
       <div className="mt-1 flex flex-wrap gap-1">
@@ -119,7 +128,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
             </span>
           );
         })}
-        {!lots.length && <span className="self-center text-[10px] text-ash">Ve skladu nic odpovídajícího.</span>}
+        {!lots.length && <span className="self-center text-[10px] text-ash/70">Ve skladu nic odpovídajícího.</span>}
       </div>
     </li>
   );
@@ -202,7 +211,7 @@ function IntelDesk({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const cost = forgerCost(game);
   return (
-    <Panel title="Pult zpravodajství" className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
+    <Panel icon="🕯️" title="Pult zpravodajství" className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
       <RivalBox game={game} />
       <div>
         <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Zpravodajské střípky</div>

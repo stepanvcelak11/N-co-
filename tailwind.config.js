@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         coal: '#0d0f12',
-        slate: { panel: '#161920', edge: '#2a2f3a', raised: '#1d212a' },
+        slate: { panel: '#181c24', edge: '#2e3442', raised: '#212633' },
         brass: '#d4a359',
         empire: '#b84438',
         alliance: '#388265',

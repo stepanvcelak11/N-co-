@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { STATUS, useAccent, type StatusKind } from '../theme';
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('cs-CZ');
 
@@ -6,12 +7,17 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
 }
 
-export function Panel({ title, right, children, className, bodyClass, accent }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; accent?: string }) {
+export function Panel({ title, right, children, className, bodyClass, accent, icon }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; accent?: string; icon?: ReactNode }) {
+  const section = useAccent();
+  const a = accent ?? section ?? '#d4a359';
   return (
-    <section className={cx('flex min-h-0 flex-col rounded-md border border-slate-edge bg-slate-panel', className)} style={accent ? { borderTopColor: accent, borderTopWidth: 2 } : undefined}>
+    <section className={cx('flex min-h-0 flex-col rounded-md border border-slate-edge bg-slate-panel', className)} style={{ borderTopColor: a, borderTopWidth: 2 }}>
       {title !== undefined && (
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-edge px-2 py-1 tab:px-3 tab:py-1.5">
-          <h2 className="truncate font-display text-[11px] uppercase tracking-[0.14em] text-brass tab:text-xs">{title}</h2>
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-edge px-2 py-1 tab:px-3 tab:py-1.5" style={{ background: `linear-gradient(90deg, ${a}26, ${a}08 60%, transparent)` }}>
+          <h2 className="flex min-w-0 items-center gap-1.5 truncate font-display text-[11px] font-semibold uppercase tracking-[0.14em] tab:text-xs" style={{ color: a }}>
+            {icon && <span className="shrink-0 text-sm leading-none">{icon}</span>}
+            <span className="truncate">{title}</span>
+          </h2>
           {right}
         </header>
       )}
@@ -75,6 +81,7 @@ export function Tag({ children, color = '#8b909c', title }: { children: ReactNod
 }
 
 export function Seg<T extends string>({ value, options, onChange, className }: { value: T; options: { value: T; label: ReactNode; color?: string }[]; onChange: (v: T) => void; className?: string }) {
+  const section = useAccent() ?? '#d4a359';
   return (
     <div className={cx('flex w-full overflow-hidden rounded border border-slate-edge', className)}>
       {options.map((o) => (
@@ -83,7 +90,7 @@ export function Seg<T extends string>({ value, options, onChange, className }: {
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cx('min-h-[34px] flex-1 border-r border-slate-edge px-1 text-[10px] last:border-r-0 tab:text-xs', value === o.value ? 'bg-slate-raised font-semibold' : 'text-ash hover:bg-slate-raised/60')}
-          style={value === o.value ? { color: o.color ?? '#d4a359', boxShadow: `inset 0 -2px 0 ${o.color ?? '#d4a359'}` } : undefined}
+          style={value === o.value ? { color: o.color ?? section, background: `${o.color ?? section}1f`, boxShadow: `inset 0 -2px 0 ${o.color ?? section}` } : o.color ? { color: `${o.color}cc` } : undefined}
         >
           {o.label}
         </button>
@@ -124,5 +131,29 @@ export function Modal({ children, onClose, wide, z = 'z-40' }: { children: React
         {children}
       </div>
     </div>
+  );
+}
+
+/** Small coloured status label: reads at a glance instead of by text. */
+export function Pill({ kind = 'info', color, children, title, solid }: { kind?: StatusKind; color?: string; children: ReactNode; title?: string; solid?: boolean }) {
+  const c = color ?? STATUS[kind];
+  return (
+    <span
+      title={title}
+      className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-px font-mono text-[10px] font-semibold leading-tight tab:text-[11px]"
+      style={solid ? { background: c, color: '#0d0f12' } : { color: c, background: `${c}22`, boxShadow: `inset 0 0 0 1px ${c}55` }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Deadline pill: green → amber → red as the day approaches. */
+export function DeadlinePill({ days }: { days: number }) {
+  const kind: StatusKind = days <= 1 ? 'bad' : days <= 2 ? 'warn' : 'good';
+  return (
+    <Pill kind={kind} solid={days <= 1} title="Zbývající dny do termínu">
+      ⏳ {days <= 0 ? 'dnes' : `${days} d`}
+    </Pill>
   );
 }
