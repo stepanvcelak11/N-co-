@@ -6,6 +6,7 @@ import type { Faction, GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { CHART } from '../art/charts';
 import { Btn, Modal, Seg, cx, fmt } from './ui';
+import { ledgerLook } from './ledgerIcon';
 
 type Tab = 'overview' | 'plan' | 'done';
 
@@ -166,10 +167,13 @@ export function JournalModal() {
                   </h3>
                   <ul className="flex flex-col gap-0.5 text-[11px] leading-snug tab:text-xs">
                     {ledger?.items.map((it, i) => (
-                      <li key={`l${i}`} className="flex gap-2">
+                      <li key={`l${i}`} className="flex items-center gap-1.5">
                         <span className={cx('w-16 shrink-0 text-right font-mono', it.amount >= 0 ? 'text-[#7fd1c6]' : 'text-[#e59a8f]')}>
                           {it.amount >= 0 ? '+' : '−'}
                           {fmt(Math.abs(it.amount))}
+                        </span>
+                        <span className="w-4 shrink-0 text-center" style={{ color: ledgerLook(it.label, it.amount).color }} aria-hidden>
+                          {ledgerLook(it.label, it.amount).icon}
                         </span>
                         <span>{it.label}</span>
                       </li>

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { sound, type SoundName } from '../audio/soundEngine';
+import { haptics } from '../audio/haptics';
 import { createInitialState, endDay, ENDING_INFO, importSave, migrateSave, SAVE_VERSION } from '../engine/simulation';
 import { DIFFICULTY } from '../engine/difficulty';
 import { warTension } from '../engine/advisor';
@@ -73,6 +74,8 @@ interface Store {
   showSettings: boolean;
   dayReport: boolean; // show the day-transition summary
   music: boolean;
+  haptic: boolean;
+  toggleHaptic: () => void;
   confirmEnd: boolean;
   /** 'title' = main menu; the game is only shown after the player chooses. */
   screen: 'title' | 'game';
@@ -123,6 +126,13 @@ export const useGame = create<Store>()(
       showSettings: false,
       dayReport: false,
       music: true,
+      haptic: true,
+      toggleHaptic: () => {
+        const h = !get().haptic;
+        haptics.setEnabled(h);
+        set({ haptic: h });
+        haptics.play('tap');
+      },
       confirmEnd: false,
       screen: 'title',
       setScreen: (sc) => {
@@ -174,9 +184,13 @@ export const useGame = create<Store>()(
           if (r.state.ending && !prevEnding) recordHall(r.state);
           sound.play(okSound);
           if (r.message) get().toast(r.message, 'good');
-          if (r.state.ending && !get().game.ending) sound.play('gong');
+          if (r.state.ending && !prevEnding) {
+            sound.play('gong');
+            haptics.play('ending');
+          }
         } else {
           sound.play('fail');
+          haptics.play('fail');
           get().toast(r.message, 'bad');
         }
         return r.ok;
@@ -198,6 +212,9 @@ export const useGame = create<Store>()(
           sound.play('drum');
           sound.play('cannon');
         } else sound.play('paper');
+        const flipped = s.nodeOwner.some((o, i) => o !== before.nodeOwner[i]);
+        const produced = s.stock.reduce((a, l) => a + l.qty, 0) > before.stock.reduce((a, l) => a + l.qty, 0);
+        haptics.play(s.ending ? 'ending' : flipped ? 'captured' : fought ? 'battle' : produced ? 'produced' : 'tap');
         const maxSusp = Math.max(s.factions.EMPIRE.suspicion, s.factions.ALLIANCE.suspicion);
         if (maxSusp >= 70 || s.lastStand || s.ending) setTimeout(() => sound.play('gong'), 900);
       },
@@ -248,7 +265,7 @@ export const useGame = create<Store>()(
       name: 'balance-of-iron-save',
       version: SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet }),
+      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, haptic: s.haptic, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet }),
       migrate: (persisted) => {
         const p = persisted as { game?: GameState };
         if (p?.game) p.game = migrateSave(p.game);
@@ -259,6 +276,7 @@ export const useGame = create<Store>()(
         if (state.game) state.game = migrateSave(state.game);
         if (!state.lowFxSet && PREFERS_LOW_FX && !state.lowFx) queueMicrotask(() => useGame.setState({ lowFx: true }));
         sound.musicOn = state.music ?? true;
+        haptics.setEnabled(state.haptic ?? true);
         sound.setMuted(state.muted);
         sound.setTension(tensionLevel(state.game));
       },

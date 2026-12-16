@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/soundEngine';
+import { haptics } from '../audio/haptics';
 import { STAGE_INFO } from '../engine/catalog';
 import { FACTION_INFO, NODES } from '../engine/campaign';
 import { getEvent } from '../engine/events';
@@ -491,6 +492,8 @@ export function SettingsModal() {
   const [d, setD] = useState<DifficultyId>(game.difficulty);
   const music = useGame((s) => s.music);
   const toggleMusic = useGame((s) => s.toggleMusic);
+  const haptic = useGame((s) => s.haptic);
+  const toggleHaptic = useGame((s) => s.toggleHaptic);
   useGame((s) => s.lowFx);
   if (!show) return null;
   return (
@@ -529,9 +532,14 @@ export function SettingsModal() {
           />
         </div>
         {err && <p className="text-empire">{err}</p>}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Btn onClick={toggleMute}>{muted ? 'Zapnout zvuk' : 'Ztlumit zvuk'}</Btn>
           <Btn onClick={toggleMusic}>{music ? 'Hudba: zap.' : 'Hudba: vyp.'}</Btn>
+          {haptics.supported && (
+            <Btn onClick={toggleHaptic} title="Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě">
+              {haptic ? '📳 Vibrace: zap.' : '📴 Vibrace: vyp.'}
+            </Btn>
+          )}
           <Btn onClick={useGame.getState().toggleLowFx} title="Vypne animace — pomůže, pokud se obraz trhá nebo hra seká">
             {useGame.getState().lowFx ? 'Úsporné efekty: zap.' : 'Úsporné efekty: vyp.'}
           </Btn>
