@@ -594,22 +594,24 @@ export function Briefing() {
 
 export function Toasts() {
   const toasts = useGame((s) => s.toasts);
-  const dismiss = useGame((s) => s.dismissToast);
+  // Click-through on purpose: a toast must never block a button underneath it.
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(92vw,380px)] flex-col gap-1 tab:top-14">
-      {toasts.map((t) => (
-        <button
-          type="button"
-          key={t.id}
-          onClick={() => dismiss(t.id)}
-          className={cx(
-            'pointer-events-auto animate-[toastIn_.18s_ease-out] rounded border px-2.5 py-1.5 text-left text-[11px] shadow-lg shadow-black/60 tab:text-xs',
-            t.tone === 'bad' ? 'border-empire/60 bg-[#2a1614] text-[#f0b0a6]' : t.tone === 'good' ? 'border-alliance/50 bg-[#13221c] text-[#bfe8d6]' : 'border-slate-edge bg-slate-panel text-parchment',
-          )}
-        >
-          {t.text}
-        </button>
-      ))}
+    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(86vw,340px)] flex-col gap-1 tab:top-14" aria-live="polite">
+      {toasts.slice(-2).map((t) => {
+        const c = t.tone === 'bad' ? '#e5584a' : t.tone === 'good' ? '#4cc38a' : '#5aa9e6';
+        return (
+          <div
+            key={t.id}
+            className="flex animate-[toastIn_.18s_ease-out] items-start gap-1.5 rounded-md px-2 py-1 text-[11px] leading-snug text-parchment shadow-lg shadow-black/60 tab:text-xs"
+            style={{ background: '#14171dee', boxShadow: `inset 3px 0 0 ${c}, 0 0 0 1px ${c}66` }}
+          >
+            <span className="shrink-0 font-bold" style={{ color: c }}>
+              {t.tone === 'bad' ? '⚠' : t.tone === 'good' ? '✓' : '•'}
+            </span>
+            <span className="line-clamp-2">{t.text}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -618,7 +620,7 @@ export function LastStandBanner() {
   const game = useGame((s) => s.game);
   if (!game.lastStand || game.ending) return null;
   return (
-    <div className="shrink-0 animate-pulse border-b border-empire/60 bg-empire/20 px-2 py-1 text-center text-[11px] text-[#f3c0b8] tab:text-xs">
+    <div className="shrink-0 border-b-2 border-empire bg-empire/30 px-2 font-semibold py-1 text-center text-[11px] text-[#f3c0b8] tab:text-xs">
       ⚔ POSLEDNÍ VZDOR · den {game.lastStand.day}/3 · hradby dílny {Math.round(game.lastStand.wallHp)} % · bráníte se zásobami ze skladu ({game.stock.reduce((a, l) => a + l.qty, 0)} ks) a {game.guards} strážemi
     </div>
   );
