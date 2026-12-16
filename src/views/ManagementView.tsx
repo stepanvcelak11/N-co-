@@ -253,41 +253,77 @@ function Ledger({ game }: { game: GameState }) {
   );
 }
 
-const KINDS: { value: ChronicleKind | 'ALL'; label: string }[] = [
-  { value: 'ALL', label: 'Vše' },
-  { value: 'WAR', label: 'Válka' },
-  { value: 'TRADE', label: 'Obchod' },
-  { value: 'WORKSHOP', label: 'Dílna' },
-  { value: 'INTRIGUE', label: 'Intriky' },
-  { value: 'EVENT', label: 'Události' },
+const KINDS: { value: ChronicleKind | 'ALL'; label: string; icon: string; color: string }[] = [
+  { value: 'ALL', label: 'Vše', icon: '✦', color: '#56c28a' },
+  { value: 'WAR', label: 'Válka', icon: '⚔', color: '#ef6a52' },
+  { value: 'TRADE', label: 'Obchod', icon: '💰', color: '#f2c14e' },
+  { value: 'WORKSHOP', label: 'Dílna', icon: '⚒', color: '#f08a3c' },
+  { value: 'INTRIGUE', label: 'Intriky', icon: '🕯', color: '#b48cf2' },
+  { value: 'EVENT', label: 'Události', icon: '📜', color: '#5aa9e6' },
 ];
+const KIND_STYLE: Record<ChronicleKind, { icon: string; color: string }> = {
+  WAR: { icon: '⚔', color: '#ef6a52' },
+  TRADE: { icon: '💰', color: '#f2c14e' },
+  FINANCE: { icon: '🏦', color: '#f2c14e' },
+  WORKSHOP: { icon: '⚒', color: '#f08a3c' },
+  INTRIGUE: { icon: '🕯', color: '#b48cf2' },
+  EVENT: { icon: '📜', color: '#5aa9e6' },
+};
+const TONE_COLOR = { good: '#4cc38a', bad: '#e5584a', warn: '#f0a33c', neutral: '' } as const;
 
 function Chronicle({ game }: { game: GameState }) {
   const [kind, setKind] = useState<ChronicleKind | 'ALL'>('ALL');
   const entries = [...game.chronicle].reverse().filter((e) => kind === 'ALL' || e.kind === kind || (kind === 'TRADE' && e.kind === 'FINANCE'));
+  const days: { day: number; items: typeof entries }[] = [];
+  for (const e of entries) {
+    const last = days[days.length - 1];
+    if (last && last.day === e.day) last.items.push(e);
+    else days.push({ day: e.day, items: [e] });
+  }
   return (
     <div>
-      <div className="mb-1.5 flex flex-wrap gap-1">
-        {KINDS.map((k) => (
-          <button
-            type="button"
-            key={k.value}
-            onClick={() => setKind(k.value)}
-            className={cx('min-h-[28px] rounded border px-2 text-[10px]', kind === k.value ? 'border-brass/60 bg-brass/10 text-brass' : 'border-slate-edge text-ash')}
-          >
-            {k.label}
-          </button>
-        ))}
+      <div className="mb-2 flex flex-wrap gap-1">
+        {KINDS.map((k) => {
+          const on = kind === k.value;
+          const n = k.value === 'ALL' ? game.chronicle.length : game.chronicle.filter((e) => e.kind === k.value || (k.value === 'TRADE' && e.kind === 'FINANCE')).length;
+          return (
+            <button
+              type="button"
+              key={k.value}
+              onClick={() => setKind(k.value)}
+              className="flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 text-[10px] font-semibold tab:text-[11px]"
+              style={on ? { borderColor: k.color, background: `${k.color}26`, color: k.color } : { borderColor: '#2e3442', color: `${k.color}bb` }}
+            >
+              <span>{k.icon}</span>
+              {k.label}
+              <span className="font-mono opacity-70">{n}</span>
+            </button>
+          );
+        })}
       </div>
-      <ul className="space-y-1">
-        {entries.map((e, i) => (
-          <li key={i} className="flex gap-1.5 text-[10px] leading-snug tab:text-[11px]">
-            <span className="w-7 shrink-0 font-mono text-ash">d{e.day}</span>
-            <span className={cx(e.tone === 'good' ? 'text-[#9fd6bf]' : e.tone === 'bad' ? 'text-[#e0a49b]' : e.tone === 'warn' ? 'text-[#f0b67f]' : 'text-parchment/85')}>{e.text}</span>
-          </li>
-        ))}
-        {!entries.length && <Empty>Kronika mlčí.</Empty>}
-      </ul>
+      {days.map((d) => (
+        <section key={d.day} className="mb-2">
+          <div className="mb-1 flex items-center gap-2">
+            <span className="rounded-full bg-slate-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-parchment ring-1 ring-slate-edge">{d.day}. den</span>
+            <span className="h-px flex-1 bg-slate-edge" />
+          </div>
+          <ul className="space-y-1">
+            {d.items.map((e, i) => {
+              const ks = KIND_STYLE[e.kind];
+              const tc = (e.tone && TONE_COLOR[e.tone]) || ks.color;
+              return (
+                <li key={i} className="flex gap-1.5 rounded px-1.5 py-1 text-[10px] leading-snug tab:text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${tc}`, background: `${tc}10` }}>
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded text-[11px]" style={{ background: `${ks.color}22`, color: ks.color }}>
+                    {ks.icon}
+                  </span>
+                  <span className={cx(e.tone === 'good' ? 'text-[#a9e0cf]' : e.tone === 'bad' ? 'text-[#f3c0b8]' : e.tone === 'warn' ? 'text-[#f5cf9f]' : 'text-parchment/90')}>{e.text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {!entries.length && <Empty>Kronika mlčí.</Empty>}
     </div>
   );
 }
