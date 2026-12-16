@@ -9,6 +9,10 @@ import { WORKSHOP_INFO } from './catalog';
 export interface WarTension {
   /** −1 = Alliance dominates, +1 = Empire dominates. */
   balance: number;
+  /** −1..1: relative army strength (momentum × troops × morale), + = Empire stronger. */
+  strength: number;
+  /** What the tension meter shows: front position blended with army strength. */
+  pressure: number;
   leader: Faction | null;
   threatened: Faction | null;
   level: 'CALM' | 'TENSE' | 'HIGH' | 'CRITICAL';
@@ -20,9 +24,14 @@ export function warTension(s: GameState): WarTension {
   const empireProgress = op.attacker === 'EMPIRE' ? op.progress : -op.progress;
   const raw = ((op.nodeId - 3) / 3) * 0.7 + (empireProgress / 100) * 0.3;
   const balance = Math.max(-1, Math.min(1, raw));
-  const leader: Faction | null = Math.abs(balance) < 0.08 ? null : balance > 0 ? 'EMPIRE' : 'ALLIANCE';
+  const str = (f: Faction) => (1 + (s.factions[f].edge ?? 0)) * s.factions[f].troops * s.factions[f].morale;
+  const se = str('EMPIRE');
+  const sa = str('ALLIANCE');
+  const strength = (se - sa) / Math.max(1, se + sa);
+  const pressure = Math.max(-1, Math.min(1, balance * 0.7 + strength * 0.9));
+  const leader: Faction | null = Math.abs(pressure) < 0.08 ? null : pressure > 0 ? 'EMPIRE' : 'ALLIANCE';
   let threatened: Faction | null = null;
-  let level: WarTension['level'] = Math.abs(balance) > 0.3 ? 'TENSE' : 'CALM';
+  let level: WarTension['level'] = Math.abs(pressure) > 0.3 ? 'TENSE' : 'CALM';
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) {
     const dist = Math.abs(op.nodeId - CAPITAL[f]);
     if (op.attacker !== f && dist <= 1) {
@@ -33,9 +42,10 @@ export function warTension(s: GameState): WarTension {
   let text: string;
   if (threatened && level === 'CRITICAL') text = `${NODES[CAPITAL[threatened]].name} je v obležení! Pád = konec vaší neutrality.`;
   else if (threatened) text = `Fronta je u bran: ${FACTION_INFO[threatened].short} brání poslední uzel před hlavním městem.`;
+  else if (leader && Math.abs(strength) > 0.2) text = `${FACTION_INFO[leader].short} má drtivou převahu. Bez pomoci slabšímu brzy padne další uzel.`;
   else if (leader) text = `${FACTION_INFO[leader].short} má navrch. Rovnováha se naklání.`;
   else text = 'Válka je v rovnováze. Přesně tak, jak to máte rádi.';
-  return { balance, leader, threatened, level, text };
+  return { balance, strength, pressure, leader, threatened, level, text };
 }
 
 export interface CheckItem {

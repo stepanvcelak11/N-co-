@@ -136,16 +136,20 @@ export function TopBar() {
 export function TensionMeter({ wide = false }: { wide?: boolean }) {
   const game = useGame((s) => s.game);
   const t = warTension(game);
-  const pct = 50 + t.balance * 50;
+  const pct = 50 + t.pressure * 50;
   const crit = t.level === 'CRITICAL' || t.level === 'HIGH';
   return (
     <div data-tut="tension" className={cx('flex shrink-0 items-center gap-1', wide ? 'w-full' : 'w-16 tab:w-28 desk:w-36')} title={t.text}>
       <span className="hidden text-[9px] font-bold tab:inline" style={{ color: FACTION_INFO.ALLIANCE.color }}>
         {FACTION_INFO.ALLIANCE.short.slice(0, 3)}
       </span>
-      <div className={cx('relative h-2.5 flex-1 overflow-hidden rounded-full border', crit ? 'animate-pulse border-warn' : 'border-slate-edge')}>
-        <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: `${FACTION_INFO.ALLIANCE.color}55` }} />
-        <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: `${FACTION_INFO.EMPIRE.color}55` }} />
+      <div className={cx('relative h-2.5 flex-1 overflow-hidden rounded-full border', crit ? 'border-warn ring-1 ring-warn' : 'border-slate-edge')}>
+        <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: `${FACTION_INFO.ALLIANCE.color}33` }} />
+        <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: `${FACTION_INFO.EMPIRE.color}33` }} />
+        <div
+          className="absolute inset-y-0"
+          style={{ left: `${Math.min(50, pct)}%`, width: `${Math.abs(pct - 50)}%`, background: pct >= 50 ? '#cf4f3c' : '#24a89a' }}
+        />
         <div className="absolute inset-y-0 left-1/2 w-px bg-brass/70" />
         <div
           className="absolute top-1/2 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-parchment shadow transition-[left] duration-700"

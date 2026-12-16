@@ -47,7 +47,7 @@ function recordHall(g: GameState) {
 
 export function tensionLevel(g: GameState): number {
   const t = warTension(g);
-  return Math.min(1, Math.abs(t.balance) * 1.2 + (t.threatened ? 0.35 : 0) + (g.lastStand ? 0.5 : 0));
+  return Math.min(1, Math.abs(t.pressure) * 1.2 + (t.threatened ? 0.35 : 0) + (g.lastStand ? 0.5 : 0));
 }
 
 export interface WorkshopDraft {

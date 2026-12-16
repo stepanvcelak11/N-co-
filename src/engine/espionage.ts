@@ -125,7 +125,7 @@ export function mutCheckDesertion(state: GameState): string[] {
     const target: Faction = m.sympathy === 'NEUTRAL' ? pick(state, ['EMPIRE', 'ALLIANCE'] as Faction[]) : m.sympathy;
     const fs = state.factions[target];
     fs.suspicion = Math.min(100, fs.suspicion + ESPIONAGE.fleeSuspicion);
-    out.push(`${m.name} uprchl(a) v noci k ${FACTION_INFO[target].short} — i s náčrty vašich vadných šarží (+${ESPIONAGE.fleeSuspicion} podezření).`);
+    out.push(`${m.name} ${m.female ? 'uprchla' : 'uprchl'} v noci k ${FACTION_INFO[target].short} — i s náčrty vašich vadných šarží (+${ESPIONAGE.fleeSuspicion} podezření).`);
   }
   return out;
 }
@@ -147,7 +147,7 @@ export function mutCheckExposure(state: GameState): string[] {
       fs.suspicion = 70;
       state.contracts = state.contracts.filter((c) => c.faction !== f);
       out.push(
-        `${FACTION_INFO[f].envoy} vás veřejně obvinil(a) ze zrady! ${FACTION_INFO[f].short} ruší zakázky na ${ESPIONAGE.exposureDays} dní (−${ESPIONAGE.exposureTrustLoss} důvěry).`,
+        `${FACTION_INFO[f].envoy} vás veřejně ${f === 'ALLIANCE' ? 'obvinila' : 'obvinil'} ze zrady! ${FACTION_INFO[f].short} ruší zakázky na ${ESPIONAGE.exposureDays} dní (−${ESPIONAGE.exposureTrustLoss} důvěry).`,
       );
     }
   }

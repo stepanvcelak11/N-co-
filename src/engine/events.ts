@@ -150,7 +150,7 @@ export const EVENTS: GameEvent[] = [
     },
     options: [
       { label: 'Vyslechnout a ukrýt', hint: 'Získáte zpravodajský střípek', apply: (s) => { const f = enemyOf(leadingFaction(s)); const shard = mutCreateIntel(s, f, pick(s, ['pontoons', 'trebuchet', 'siege_ram', 'heavy_plate'] as const)); if (shard) shard.value += 100; addSusp(s, f, 3); return shard ? `Voják vykreslil uhlem mapu. Nový zpravodajský střípek: „${shard.text}“` : 'Voják toho moc nevěděl.'; } },
-      { label: 'Vydat ho jeho armádě', hint: '+6 důvěry', apply: (s) => { const f = enemyOf(leadingFaction(s)); addTrust(s, f, 6); return `${FACTION_INFO[f].envoy} poděkoval(a). Dezertéra oběsili u brány.`; } },
+      { label: 'Vydat ho jeho armádě', hint: '+6 důvěry', apply: (s) => { const f = enemyOf(leadingFaction(s)); addTrust(s, f, 6); return `${FACTION_INFO[f].envoy} ${f === 'ALLIANCE' ? 'poděkovala' : 'poděkoval'}. Dezertéra oběsili u brány.`; } },
       { label: 'Najmout jako strážného', hint: '+1 stráž (mzda 18 zl./den)', apply: (s) => { s.guards += 1; return 'Muž se umyl a dostal halapartnu. Bojovat umí.'; } },
     ],
   },

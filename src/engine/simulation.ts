@@ -377,8 +377,8 @@ export function hireMaster(state: GameState, masterId: string): ActionResult {
     d.masterPool = d.masterPool.filter((x) => x.id !== masterId);
     d.masters.push(m);
     w.masterId = m.id;
-    chron(d, 'WORKSHOP', `${m.name} nastoupil(a) do dílny ${WORKSHOP_INFO[m.specialty].name}.`, 'good');
-    return `${m.name} přijat(a). Nástupné ${fee} zl.`;
+    chron(d, 'WORKSHOP', `${m.name} ${m.female ? 'nastoupila' : 'nastoupil'} do dílny ${WORKSHOP_INFO[m.specialty].name}.`, 'good');
+    return `${m.name} ${m.female ? 'přijata' : 'přijat'}. Nástupné ${fee} zl.`;
   });
 }
 
@@ -391,9 +391,9 @@ export function dismissMaster(state: GameState, masterId: string): ActionResult 
     // Disgruntled ex-masters talk
     if (m.loyalty < 40 && m.sympathy !== 'NEUTRAL') {
       d.factions[m.sympathy].suspicion = Math.min(100, d.factions[m.sympathy].suspicion + 8);
-      chron(d, 'INTRIGUE', `${m.name} odešel(la) rozhořčen(a) a mluví v krčmách (+8 podezření ${FACTION_INFO[m.sympathy].short}).`, 'warn');
+      chron(d, 'INTRIGUE', `${m.name} ${m.female ? 'odešla rozhořčená' : 'odešel rozhořčený'} a mluví v krčmách (+8 podezření ${FACTION_INFO[m.sympathy].short}).`, 'warn');
     }
-    return `${m.name} propuštěn(a).`;
+    return `${m.name} ${m.female ? 'propuštěna' : 'propuštěn'}.`;
   });
 }
 
@@ -434,7 +434,7 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
       fs.trust = Math.max(0, fs.trust - INSPECTION.trust);
       d.stats.confiscated += 1;
       const who = inspectorName(d, c.faction);
-      const msg = `Přejímka! ${who} rozlomil(a) vzorek šarže #${lot.id} — ${lotName(lot.itemId, lot.quality)} zabavena bez zaplacení (+${INSPECTION.suspicion} podezření, −${INSPECTION.trust} důvěry).`;
+      const msg = `Přejímka! ${who} ${/Wilma|Tereza|přejímačka/.test(who) ? 'rozlomila' : 'rozlomil'} vzorek šarže #${lot.id} — ${lotName(lot.itemId, lot.quality)} zabavena bez zaplacení (+${INSPECTION.suspicion} podezření, −${INSPECTION.trust} důvěry).`;
       chron(d, 'INTRIGUE', msg, 'bad');
       checkImmediateLoss(d);
       return msg;
@@ -683,7 +683,7 @@ function setEnding(s: GameState, id: EndingId, extra?: string) {
 function checkImmediateLoss(s: GameState) {
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) {
     if (s.factions[f].trust <= 0) {
-      setEnding(s, 'ABYSS_TREASON', `Rozsudek podepsal(a) ${FACTION_INFO[f].envoy}.`);
+      setEnding(s, 'ABYSS_TREASON', `Rozsudek ${f === 'ALLIANCE' ? 'podepsala' : 'podepsal'} ${FACTION_INFO[f].envoy}.`);
       return;
     }
   }
