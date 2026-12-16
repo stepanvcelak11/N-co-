@@ -281,22 +281,73 @@ export function DifficultyPicker({ value, onChange, columns = 4 }: { value: Diff
   );
 }
 
-export function HallOfFame({ max = 8 }: { max?: number }) {
-  const hall = readHall().slice(0, max);
+const DIFF_COLOR: Record<string, string> = { Učeň: '#4cc38a', Mistr: '#5aa9e6', Cechmistr: '#f0a33c', 'Železná pěst': '#e5584a' };
+
+export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?: boolean }) {
+  const all = readHall();
+  const hall = all.slice(0, max);
   if (!hall.length) return <p className="text-[11px] italic text-ash">Síň slávy je zatím prázdná. Zapište se do dějin Železného Brodu.</p>;
+  const wins = all.filter((h) => h.win).length;
+  const best = Math.max(1, ...all.map((h) => h.gold));
+  const rate = wins / all.length;
+  const R = 15;
+  const C = 2 * Math.PI * R;
   return (
-    <table className="w-full text-[10px] tab:text-[11px]">
-      <tbody>
-        {hall.map((h) => (
-          <tr key={h.at} className="border-b border-slate-edge/60">
-            <td className={cx('py-0.5 pr-2', h.win ? 'text-brass' : 'text-[#e07a6e]')}>{h.win ? '★' : '✝'} {h.title}</td>
-            <td className="pr-2 text-ash">{h.difficulty}</td>
-            <td className="pr-2 font-mono text-ash">den {h.day}</td>
-            <td className="text-right font-mono">{fmt(h.gold)} zl.</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="space-y-1.5">
+      {summary && (
+        <div className="flex items-center gap-2 rounded border border-slate-edge bg-coal/40 p-1.5">
+          <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={`Úspěšnost ${Math.round(rate * 100)} %`}>
+            <circle cx="20" cy="20" r={R} fill="none" stroke="#e5584a55" strokeWidth="5" />
+            <circle cx="20" cy="20" r={R} fill="none" stroke="#d4a359" strokeWidth="5" strokeDasharray={`${C * rate} ${C}`} transform="rotate(-90 20 20)" strokeLinecap="round" />
+            <text x="20" y="24" textAnchor="middle" fontSize="11" fill="#e9dfc7" fontFamily="monospace">
+              {Math.round(rate * 100)}%
+            </text>
+          </svg>
+          <div className="grid flex-1 grid-cols-3 gap-1 text-center text-[10px]">
+            <div>
+              <div className="font-mono text-sm text-parchment">{all.length}</div>
+              <div className="text-ash">válek</div>
+            </div>
+            <div>
+              <div className="font-mono text-sm text-brass">★ {wins}</div>
+              <div className="text-ash">vítězství</div>
+            </div>
+            <div>
+              <div className="font-mono text-sm text-[#f2c14e]">{fmt(best)}</div>
+              <div className="text-ash">nejvíc zlata</div>
+            </div>
+          </div>
+        </div>
+      )}
+      <ul className="space-y-1">
+        {hall.map((h) => {
+          const c = h.win ? '#d4a359' : '#e07a6e';
+          const dc = DIFF_COLOR[h.difficulty] ?? STATUS.muted;
+          return (
+            <li key={h.at} className="rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[10px] tab:text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${c}` }}>
+              <div className="flex items-center gap-1.5 pl-1">
+                <span className="w-4 text-center" style={{ color: c }} aria-hidden>
+                  {h.win ? '★' : '✝'}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-semibold" style={{ color: c }}>
+                  {h.title}
+                </span>
+                <span className="shrink-0 rounded-full px-1.5 text-[10px]" style={{ color: dc, background: `${dc}22`, boxShadow: `inset 0 0 0 1px ${dc}55` }}>
+                  {h.difficulty}
+                </span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-1.5 pl-6">
+                <span className="w-12 shrink-0 font-mono text-ash">den {h.day}</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#0a0c0f]" title={`${fmt(h.gold)} zl.`}>
+                  <div className="h-full rounded-full bg-[#f2c14e]" style={{ width: `${Math.max(2, (h.gold / best) * 100)}%` }} />
+                </div>
+                <span className="w-16 shrink-0 text-right font-mono text-[#f2c14e]">{fmt(h.gold)}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -374,7 +425,7 @@ function EndingBody() {
           </div>
           <div>
             <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Síň slávy</h3>
-            <HallOfFame max={6} />
+            <HallOfFame max={4} summary={false} />
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
