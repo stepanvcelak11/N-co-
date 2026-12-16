@@ -552,3 +552,189 @@ describe('události', () => {
     }
   });
 });
+
+// ------------------------------------------------------------ 7. upgrade: rival, black market, inspections, difficulty
+
+import { HAGGLE, haggleChance, migrateSave, sabotageRival, sellToBlackMarket, haggle, dailyWages } from '../simulation';
+import { inspectionRisk, mutRivalDay, RIVAL } from '../rival';
+import { dayChecklist, warTension } from '../advisor';
+import { DIFFICULTY } from '../difficulty';
+
+describe('obtížnost', () => {
+  it('ovlivňuje startovní zlato a mzdy', () => {
+    const a = createInitialState(1, 'APPRENTICE');
+    const g = createInitialState(1, 'GUILDMASTER');
+    expect(a.gold).toBe(DIFFICULTY.APPRENTICE.startGold);
+    expect(g.gold).toBe(DIFFICULTY.GUILDMASTER.startGold);
+    expect(dailyWages(g)).toBeGreaterThan(dailyWages(a));
+    expect(g.difficulty).toBe('GUILDMASTER');
+  });
+});
+
+describe('konkurenční slévárna Grimmů', () => {
+  const offer = (id: number, accepted: boolean): GameState['contracts'][number] => ({ id, faction: 'EMPIRE', itemId: 'halberds', qty: 3, delivered: 0, pricePerUnit: 200, issuedDay: 1, deadlineDay: 20, express: false, haggled: false, accepted, note: '' });
+
+  it('přebírá jen nepodepsané nabídky a jejich zboží posílá na frontu', () => {
+    let took = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = fresh(seed);
+      s.day = 3;
+      s.rival.reputation = 80;
+      s.contracts = [offer(1, false), offer(2, true)];
+      const lines = mutRivalDay(s);
+      expect(s.contracts.some((c) => c.id === 2)).toBe(true); // signed never taken
+      if (lines.length) {
+        took++;
+        expect(s.contracts.some((c) => c.id === 1)).toBe(false);
+        expect(s.arsenal.some((a) => !a.fromPlayer && a.owner === 'EMPIRE' && a.itemId === 'halberds')).toBe(true);
+        expect(s.rival.contractsTaken).toBe(1);
+      }
+    }
+    expect(took).toBeGreaterThan(5);
+  });
+
+  it('sabotáž konkurence: úspěch zastaví slévárnu, neúspěch zvedne podezření; má cooldown', () => {
+    let success = 0;
+    let failure = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = fresh(seed);
+      s.gold = 5000;
+      s.rival.reputation = 50;
+      const r = sabotageRival(s);
+      expect(r.ok).toBe(true);
+      if (r.state.rival.sabotagedUntil > s.day) {
+        success++;
+        expect(r.state.rival.reputation).toBe(50 - RIVAL.sabotageRepLoss);
+      } else {
+        failure++;
+        expect(r.state.factions.EMPIRE.suspicion).toBe(8);
+      }
+      expect(sabotageRival(r.state).ok).toBe(false);
+    }
+    expect(success).toBeGreaterThan(0);
+    expect(failure).toBeGreaterThan(0);
+  });
+});
+
+describe('černý trh', () => {
+  it('prodá šarži za zlomek ceny a zboží skončí v náhodném arzenálu i se sabotáží', () => {
+    const s = fresh(4);
+    s.stock = [{ id: 50, itemId: 'heavy_plate', quality: 'STANDARD', sabotage: 'BRITTLE_ALLOY', qty: 2, createdDay: 1 }];
+    const r = sellToBlackMarket(s, 50);
+    expect(r.ok, r.message).toBe(true);
+    expect(r.state.gold).toBeGreaterThan(s.gold);
+    expect(r.state.gold - s.gold).toBeLessThan(CATALOG.heavy_plate.baseSellPrice * 2);
+    expect(r.state.stock).toHaveLength(0);
+    const arm = r.state.arsenal.find((a) => a.id === 50)!;
+    expect(arm.sabotage).toBe('BRITTLE_ALLOY');
+    // second sale is cheaper (fence saturation)
+    const s2 = structuredClone(r.state);
+    s2.stock = [{ id: 51, itemId: 'heavy_plate', quality: 'STANDARD', sabotage: 'NONE', qty: 2, createdDay: 1 }];
+    const r2 = sellToBlackMarket(s2, 51);
+    expect(r2.state.gold - s2.gold).toBeLessThan(r.state.gold - s.gold);
+  });
+
+  it('po udání pašeráků je černý trh zavřený', () => {
+    const s = fresh(4);
+    s.flags.smugglerEnemy = 1;
+    s.stock = [{ id: 50, itemId: 'halberds', quality: 'STANDARD', sabotage: 'NONE', qty: 1, createdDay: 1 }];
+    expect(sellToBlackMarket(s, 50).ok).toBe(false);
+  });
+});
+
+describe('přejímací inspekce', () => {
+  const setup = (seed: number, susp: number, sab: Sabotage) => {
+    const s = fresh(seed);
+    s.factions.EMPIRE.suspicion = susp;
+    s.factions.EMPIRE.trust = 60;
+    s.stock = [{ id: 70, itemId: 'halberds', quality: 'STANDARD', sabotage: sab, qty: 2, createdDay: 1 }];
+    s.contracts = [{ id: 71, faction: 'EMPIRE', itemId: 'halberds', qty: 2, delivered: 0, pricePerUnit: 200, issuedDay: 1, deadlineDay: 5, express: false, haggled: false, accepted: true, note: '' }];
+    return s;
+  };
+
+  it('bez podezření inspekce nic nenajde', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = deliver(setup(seed, 10, 'BRITTLE_ALLOY'), 71, 70);
+      expect(r.state.stats.confiscated).toBe(0);
+    }
+  });
+
+  it('při vysokém podezření zabaví sabotovanou šarži bez zaplacení', () => {
+    let caught = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = setup(seed, 95, 'BRITTLE_ALLOY');
+      const r = deliver(s, 71, 70);
+      expect(r.ok).toBe(true);
+      if (r.state.stats.confiscated) {
+        caught++;
+        expect(r.state.gold).toBe(s.gold);
+        expect(r.state.stock).toHaveLength(0);
+        expect(r.state.factions.EMPIRE.trust).toBe(52);
+        expect(r.state.factions.EMPIRE.suspicion).toBe(100);
+      }
+    }
+    expect(caught).toBeGreaterThan(10);
+  });
+
+  it('poctivé zboží inspekcí vždy projde', () => {
+    for (let seed = 1; seed <= 20; seed++) expect(deliver(setup(seed, 100, 'NONE'), 71, 70).state.stats.confiscated).toBe(0);
+  });
+});
+
+describe('smlouvání a poradce', () => {
+  it('chamtivé smlouvání má menší šanci a vyšší sázku než skromné', () => {
+    const s = fresh(9);
+    const c = s.contracts[0];
+    expect(haggleChance(s, c.id, 'MODEST')).toBeGreaterThan(haggleChance(s, c.id, 'GREEDY'));
+    expect(HAGGLE.GREEDY.bonus).toBeGreaterThan(HAGGLE.MODEST.bonus);
+    const r = haggle(s, c.id, 'MODEST');
+    expect(r.ok).toBe(true);
+    const after = r.state.contracts.find((x) => x.id === c.id);
+    if (after && after.pricePerUnit !== c.pricePerUnit) expect(after.pricePerUnit).toBe(Math.round(c.pricePerUnit * 1.1));
+  });
+
+  it('kontrolní seznam varuje před bankrotem a propadnutím podepsané zakázky', () => {
+    const s = fresh(2);
+    s.gold = 5;
+    s.contracts = [{ id: 1, faction: 'ALLIANCE', itemId: 'pontoons', qty: 2, delivered: 0, pricePerUnit: 300, issuedDay: 1, deadlineDay: s.day, express: false, haggled: false, accepted: true, note: '' }];
+    s.factions.ALLIANCE.trust = 4;
+    const items = dayChecklist(s);
+    expect(items.some((i) => i.level === 'danger' && i.text.includes('BANKROT'))).toBe(true);
+    expect(items.some((i) => i.text.includes('POPRAVA'))).toBe(true);
+  });
+
+  it('napětí války pozná obležené hlavní město', () => {
+    const s = fresh(2);
+    s.operation = createOperation(6, 'EMPIRE', s.day, 0);
+    const t = warTension(s);
+    expect(t.threatened).toBe('ALLIANCE');
+    expect(t.level).toBe('CRITICAL');
+    expect(t.balance).toBeGreaterThan(0.5);
+  });
+
+  it('starý save (verze 1) se při importu doplní o nové systémy', () => {
+    const s = fresh(3) as Partial<GameState> & GameState;
+    delete (s as Partial<GameState>).rival;
+    delete (s as Partial<GameState>).difficulty;
+    const back = importSave(JSON.stringify({ game: 'balance-of-iron', version: 1, state: s }));
+    expect(back.rival.reputation).toBe(RIVAL.startReputation);
+    expect(back.difficulty).toBe('MASTER');
+    expect(migrateSave(back).stats.confiscated).toBe(0);
+  });
+});
+
+describe('inspection risk preview', () => {
+  it('is zero for honest lots and below threshold, grows with suspicion and difficulty', () => {
+    const s = createInitialState(5, 'MASTER');
+    const lot = { sabotage: 'BRITTLE_ALLOY' as const, stealth: false };
+    expect(inspectionRisk(s, 'EMPIRE', { sabotage: 'NONE', stealth: false })).toBe(0);
+    s.factions.EMPIRE.suspicion = 30;
+    expect(inspectionRisk(s, 'EMPIRE', lot)).toBe(0);
+    s.factions.EMPIRE.suspicion = 80;
+    const master = inspectionRisk(s, 'EMPIRE', lot);
+    expect(master).toBeGreaterThan(0.3);
+    expect(inspectionRisk(s, 'EMPIRE', { ...lot, stealth: true })).toBeLessThan(master);
+    const hard = { ...s, difficulty: 'GUILDMASTER' as const };
+    expect(inspectionRisk(hard, 'EMPIRE', lot)).toBeGreaterThan(master);
+  });
+});

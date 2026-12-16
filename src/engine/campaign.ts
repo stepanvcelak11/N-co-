@@ -2,6 +2,7 @@
 // Functions prefixed with `mut` mutate a draft GameState (callers clone first).
 import { CATALOG, contextMultiplier, lotName, QUALITY_INFO, STAGE_INFO, WEATHER_INFO } from './catalog';
 import { chance, nextRandom, pick, randRange, type RngHost } from './rng';
+import { diff } from './difficulty';
 import type {
   ArsenalLot,
   BattleLine,
@@ -246,7 +247,7 @@ export function computeSide(
     const ctx = contextMultiplier(lot.itemId, stage, node.terrain, state.weather, role);
     let sabMult = 1;
     const name = lotName(lot.itemId, lot.quality);
-    const det = lot.stealth ? 0.67 : 1;
+    const det = (lot.stealth ? 0.67 : 1) * diff(state).detectMult;
     if (lot.sabotage === 'BRITTLE_ALLOY' && ctx > 0.05) {
       if (chance(state, BATTLE.brittleChance)) {
         sabMult = 0;

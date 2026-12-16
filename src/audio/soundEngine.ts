@@ -151,8 +151,163 @@ class SoundEngine {
     }
   }
 
+  // ------------------------------------------------------------ ambient score
+  private amb: { nodes: AudioNode[]; gain: GainNode; filter: BiquadFilterNode; timer: number | null } | null = null;
+  private tension = 0.2;
+  musicOn = true;
+
+  /** Generative ambient bed: forge drone, wind, distant hammers; war drums when tension rises. */
+  startAmbient() {
+    if (this.amb || this.muted || !this.musicOn) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+    gain.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 4);
+    gain.connect(this.master);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 260;
+    filter.Q.value = 3;
+    filter.connect(gain);
+    const nodes: AudioNode[] = [];
+    // drone: open fifth in D, slightly detuned saws
+    for (const [f, det, g] of [[36.7, -6, 0.05], [36.7, 7, 0.05], [55, 3, 0.035], [73.4, -4, 0.015]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = det;
+      const og = ctx.createGain();
+      og.gain.value = g;
+      o.connect(og).connect(filter);
+      o.start();
+      nodes.push(o, og);
+    }
+    // slow filter breathing
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.05;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 90;
+    lfo.connect(lfoGain).connect(filter.frequency);
+    lfo.start();
+    nodes.push(lfo, lfoGain);
+    // wind: looping noise through a wandering bandpass
+    const wind = ctx.createBufferSource();
+    wind.buffer = this.noise;
+    wind.loop = true;
+    const wf = ctx.createBiquadFilter();
+    wf.type = 'bandpass';
+    wf.frequency.value = 500;
+    wf.Q.value = 0.7;
+    const wg = ctx.createGain();
+    wg.gain.value = 0.02;
+    const wl = ctx.createOscillator();
+    wl.frequency.value = 0.08;
+    const wlg = ctx.createGain();
+    wlg.gain.value = 300;
+    wl.connect(wlg).connect(wf.frequency);
+    wind.connect(wf).connect(wg).connect(gain);
+    wind.start();
+    wl.start();
+    nodes.push(wind, wf, wg, wl, wlg);
+    this.amb = { nodes, gain, filter, timer: null };
+    this.applyTension();
+    const tick = () => {
+      if (!this.amb) return;
+      this.ambientEvent();
+      const wait = 2200 + Math.random() * (6000 - this.tension * 3500);
+      this.amb.timer = window.setTimeout(tick, wait);
+    };
+    this.amb.timer = window.setTimeout(tick, 1500);
+  }
+
+  private ambientEvent() {
+    const ctx = this.ctx;
+    if (!ctx || !this.amb) return;
+    const t = ctx.currentTime + 0.05;
+    const out = this.amb.gain;
+    const strike = (freq: number, peak: number, when: number) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = freq;
+      o.type = 'sine';
+      this.env(g, when, peak, 0.002, 1.4);
+      o.connect(g).connect(out);
+      if (this.reverb) g.connect(this.reverb);
+      o.start(when);
+      o.stop(when + 1.6);
+    };
+    if (this.tension > 0.55 && Math.random() < this.tension) {
+      // distant war drums
+      for (let i = 0; i < 3; i++) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const when = t + i * 0.45;
+        o.frequency.setValueAtTime(70, when);
+        o.frequency.exponentialRampToValueAtTime(38, when + 0.35);
+        this.env(g, when, 0.09 + this.tension * 0.08, 0.004, 0.5);
+        o.connect(g).connect(out);
+        o.start(when);
+        o.stop(when + 0.6);
+      }
+    } else {
+      // a hammer somewhere in the forge quarter
+      const base = 700 + Math.random() * 500;
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        strike(base, 0.025, t + i * 0.32);
+        strike(base * 2.31, 0.012, t + i * 0.32);
+      }
+    }
+  }
+
+  private applyTension() {
+    if (!this.amb || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.amb.filter.frequency.cancelScheduledValues(t);
+    this.amb.filter.frequency.linearRampToValueAtTime(200 + this.tension * 520, t + 3);
+  }
+
+  /** 0 = calm, 1 = a capital is burning. */
+  setTension(v: number) {
+    this.tension = Math.max(0, Math.min(1, v));
+    this.applyTension();
+  }
+
+  stopAmbient() {
+    if (!this.amb || !this.ctx) return;
+    const { nodes, gain, timer } = this.amb;
+    if (timer) clearTimeout(timer);
+    const t = this.ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    setTimeout(() => {
+      for (const n of nodes) {
+        if (n instanceof OscillatorNode || n instanceof AudioBufferSourceNode) {
+          try {
+            n.stop();
+          } catch {
+            /* already stopped */
+          }
+        }
+        n.disconnect();
+      }
+      gain.disconnect();
+    }, 1400);
+    this.amb = null;
+  }
+
+  setMusic(on: boolean) {
+    this.musicOn = on;
+    if (on && this.ctx) this.startAmbient();
+    else if (!on) this.stopAmbient();
+  }
+
   setMuted(m: boolean) {
     this.muted = m;
+    if (m) this.stopAmbient();
+    else if (this.ctx) this.startAmbient();
   }
 
   setVolume(v: number) {

@@ -1,8 +1,60 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { sound, type SoundName } from '../audio/soundEngine';
-import { createInitialState, endDay, importSave, SAVE_VERSION } from '../engine/simulation';
-import type { ActionResult, GameState } from '../engine/types';
+import { createInitialState, endDay, ENDING_INFO, importSave, migrateSave, SAVE_VERSION } from '../engine/simulation';
+import { DIFFICULTY } from '../engine/difficulty';
+import { warTension } from '../engine/advisor';
+import type { ActionResult, DifficultyId, GameState, ItemId, WorkshopId } from '../engine/types';
+
+export interface HallEntry {
+  at: number;
+  ending: string;
+  title: string;
+  win: boolean;
+  day: number;
+  gold: number;
+  difficulty: string;
+  seed: number;
+}
+
+const HALL_KEY = 'boi-hall';
+export function readHall(): HallEntry[] {
+  try {
+    return JSON.parse(localStorage.getItem(HALL_KEY) ?? '[]') as HallEntry[];
+  } catch {
+    return [];
+  }
+}
+function recordHall(g: GameState) {
+  if (!g.ending) return;
+  const e: HallEntry = {
+    at: Date.now(),
+    ending: g.ending,
+    title: ENDING_INFO[g.ending].title,
+    win: ENDING_INFO[g.ending].win,
+    day: g.day,
+    gold: Math.round(g.gold),
+    difficulty: DIFFICULTY[g.difficulty].name,
+    seed: g.seed,
+  };
+  try {
+    const all = [e, ...readHall()].slice(0, 30);
+    localStorage.setItem(HALL_KEY, JSON.stringify(all));
+  } catch {
+    /* storage full or unavailable */
+  }
+}
+
+export function tensionLevel(g: GameState): number {
+  const t = warTension(g);
+  return Math.min(1, Math.abs(t.balance) * 1.2 + (t.threatened ? 0.35 : 0) + (g.lastStand ? 0.5 : 0));
+}
+
+export interface WorkshopDraft {
+  workshop: WorkshopId;
+  item: ItemId;
+  qty: number;
+}
 
 export type ViewId = 'map' | 'workshop' | 'diplomacy' | 'management';
 
@@ -20,11 +72,17 @@ interface Store {
   briefingStep: number; // -1 = finished
   showSettings: boolean;
   dayReport: boolean; // show the day-transition summary
+  music: boolean;
+  confirmEnd: boolean;
+  draft: WorkshopDraft | null;
+  setDraft: (d: WorkshopDraft | null) => void;
+  setConfirmEnd: (b: boolean) => void;
+  toggleMusic: () => void;
   setView: (v: ViewId) => void;
   /** Applies an engine action; plays sound on success, shows a toast. */
   run: (fn: (s: GameState) => ActionResult, okSound?: SoundName) => boolean;
   nextDay: () => void;
-  newGame: (seed?: number) => void;
+  newGame: (seed?: number, difficulty?: DifficultyId) => void;
   importGame: (json: string) => string | null;
   toggleMute: () => void;
   toast: (text: string, tone?: Toast['tone']) => void;
@@ -46,14 +104,26 @@ export const useGame = create<Store>()(
       briefingStep: 0,
       showSettings: false,
       dayReport: false,
+      music: true,
+      confirmEnd: false,
+      draft: null,
+      setDraft: (d) => set({ draft: d }),
+      setConfirmEnd: (b) => set({ confirmEnd: b }),
+      toggleMusic: () => {
+        const m = !get().music;
+        sound.setMusic(m);
+        set({ music: m });
+      },
       setView: (v) => {
         if (v !== get().view) sound.play('paper');
         set({ view: v });
       },
       run: (fn, okSound = 'click') => {
+        const prevEnding = get().game.ending;
         const r = fn(get().game);
         if (r.ok) {
           set({ game: r.state });
+          if (r.state.ending && !prevEnding) recordHall(r.state);
           sound.play(okSound);
           if (r.message) get().toast(r.message, 'good');
           if (r.state.ending && !get().game.ending) sound.play('gong');
@@ -72,7 +142,9 @@ export const useGame = create<Store>()(
           return;
         }
         const s = r.state;
-        set({ game: s, dayReport: !s.ending });
+        set({ game: s, dayReport: !s.ending, confirmEnd: false });
+        if (s.ending) recordHall(s);
+        sound.setTension(tensionLevel(s));
         const fought = s.reports.length && s.reports[s.reports.length - 1].day === before.day;
         if (fought) {
           sound.play('drum');
@@ -81,14 +153,15 @@ export const useGame = create<Store>()(
         const maxSusp = Math.max(s.factions.EMPIRE.suspicion, s.factions.ALLIANCE.suspicion);
         if (maxSusp >= 70 || s.lastStand || s.ending) setTimeout(() => sound.play('gong'), 900);
       },
-      newGame: (seed) => {
-        set({ game: createInitialState(seed), view: 'map', briefingStep: 0, showSettings: false, dayReport: false });
+      newGame: (seed, difficulty) => {
+        set({ game: createInitialState(seed, difficulty ?? get().game.difficulty ?? 'MASTER'), draft: null, confirmEnd: false, view: 'map', briefingStep: 0, showSettings: false, dayReport: false });
         sound.play('hammer');
       },
       importGame: (json) => {
         try {
           const g = importSave(json);
           set({ game: g, showSettings: false });
+          sound.setTension(tensionLevel(g));
           get().toast('Uložená hra načtena.', 'good');
           return null;
         } catch (e) {
@@ -114,9 +187,18 @@ export const useGame = create<Store>()(
       name: 'balance-of-iron-save',
       version: SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, briefingStep: s.briefingStep }),
+      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, briefingStep: s.briefingStep }),
+      migrate: (persisted) => {
+        const p = persisted as { game?: GameState };
+        if (p?.game) p.game = migrateSave(p.game);
+        return p as unknown as Store;
+      },
       onRehydrateStorage: () => (state) => {
-        if (state) sound.setMuted(state.muted);
+        if (!state) return;
+        if (state.game) state.game = migrateSave(state.game);
+        sound.musicOn = state.music ?? true;
+        sound.setMuted(state.muted);
+        sound.setTension(tensionLevel(state.game));
       },
     },
   ),

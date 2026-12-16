@@ -127,7 +127,44 @@ Konec po 45 dnech bez magnátského jmění: **Šedý obchodník** (`SURVIVOR`) 
 - Zvuky: kladivo (výroba), mince (prodej/nákup), pergamen (záložky, smlouvy, události), buben + kanonáda (konec dne s bitvou), gong (podezření ≥ 70, poslední vzdor, konec hry), chybový tón.
 - Ikony PWA jsou generovány procedurálně (`npm run icons`, bez závislostí): kovadlina v mosazném ozubeném kole na karmínovo-měděném pozadí.
 
-## 8. Nápady do budoucna
+## 8. „Brutální vylepšení“ (2. iterace)
+
+### 8.1 Obtížnost (`engine/difficulty.ts`)
+| | Učeň | Mistr | Cechmistr |
+|---|---|---|---|
+| Startovní zlato | 3 300 | 2 600 | 1 900 |
+| Mzdy | ×0.85 | ×1 | ×1.15 |
+| Detekce sabotáže (bitva i přejímka) | ×0.7 | ×1 | ×1.35 |
+| Agresivita konkurence | ×0.5 | ×1 | ×1.6 |
+| Ceny zakázek | ×1.02 | ×1 | ×0.95 |
+
+Bot test (20 seedů, Ø čisté jmění): **Učeň** poctivý 10 819 / bankéř 20 317 (13× Stínový vládce) · **Mistr** 7 578 / 15 704 (6×) · **Cechmistr** 4 571 / 6 705.
+Na Učni je Stínový vládce pro optimální dluhopisovou strategii častý. Nechal jsem to tak záměrně, protože lehká obtížnost má odměňovat objevení té cesty.
+
+### 8.2 Grimmova slévárna — konkurence (`engine/rival.ts`)
+- Každý den může odchytit **nepodepsanou** neexpresní nabídku (14 % × agresivita, roste s pověstí). Poctivá šarže Grimmů pak bojuje ve frakčním arzenálu, takže konkurence **posouvá i válku**.
+- Pověst nad 40 ukusuje důvěru obou vyslanců (až −0.7/den při 100). Smysl: nutí podepisovat, ne jen sbírat nabídky.
+- **Noční návštěva** (550 zl., 60 % úspěch, +10 % s Tichým mistrem, cooldown 5 dní): slévárna stojí 4 dny a pověst klesne o 25. Neúspěch znamená +8 podezření u obou.
+- Řetěz událostí **Kartel**: nabídka cenového kartelu (+8 % ke všem cenám) → za pár dní forced událost *Vyšetřování kartelu*. Další událost: **přetažení mistra**.
+
+### 8.3 Černý trh a přejímky
+- Pašerák Šklíba vezme celou šarži za 60 % (saturace −8 % za každý nedávný prodej). Zboží skončí v arzenálu **náhodné** armády, takže je to pojistka i hazard s rovnováhou. +2 podezření u obou. Pokud jste pašeráky udali, trh je zavřený.
+- **Inspekce při dodání**: nad podezřením 40 má frakce šanci odhalit sabotáž hned na přejímce (viditelnost: křehká slitina 1, slabina 0.75, těžiště 0.45; Tichý mistr ×0.67). Chycená šarže se zabaví bez platby, +15 podezření a −8 důvěry. UI ukazuje riziko 🔍 % přímo na tlačítku *Dodat*, aby hráč riskoval vědomě.
+
+### 8.4 Smlouvání ve třech stupních
+Skromně +10 % (základ 50 %, −3 důvěry) / Pevně +20 % (20 %, −6, 25 % stažení nabídky) / Chamtivě +35 % (2 %, −10, 45 % stažení). Šance roste s důvěrou, klesá s podezřením, u zoufalé frakce (pokladna < rezerva) je vyšší. Šance se zobrazuje předem.
+
+### 8.5 Rádce a UX
+- **Ukazatel napětí války** v horní liště (přetahovaná Aliance ↔ Impérium; pulzuje, když je hlavní město ohrožené) a varovný řádek na mapě.
+- **Mistrova kontrola před soumrakem**: před koncem dne se ukáže checklist (bankrot po mzdách, podepsané zakázky propadající dnes, včetně upozornění „POPRAVA“, expresní poptávky splnitelné ze skladu, nečinné dílny, podezření ≥ 85, ohrožení hlavního města).
+- **⚒ Vyrobit** z karty zakázky otevře dílnu s předvybraným receptem a počtem kusů.
+- **Animovaná přetahovaná** v ranním hlášení (posun ukazatele ze včerejška na dnešek).
+- **Klávesy**: 1–4 pohledy, Enter ukončit den nebo potvrdit, M zvuk, Esc zavřít.
+- **Procedurální ambient**: dron D–A z rozladěných pil s dýchajícím filtrem, vítr a vzdálené kladiva. S napětím války se otevírá filtr a přicházejí válečné bubny. Spouští se po prvním gestu, lze vypnout v Pracovně.
+- **Síň slávy** (localStorage `boi-hall`, 30 posledních konců) na obrazovce konce a v nastavení. Výběr obtížnosti je v nastavení i při „Nové válce“.
+- Uložení: `SAVE_VERSION 2`. Persist i import procházejí přes `migrateSave`, takže staré pozice dostanou obtížnost Mistr a výchozí konkurenci.
+
+## 9. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

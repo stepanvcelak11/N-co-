@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CATALOG,
   QUALITY_INFO,
@@ -15,7 +15,8 @@ import {
 } from '../engine/catalog';
 import { FACTION_INFO, NODES, enemyOf } from '../engine/campaign';
 import { TRAIT_INFO, todaysStage } from '../engine/economy';
-import { buyMaterial, cancelOrder, capacityOf, enqueueProduction, masterOf, upgradeWorkshop } from '../engine/simulation';
+import { buyMaterial, cancelOrder, capacityOf, enqueueProduction, masterOf, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
+import { blackMarketQuote } from '../engine/rival';
 import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
 import { WORKSHOPS } from '../engine/types';
@@ -119,6 +120,18 @@ export function WorkshopView() {
   const [target, setTarget] = useState<Faction>('EMPIRE');
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<'recipe' | 'stock'>('recipe');
+  const draft = useGame((s) => s.draft);
+  const setDraft = useGame((s) => s.setDraft);
+  useEffect(() => {
+    // A contract card asked to "produce this": preselect workshop, recipe and batch size.
+    if (!draft) return;
+    setWs(draft.workshop);
+    setItemId(draft.item);
+    setQty(draft.qty);
+    setSabotage('NONE');
+    setTab('recipe');
+    setDraft(null);
+  }, [draft, setDraft]);
   const cap = capacityOf(game, ws);
   const current = CATALOG[itemId].workshop === ws ? itemId : items[0];
   const q = Math.min(qty, cap);
@@ -319,6 +332,9 @@ export function WorkshopView() {
 }
 
 function StockList({ game }: { game: GameState }) {
+  const run = useGame((s) => s.run);
+  const [fence, setFence] = useState<number | null>(null);
+  const bmClosed = !!game.flags.smugglerEnemy || !!game.lastStand;
   if (!game.stock.length) return <Empty>Sklad je prázdný. Hotové šarže se objeví ráno po dokončení výroby.</Empty>;
   return (
     <ul className="space-y-1">
@@ -338,6 +354,32 @@ function StockList({ game }: { game: GameState }) {
                 {l.craftedBy ? `${l.craftedBy}, ` : ''}den {l.createdDay}
               </span>
             </div>
+            {!bmClosed && (
+              <div className="mt-1 flex items-center justify-end gap-1">
+                {fence === l.id ? (
+                  <>
+                    <span className="text-[10px] text-ash">Šklíba nabízí {fmt(blackMarketQuote(game, l))} zl., +2 podezření u obou…</span>
+                    <Btn small onClick={() => setFence(null)}>
+                      Ne
+                    </Btn>
+                    <Btn
+                      small
+                      variant="warn"
+                      onClick={() => {
+                        setFence(null);
+                        run((s) => sellToBlackMarket(s, l.id), 'coins');
+                      }}
+                    >
+                      Prodat
+                    </Btn>
+                  </>
+                ) : (
+                  <Btn small onClick={() => setFence(l.id)} title="Pašerák Šklíba vezme celou šarži za ~60 % ceny. Zboží skončí v arzenálu náhodné armády.">
+                    🕯 Černý trh · {fmt(blackMarketQuote(game, l))}
+                  </Btn>
+                )}
+              </div>
+            )}
           </li>
         ))}
     </ul>

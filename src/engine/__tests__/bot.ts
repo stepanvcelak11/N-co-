@@ -2,6 +2,7 @@
 import { CATALOG, scaledMaterials } from '../catalog';
 import { getEvent } from '../events';
 import {
+  acceptContract,
   buyBonds,
   buyMaterial,
   capacityOf,
@@ -15,7 +16,7 @@ import {
   sellIntel,
   upgradeWorkshop,
 } from '../simulation';
-import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../types';
+import type { DifficultyId, Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../types';
 import { WORKSHOPS } from '../types';
 
 export interface BotStrategy {
@@ -188,6 +189,11 @@ export function botTurn(state: GameState, strat: BotStrategy): GameState {
     const r = enqueueProduction(bought, { workshop: ws, itemId: pickId, quality: strat.quality, sabotage: sab, qty, intendedFor: sab === 'NONE' ? null : buyer });
     if (r.ok) {
       s = r.state;
+      // Sign the offers we are now producing for, or the rival will snatch them.
+      for (const c of s.contracts.filter((x) => x.itemId === pickId && !x.accepted && !x.express && strat.factions.includes(x.faction))) {
+        const a = acceptContract(s, c.id);
+        if (a.ok) s = a.state;
+      }
       const d = dem.get(pickId);
       if (d) d.qty -= qty;
     }
@@ -198,8 +204,8 @@ export function botTurn(state: GameState, strat: BotStrategy): GameState {
   return r.state;
 }
 
-export function playGame(seed: number, strat: BotStrategy, maxDays = 60, init?: (s: GameState) => GameState): GameState {
-  let s = createInitialState(seed);
+export function playGame(seed: number, strat: BotStrategy, maxDays = 60, init?: (s: GameState) => GameState, difficulty: DifficultyId = 'MASTER'): GameState {
+  let s = createInitialState(seed, difficulty);
   if (init) s = init(s);
   for (let i = 0; i < maxDays && !s.ending; i++) s = botTurn(s, strat);
   return s;

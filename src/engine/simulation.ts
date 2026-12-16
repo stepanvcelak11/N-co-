@@ -33,10 +33,14 @@ import {
   mutSellIntel,
 } from './espionage';
 import { getEvent, rollEvent } from './events';
+import { DIFFICULTY, diff } from './difficulty';
+import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
 import type {
   ActionResult,
   ChronicleEntry,
+  DifficultyId,
+  HaggleTier,
   EndingId,
   Faction,
   FactionState,
@@ -50,7 +54,7 @@ import type {
 } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const VICTORY = {
   tycoonNetWorth: 25000,
@@ -110,14 +114,15 @@ function makeFaction(id: Faction): FactionState {
 
 // ---------------------------------------------------------------- init
 
-export function createInitialState(seed = Date.now() % 2147483647): GameState {
+export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER'): GameState {
+  const startGold = DIFFICULTY[difficulty].startGold;
   const s: GameState = {
     version: SAVE_VERSION,
     seed,
     rng: seed | 0,
     day: 1,
     maxDays: 45,
-    gold: ECONOMY.startGold,
+    gold: startGold,
     materials: { iron: 14, coal: 8, wood: 12, sulfur: 6, leather: 8 },
     prices: { iron: 20, coal: 15, wood: 12, sulfur: 25, leather: 18 },
     priceHistory: { iron: [], coal: [], wood: [], sulfur: [], leather: [] },
@@ -152,7 +157,9 @@ export function createInitialState(seed = Date.now() % 2147483647): GameState {
     lastStand: null,
     guards: 0,
     marketBlockedUntil: 0,
-    stats: { sabotagedDelivered: 0, batchesDelivered: 0, brittleShattered: 0, intelSold: 0, peakGold: ECONOMY.startGold, capturedNodes: 0 },
+    difficulty,
+    rival: initialRival(),
+    stats: { sabotagedDelivered: 0, batchesDelivered: 0, brittleShattered: 0, intelSold: 0, peakGold: startGold, capturedNodes: 0, confiscated: 0, blackMarketSales: 0 },
   };
   // Initiative of the first offensive is random
   s.operation.attacker = chance(s, 0.5) ? 'EMPIRE' : 'ALLIANCE';
@@ -223,7 +230,7 @@ export function totalBonds(s: GameState): number {
 }
 
 export function dailyWages(s: GameState): number {
-  return s.masters.reduce((a, m) => a + m.dailyWage, 0) + ECONOMY.workshopRent + s.guards * ECONOMY.guardWage;
+  return Math.round(s.masters.reduce((a, m) => a + m.dailyWage, 0) * diff(s).wageMult) + ECONOMY.workshopRent + s.guards * ECONOMY.guardWage;
 }
 
 export function factionIncome(s: GameState, f: Faction): number {
@@ -414,6 +421,18 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
     const n = Math.min(qty ?? lot.qty, lot.qty, c.qty - c.delivered);
     if (n <= 0) throw new Error('Nic k dodání.');
     const fs = d.factions[c.faction];
+    // Suspicious armies put deliveries on the test bench before paying.
+    if (rollInspection(d, c.faction, lot)) {
+      d.stock = d.stock.filter((l) => l.id !== lot.id);
+      fs.suspicion = Math.min(100, fs.suspicion + INSPECTION.suspicion);
+      fs.trust = Math.max(0, fs.trust - INSPECTION.trust);
+      d.stats.confiscated += 1;
+      const who = inspectorName(d, c.faction);
+      const msg = `Přejímka! ${who} rozlomil(a) vzorek šarže #${lot.id} — ${lotName(lot.itemId, lot.quality)} zabavena bez zaplacení (+${INSPECTION.suspicion} podezření, −${INSPECTION.trust} důvěry).`;
+      chron(d, 'INTRIGUE', msg, 'bad');
+      checkImmediateLoss(d);
+      return msg;
+    }
     const value = Math.round(c.pricePerUnit * QUALITY_INFO[lot.quality].priceMult * n);
     // Payment: gold from treasury; if the treasury cannot cover it, the rest is paid in war bonds.
     const cash = Math.max(0, Math.min(value, Math.floor(fs.treasury)));
@@ -462,24 +481,56 @@ export function acceptContract(state: GameState, contractId: number): ActionResu
   });
 }
 
-export function haggle(state: GameState, contractId: number): ActionResult {
+export const HAGGLE: Record<HaggleTier, { name: string; bonus: number; base: number; trustLoss: number; cancel: number }> = {
+  MODEST: { name: 'Skromně (+10 %)', bonus: 0.1, base: 0.5, trustLoss: 3, cancel: 0 },
+  FIRM: { name: 'Pevně (+20 %)', bonus: 0.2, base: 0.2, trustLoss: 6, cancel: 0.25 },
+  GREEDY: { name: 'Chamtivě (+35 %)', bonus: 0.35, base: 0.02, trustLoss: 10, cancel: 0.45 },
+};
+
+export function haggleChance(s: GameState, contractId: number, tier: HaggleTier): number {
+  const c = s.contracts.find((x) => x.id === contractId);
+  if (!c) return 0;
+  const fs = s.factions[c.faction];
+  const desperate = (s.operation.attacker === c.faction ? s.operation.progress : -s.operation.progress) < -20 ? 0.1 : 0;
+  return Math.max(0.02, Math.min(0.95, HAGGLE[tier].base + fs.trust / 180 - (c.express ? 0.1 : 0) - fs.suspicion / 400 + desperate));
+}
+
+export function haggle(state: GameState, contractId: number, tier: HaggleTier = 'FIRM'): ActionResult {
   return act(state, (d) => {
     const c = d.contracts.find((x) => x.id === contractId);
     if (!c) throw new Error('Zakázka nenalezena.');
     if (c.haggled) throw new Error('O této zakázce už se smlouvalo.');
+    const p = haggleChance(d, contractId, tier);
     c.haggled = true;
     const fs = d.factions[c.faction];
-    const p = 0.2 + fs.trust / 180 - (c.express ? 0.1 : 0) - fs.suspicion / 400;
+    const h = HAGGLE[tier];
     if (chance(d, p)) {
-      c.pricePerUnit = Math.round(c.pricePerUnit * 1.2);
-      return `${FACTION_INFO[c.faction].envoy} neochotně přikývne. Cena +20 % (${c.pricePerUnit} zl./ks).`;
+      c.pricePerUnit = Math.round(c.pricePerUnit * (1 + h.bonus));
+      return `${FACTION_INFO[c.faction].envoy} neochotně přikývne. Cena +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} zl./ks).`;
     }
-    fs.trust = Math.max(0, fs.trust - 6);
-    if (chance(d, 0.25)) {
+    fs.trust = Math.max(0, fs.trust - h.trustLoss);
+    checkImmediateLoss(d);
+    if (chance(d, h.cancel)) {
       d.contracts = d.contracts.filter((x) => x.id !== c.id);
-      return `„Chamtivost je hřích, obchodníku.“ Zakázka stažena a důvěra −6.`;
+      return `„Chamtivost je hřích, obchodníku.“ Zakázka stažena a důvěra −${h.trustLoss}.`;
     }
-    return `Smlouvání selhalo. Důvěra −6.`;
+    return `Smlouvání selhalo. Důvěra −${h.trustLoss}.`;
+  });
+}
+
+export function sabotageRival(state: GameState): ActionResult {
+  return act(state, (d) => {
+    const msg = mutSabotageRival(d);
+    chron(d, 'INTRIGUE', msg, msg.includes('chytil') ? 'bad' : 'warn');
+    return msg;
+  });
+}
+
+export function sellToBlackMarket(state: GameState, lotId: number): ActionResult {
+  return act(state, (d) => {
+    const msg = mutBlackMarketSell(d, lotId);
+    chron(d, 'TRADE', msg, 'warn');
+    return msg;
   });
 }
 
@@ -657,6 +708,9 @@ function applyPendingEffects(s: GameState) {
       case 'inquisitor_return':
         s.flags.inquisitorReturn = 1;
         break;
+      case 'cartel_inquiry':
+        if (s.rival.cartel) s.flags.cartelInquiry = 1;
+        break;
       case 'loan_due': {
         const amount = Number(e.data?.amount ?? 0);
         s.gold -= amount;
@@ -747,7 +801,10 @@ function driftRelations(s: GameState) {
     const mine = s.flags[`deliv_${f}`] ?? 0;
     const theirs = s.flags[`deliv_${enemy}`] ?? 0;
     if (theirs > mine * 2 + 300) fs.trust = Math.max(0, fs.trust - 1.5);
+    // A strong rival gives the armies an alternative to you.
+    if (fs.trust > 40) fs.trust -= rivalTrustDrain(s);
   }
+  s.flags.blackMarketHeat = (s.flags.blackMarketHeat ?? 0) * 0.6;
 }
 
 function expireContracts(s: GameState) {
@@ -843,6 +900,7 @@ export function endDay(state: GameState): ActionResult {
   s.todayLedger = newLedger(s.day);
   produce(s);
   expireContracts(s);
+  for (const m of mutRivalDay(s)) chron(s, 'TRADE', m, 'warn');
   if (!s.lastStand) factionFinances(s);
   for (const m of mutCheckExposure(s)) chron(s, 'INTRIGUE', m, 'bad');
   driftRelations(s);
@@ -901,5 +959,17 @@ export function importSave(json: string): GameState {
   if (parsed.game !== 'balance-of-iron' || !parsed.state) throw new Error('Soubor není uložená hra Balance of Iron.');
   const st = parsed.state;
   if (typeof st.day !== 'number' || !st.factions || !st.workshops) throw new Error('Poškozená uložená hra.');
-  return st;
+  return migrateSave(st);
 }
+
+/** Upgrades saves from older versions in place (missing systems get defaults). */
+export function migrateSave(st: GameState): GameState {
+  const s = st as GameState & Partial<Pick<GameState, 'difficulty' | 'rival'>>;
+  if (!s.difficulty) s.difficulty = 'MASTER';
+  if (!s.rival) s.rival = initialRival();
+  s.stats = Object.assign({ confiscated: 0, blackMarketSales: 0 }, s.stats);
+  s.version = SAVE_VERSION;
+  return s;
+}
+
+export { RIVAL };

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, WORKSHOP_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
 import { netWorth } from '../engine/simulation';
+import { dayChecklist, warTension } from '../engine/advisor';
 import { RESOURCES, WORKSHOPS } from '../engine/types';
 import { useGame, type ViewId } from '../store/gameStore';
 import { Btn, cx, fmt, Panel } from './ui';
@@ -64,6 +65,11 @@ export function TopBar() {
   const wf = WEATHER_INFO[game.weatherForecast];
   const nw = netWorth(game);
   const maxSusp = Math.max(game.factions.EMPIRE.suspicion, game.factions.ALLIANCE.suspicion);
+  const setConfirmEnd = useGame((s) => s.setConfirmEnd);
+  const requestEnd = () => {
+    if (dayChecklist(game).length) setConfirmEnd(true);
+    else nextDay();
+  };
   return (
     <header className="flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#11141a] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
       <div className="flex items-baseline gap-1 font-display">
@@ -93,6 +99,7 @@ export function TopBar() {
         <span>{w.name}</span>
         <span className="opacity-60">→ {wf.icon}</span>
       </div>
+      <TensionMeter />
       {maxSusp >= 60 && (
         <span className="hidden animate-pulse rounded border border-warn/60 px-1 text-[10px] text-warn tab:inline" title="Vysoké podezření">
           ⚠ {Math.round(maxSusp)}
@@ -104,11 +111,38 @@ export function TopBar() {
       <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title="Nastavení a uložení">
         <NavIcon id="gear" />
       </button>
-      <Btn variant="brass" onClick={nextDay} disabled={!!game.ending} className="!min-h-[30px] whitespace-nowrap tab:!min-h-[34px]">
+      <Btn variant="brass" onClick={requestEnd} disabled={!!game.ending} className="!min-h-[30px] whitespace-nowrap tab:!min-h-[34px]">
         <span className="hidden tab:inline">Ukončit den</span>
         <span className="tab:hidden">Den ▸</span>
       </Btn>
     </header>
+  );
+}
+
+/** Tug-of-war gauge: where the front leans and how close a capital is to falling. */
+export function TensionMeter({ wide = false }: { wide?: boolean }) {
+  const game = useGame((s) => s.game);
+  const t = warTension(game);
+  const pct = 50 + t.balance * 50;
+  const crit = t.level === 'CRITICAL' || t.level === 'HIGH';
+  return (
+    <div className={cx('flex shrink-0 items-center gap-1', wide ? 'w-full' : 'w-16 tab:w-28 desk:w-36')} title={t.text}>
+      <span className="hidden text-[9px] font-bold tab:inline" style={{ color: FACTION_INFO.ALLIANCE.color }}>
+        {FACTION_INFO.ALLIANCE.short.slice(0, 3)}
+      </span>
+      <div className={cx('relative h-2.5 flex-1 overflow-hidden rounded-full border', crit ? 'animate-pulse border-warn' : 'border-slate-edge')}>
+        <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: `${FACTION_INFO.ALLIANCE.color}55` }} />
+        <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: `${FACTION_INFO.EMPIRE.color}55` }} />
+        <div className="absolute inset-y-0 left-1/2 w-px bg-brass/70" />
+        <div
+          className="absolute top-1/2 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-parchment shadow transition-[left] duration-700"
+          style={{ left: `${pct}%` }}
+        />
+      </div>
+      <span className="hidden text-[9px] font-bold tab:inline" style={{ color: FACTION_INFO.EMPIRE.color }}>
+        {FACTION_INFO.EMPIRE.short.slice(0, 3)}
+      </span>
+    </div>
   );
 }
 

@@ -397,6 +397,55 @@ function sellMedicine(s: GameState, f: Faction): string {
   return `${FACTION_INFO[f].short} zaplatila ${v} zl. Nemocní se zvedají. Druhá strana to nezapomene.`;
 }
 
+// ---- Rival syndicate events (Grimmova slévárna)
+EVENTS.push(
+  {
+    id: 'rival_cartel',
+    title: 'Nabídka starého Grimma',
+    art: '🤝',
+    cooldown: 40,
+    once: true,
+    condition: (s) => s.day >= 8 && s.rival.reputation >= 30 && !s.rival.cartel,
+    weight: () => 1.4,
+    text: (s) => `Ulrich Grimm, majitel slévárny za řekou, přichází s lahví pálenky. „Proč se přetahovat o stejné zakázky? Rozdělíme si trh a ceny půjdou nahoru. Obě armády zaplatí.“ Jeho slévárna už převzala ${s.rival.contractsTaken} vašich nabídek.`,
+    options: [
+      { label: 'Uzavřít kartel', hint: 'Ceny zakázek +8 %, Grimm bere o polovinu méně; riziko vyšetřování cechu', apply: (s) => { s.rival.cartel = true; schedule(s, 6 + randInt(s, 0, 6), 'cartel_inquiry'); return 'Připili jste si. Od zítřka obě armády platí víc — a nevědí proč.'; } },
+      { label: 'Odmítnout', hint: 'Grimm +5 pověsti, zůstává soupeřem', apply: (s) => { s.rival.reputation = Math.min(100, s.rival.reputation + 5); return '„Škoda. Uvidíme, kdo vydrží déle.“'; } },
+      { label: 'Udat Grimma cechu (200 zl.)', hint: 'Pověst Grimmů −20, ale +4 podezření u obou (cech se začne zajímat o zbrojíře)', available: (s) => s.gold >= 200, apply: (s) => { pay(s, 200, 'Udání u cechu'); s.rival.reputation = Math.max(0, s.rival.reputation - 20); addSusp(s, 'EMPIRE', 4); addSusp(s, 'ALLIANCE', 4); return 'Cech vyslal komisi do slévárny. Grimm vás teď nenávidí upřímně.'; } },
+    ],
+  },
+  {
+    id: 'cartel_inquiry',
+    title: 'Cechovní vyšetřování kartelu',
+    art: '📜',
+    cooldown: 99,
+    condition: (s) => s.rival.cartel && (s.flags.cartelInquiry ?? 0) > 0,
+    weight: () => 40,
+    text: () => 'Cechmistr Aurel Váha pokládá na stůl dva ceníky — váš a Grimmův. Jsou totožné do posledního groše. „Vysvětlíte mi to, nebo to vysvětlím vyslancům?“',
+    options: [
+      { label: 'Uplatit cech (450 zl.)', hint: 'Kartel trvá', available: (s) => s.gold >= 450, apply: (s) => { s.flags.cartelInquiry = 0; pay(s, 450, 'Mlčení cechu'); return 'Ceníky shořely v krbu cechovního domu.'; } },
+      { label: 'Hodit vinu na Grimma', hint: 'Kartel končí, Grimm −25 pověsti, −4 důvěry u obou', apply: (s) => { s.flags.cartelInquiry = 0; s.rival.cartel = false; s.rival.reputation = Math.max(0, s.rival.reputation - 25); addTrust(s, 'EMPIRE', -4); addTrust(s, 'ALLIANCE', -4); return 'Grimm platí pokutu a vy jste „jen oběť jeho nátlaku“. Vyslanci tomu napůl věří.'; } },
+      { label: 'Přiznat a rozpustit kartel', hint: 'Kartel končí, −8 důvěry u obou', apply: (s) => { s.flags.cartelInquiry = 0; s.rival.cartel = false; addTrust(s, 'EMPIRE', -8); addTrust(s, 'ALLIANCE', -8); return 'Vane i Lyra se o dohodě dozvěděli. Ceny se vrátily, důvěra ne.'; } },
+    ],
+  },
+  {
+    id: 'rival_poach',
+    title: 'Grimm láká vašeho mistra',
+    art: '🎣',
+    cooldown: 10,
+    condition: (s) => s.masters.length > 0 && s.rival.reputation >= 35 && !s.rival.cartel,
+    weight: (s) => s.rival.reputation / 40,
+    text: (s) => {
+      const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0];
+      return `${m.name} dostal(a) dopis s pečetí Grimmovy slévárny: dvojnásobná mzda a vlastní dílna. Ptá se, co mu nabídnete vy.`;
+    },
+    options: [
+      { label: 'Přeplatit (250 zl.)', hint: '+20 loajality', available: (s) => s.gold >= 250, apply: (s) => { const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0]; pay(s, 250, `Protinabídka: ${m.name}`); m.loyalty = Math.min(100, m.loyalty + 20); return `${m.name} roztrhal(a) Grimmův dopis.`; } },
+      { label: 'Apelovat na věrnost', hint: 'Loajalita ≥ 50: zůstane (+5); jinak odejde ke Grimmovi', apply: (s) => { const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0]; if (m.loyalty >= 50) { m.loyalty = Math.min(100, m.loyalty + 5); return `${m.name} zůstává. „Grimm leje šunt, mistře.“`; } s.masters = s.masters.filter((x) => x.id !== m.id); for (const w of Object.values(s.workshops)) if (w.masterId === m.id) w.masterId = null; s.rival.reputation = Math.min(100, s.rival.reputation + 8); return `${m.name} si sbalil(a) nářadí a odešel(a) přes řeku. Grimm +8 pověsti.`; } },
+    ],
+  },
+);
+
 // Follow-up (chained) event: inquisitor returns angrier
 EVENTS.push({
   id: 'inquisitor_return',

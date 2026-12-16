@@ -4,6 +4,7 @@ import { BATTLE, CAPITAL, FACTION_INFO, NODES, currentStage, enemyOf } from '../
 import { forecastBattle } from '../engine/simulation';
 import type { BattleReport, Faction, GameState } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
+import { warTension } from '../engine/advisor';
 import { useGame } from '../store/gameStore';
 import { Meter, Panel, Tag, cx, fmt } from '../components/ui';
 
@@ -177,6 +178,19 @@ export function MapView() {
             )}
           </p>
           <TugOfWar progress={op.progress} attacker={op.attacker} />
+          {(() => {
+            const t = warTension(game);
+            return (
+              <p
+                className={cx(
+                  'mt-1 rounded border px-1.5 py-0.5 text-[10px] tab:text-[11px]',
+                  t.level === 'CRITICAL' ? 'animate-pulse border-empire/70 bg-empire/15 text-[#f3c0b8]' : t.level === 'HIGH' ? 'border-warn/60 bg-warn/10 text-[#f0c89a]' : 'border-slate-edge text-ash',
+                )}
+              >
+                ⚖ {t.text}
+              </p>
+            );
+          })()}
           <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
             {([op.attacker, enemyOf(op.attacker)] as Faction[]).map((f) => (
               <div key={f} className="space-y-1">

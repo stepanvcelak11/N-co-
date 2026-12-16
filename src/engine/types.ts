@@ -293,6 +293,8 @@ export interface GameState {
   lastStand: LastStandState | null;
   guards: number;
   marketBlockedUntil: number;
+  difficulty: DifficultyId;
+  rival: RivalState;
   stats: {
     sabotagedDelivered: number;
     batchesDelivered: number;
@@ -300,7 +302,21 @@ export interface GameState {
     intelSold: number;
     peakGold: number;
     capturedNodes: number;
+    confiscated: number;
+    blackMarketSales: number;
   };
+}
+
+export type DifficultyId = 'APPRENTICE' | 'MASTER' | 'GUILDMASTER';
+export type HaggleTier = 'MODEST' | 'FIRM' | 'GREEDY';
+
+/** Competing arms syndicate in Železný Brod. */
+export interface RivalState {
+  name: string;
+  reputation: number; // 0..100
+  sabotagedUntil: number;
+  cartel: boolean;
+  contractsTaken: number;
 }
 
 export type ActionResult = { state: GameState; ok: boolean; message: string };

@@ -18,4 +18,19 @@ describe('balance report', () => {
       console.log(`${strat.name}: avgNW=${Math.round(nw / N)} endings=${JSON.stringify(endings)}\n${rows.join('\n')}`);
     }
   });
+
+  it.skipIf(!process.env.BALANCE)('difficulty spread', () => {
+    for (const d of ['APPRENTICE', 'MASTER', 'GUILDMASTER'] as const) {
+      for (const strat of [HONEST, BANKER]) {
+        const endings: Record<string, number> = {};
+        let nw = 0;
+        for (let seed = 1; seed <= 20; seed++) {
+          const s = playGame(seed * 7919, strat, 60, undefined, d);
+          endings[s.ending ?? 'none'] = (endings[s.ending ?? 'none'] ?? 0) + 1;
+          nw += netWorth(s);
+        }
+        console.log(`${d}/${strat.name}: avgNW=${Math.round(nw / 20)} ${JSON.stringify(endings)}`);
+      }
+    }
+  });
 });

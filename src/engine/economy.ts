@@ -2,6 +2,7 @@
 import { CATALOG, ITEM_IDS, RESOURCE_INFO, contextMultiplier } from './catalog';
 import { CAPITAL, FACTION_INFO, NODES, enemyOf, nextStage, currentStage } from './campaign';
 import { chance, pick, randInt, randRange, type RngHost } from './rng';
+import { diff } from './difficulty';
 import type { Contract, Faction, GameState, ItemId, Master, MasterTrait, OperationStage, Resource, Role, WorkshopId } from './types';
 import { RESOURCES } from './types';
 
@@ -139,6 +140,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
     const budget = Math.max(0, (fs.treasury - reserve) * (ECONOMY.contractBudgetShare + (losing ? 0.2 : 0)) - openValue(state, f));
     const desperation = losing ? 1.15 : 1;
     const capitalThreat = Math.abs(op.nodeId - CAPITAL[f]) <= 1 && op.attacker !== f ? 1.2 : 1;
+    const priceMod = diff(state).priceMult * (state.rival?.cartel ? 1.08 : 1);
 
     // Regular contracts
     const regular = state.contracts.filter((c) => c.faction === f && !c.express).length;
@@ -153,7 +155,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
       if (!top.length) break;
       const itemId = pick(state, top).id;
       const def = CATALOG[itemId];
-      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat);
+      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod);
       let qty = randInt(state, 2, def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 4 : rich ? 7 : 5);
       while (qty > 1 && spent + qty * price > budget) qty--;
       if (spent + qty * price > budget) break;
@@ -187,7 +189,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
         .sort((a, b) => b.u - a.u);
       const itemId = candidates[0].id;
       const def = CATALOG[itemId];
-      const price = Math.round(def.baseSellPrice * 1.5 * desperation);
+      const price = Math.round(def.baseSellPrice * 1.5 * desperation * priceMod);
       const qty = randInt(state, 1, 3);
       // Express orders are paid from the war chest itself — urgency beats prudence.
       if (fs.treasury - ECONOMY.expressReserve - openValue(state, f) - spent >= qty * price) {

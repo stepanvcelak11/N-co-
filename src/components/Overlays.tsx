@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/soundEngine';
 import { STAGE_INFO } from '../engine/catalog';
 import { FACTION_INFO, NODES } from '../engine/campaign';
 import { getEvent } from '../engine/events';
 import { ENDING_INFO, exportSave, netWorth, resolveEvent } from '../engine/simulation';
-import { useGame } from '../store/gameStore';
+import { readHall, useGame } from '../store/gameStore';
+import { dayChecklist } from '../engine/advisor';
+import { DIFFICULTY } from '../engine/difficulty';
+import type { DifficultyId } from '../engine/types';
 import { ReportLines } from '../views/MapView';
 import { Btn, Modal, cx, fmt } from './ui';
 
@@ -75,8 +78,9 @@ export function DayReportModal() {
           {report ? (
             <>
               <p className="mb-1 text-[11px] text-brass">
-                {NODES[report.nodeId].name} · {STAGE_INFO[report.stage].name} · {report.progressBefore} → {report.progressAfter}
+                {NODES[report.nodeId].name} · {STAGE_INFO[report.stage].name}
               </p>
+              <TugOfWar from={report.progressBefore} to={report.progressAfter} attacker={report.attacker} />
               <ReportLines report={report} max={8} />
             </>
           ) : (
@@ -113,11 +117,131 @@ export function DayReportModal() {
   );
 }
 
+/** Animated rope: the marker slides from yesterday's progress to today's. */
+export function TugOfWar({ from, to, attacker }: { from: number; to: number; attacker: 'EMPIRE' | 'ALLIANCE' }) {
+  const [pos, setPos] = useState(from);
+  useEffect(() => {
+    setPos(from);
+    const t = setTimeout(() => setPos(to), 250);
+    return () => clearTimeout(t);
+  }, [from, to]);
+  const defender = attacker === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+  const pct = (v: number) => 50 + Math.max(-50, Math.min(50, v / 2));
+  const delta = to - from;
+  return (
+    <div className="mb-2">
+      <div className="flex justify-between text-[9px] uppercase tracking-wide">
+        <span style={{ color: FACTION_INFO[defender].color }}>obránce · {FACTION_INFO[defender].short}</span>
+        <span className={cx('font-mono', delta > 0 ? 'text-brass' : delta < 0 ? 'text-ash' : 'text-ash')}>
+          {from} → {to} ({delta >= 0 ? '+' : ''}
+          {delta})
+        </span>
+        <span style={{ color: FACTION_INFO[attacker].color }}>útočník · {FACTION_INFO[attacker].short}</span>
+      </div>
+      <div className="relative mt-0.5 h-4 overflow-hidden rounded border border-slate-edge bg-coal">
+        <div className="absolute inset-y-0 left-0" style={{ width: '42.5%', background: `${FACTION_INFO[defender].color}33` }} />
+        <div className="absolute inset-y-0 right-0" style={{ width: '42.5%', background: `${FACTION_INFO[attacker].color}33` }} />
+        <div className="absolute inset-y-0 left-1/2 w-px bg-brass/50" />
+        <div className="absolute inset-y-0 left-[42.5%] w-px bg-ash/40" />
+        <div className="absolute inset-y-0 left-[57.5%] w-px bg-ash/40" />
+        <div className="absolute top-1/2 h-[2px] w-full -translate-y-1/2 bg-[repeating-linear-gradient(90deg,#8a6d3e_0_6px,#5c4826_6px_9px)]" />
+        <div
+          className="absolute top-1/2 h-5 w-2 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-coal bg-brass shadow-lg transition-[left] duration-[1400ms] ease-out"
+          style={{ left: `${pct(pos)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmEndModal() {
+  const open = useGame((s) => s.confirmEnd);
+  const setOpen = useGame((s) => s.setConfirmEnd);
+  const nextDay = useGame((s) => s.nextDay);
+  const game = useGame((s) => s.game);
+  const setView = useGame((s) => s.setView);
+  if (!open || game.ending) return null;
+  const items = dayChecklist(game);
+  return (
+    <Modal onClose={() => setOpen(false)} z="z-50">
+      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">Mistrova kontrola před soumrakem</div>
+      <div className="min-h-0 overflow-y-auto p-3">
+        <p className="mb-2 text-[11px] text-ash">Účetní Hollis vám šeptá do ucha, než zhasnete výhně:</p>
+        <ul className="space-y-1">
+          {items.map((it, i) => (
+            <li key={i} className={cx('rounded border px-2 py-1 text-[11px] tab:text-xs', it.level === 'danger' ? 'border-empire/60 bg-empire/10 text-[#f0b0a6]' : 'border-warn/40 bg-warn/5 text-[#f0c89a]')}>
+              {it.level === 'danger' ? '☠ ' : '⚠ '}
+              {it.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-slate-edge p-2">
+        <Btn
+          onClick={() => {
+            setOpen(false);
+            setView('workshop');
+          }}
+        >
+          Do dílny
+        </Btn>
+        <Btn onClick={() => setOpen(false)}>Ještě ne</Btn>
+        <Btn variant="danger" onClick={nextDay}>
+          Přesto ukončit den
+        </Btn>
+      </div>
+    </Modal>
+  );
+}
+
+export function DifficultyPicker({ value, onChange }: { value: DifficultyId; onChange: (d: DifficultyId) => void }) {
+  return (
+    <div className="grid gap-1.5 tab:grid-cols-3">
+      {(Object.keys(DIFFICULTY) as DifficultyId[]).map((d) => (
+        <button
+          type="button"
+          key={d}
+          onClick={() => onChange(d)}
+          className={cx('min-h-[44px] rounded border px-2 py-1 text-left', value === d ? 'border-brass bg-brass/10' : 'border-slate-edge hover:border-brass/50')}
+        >
+          <div className={cx('font-display text-xs', value === d ? 'text-brass' : 'text-parchment')}>{DIFFICULTY[d].name}</div>
+          <div className="text-[10px] leading-snug text-ash">{DIFFICULTY[d].desc}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function HallOfFame({ max = 8 }: { max?: number }) {
+  const hall = readHall().slice(0, max);
+  if (!hall.length) return <p className="text-[11px] italic text-ash">Síň slávy je zatím prázdná. Zapište se do dějin Železného Brodu.</p>;
+  return (
+    <table className="w-full text-[10px] tab:text-[11px]">
+      <tbody>
+        {hall.map((h) => (
+          <tr key={h.at} className="border-b border-slate-edge/60">
+            <td className={cx('py-0.5 pr-2', h.win ? 'text-brass' : 'text-[#e07a6e]')}>{h.win ? '★' : '✝'} {h.title}</td>
+            <td className="pr-2 text-ash">{h.difficulty}</td>
+            <td className="pr-2 font-mono text-ash">den {h.day}</td>
+            <td className="text-right font-mono">{fmt(h.gold)} zl.</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function EndingScreen() {
   const game = useGame((s) => s.game);
-  const newGame = useGame((s) => s.newGame);
   if (!game.ending) return null;
-  const info = ENDING_INFO[game.ending];
+  return <EndingBody key={game.seed} />;
+}
+
+function EndingBody() {
+  const game = useGame((s) => s.game);
+  const newGame = useGame((s) => s.newGame);
+  const [d, setD] = useState<DifficultyId>(game.difficulty);
+  const info = ENDING_INFO[game.ending!];
   const st = game.stats;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
@@ -140,6 +264,9 @@ export function EndingScreen() {
             ['Sabotovaných', st.sabotagedDelivered],
             ['Rozpadlo se', st.brittleShattered],
             ['Prodaných zpráv', st.intelSold],
+            ['Zabaveno', st.confiscated],
+            ['Černý trh', st.blackMarketSales],
+            ['Obtížnost', DIFFICULTY[game.difficulty].name],
           ].map(([k, v]) => (
             <div key={k as string} className="rounded border border-slate-edge p-1.5">
               <div className="font-mono text-sm text-parchment">{v}</div>
@@ -147,8 +274,18 @@ export function EndingScreen() {
             </div>
           ))}
         </div>
+        <div className="mt-3 grid gap-3 desk:grid-cols-2">
+          <div>
+            <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Další válka · obtížnost</h3>
+            <DifficultyPicker value={d} onChange={setD} />
+          </div>
+          <div>
+            <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Síň slávy</h3>
+            <HallOfFame max={6} />
+          </div>
+        </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Btn variant="brass" onClick={() => newGame()}>
+          <Btn variant="brass" onClick={() => newGame(undefined, d)}>
             Nová válka
           </Btn>
           <Btn onClick={() => downloadSave(exportSave(game), `balance-of-iron-konec-den${game.day}.json`)}>Exportovat záznam</Btn>
@@ -181,6 +318,9 @@ export function SettingsModal() {
   const [err, setErr] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [vol, setVol] = useState(sound.volume);
+  const [d, setD] = useState<DifficultyId>(game.difficulty);
+  const music = useGame((s) => s.music);
+  const toggleMusic = useGame((s) => s.toggleMusic);
   if (!show) return null;
   return (
     <Modal onClose={() => setShow(false)} z="z-50">
@@ -209,6 +349,7 @@ export function SettingsModal() {
         {err && <p className="text-empire">{err}</p>}
         <div className="flex items-center gap-2">
           <Btn onClick={toggleMute}>{muted ? 'Zapnout zvuk' : 'Ztlumit zvuk'}</Btn>
+          <Btn onClick={toggleMusic}>{music ? 'Hudba: zap.' : 'Hudba: vyp.'}</Btn>
           <label className="flex flex-1 items-center gap-2 text-ash">
             Hlasitost
             <input
@@ -229,6 +370,12 @@ export function SettingsModal() {
             ▶ test
           </Btn>
         </div>
+        <div className="border-t border-slate-edge pt-3">
+          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">
+            Obtížnost nové hry (současná: {DIFFICULTY[game.difficulty].name})
+          </h3>
+          <DifficultyPicker value={d} onChange={setD} />
+        </div>
         <div className="flex flex-wrap gap-2 border-t border-slate-edge pt-3">
           <Btn
             onClick={() => {
@@ -239,7 +386,7 @@ export function SettingsModal() {
             Znovu spustit briefing
           </Btn>
           {confirm ? (
-            <Btn variant="danger" onClick={() => newGame()}>
+            <Btn variant="danger" onClick={() => newGame(undefined, d)}>
               Opravdu zahodit současnou hru?
             </Btn>
           ) : (
@@ -248,7 +395,13 @@ export function SettingsModal() {
             </Btn>
           )}
         </div>
-        <p className="text-[10px] text-ash">Seed kampaně: {game.seed}</p>
+        <div className="border-t border-slate-edge pt-3">
+          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Síň slávy</h3>
+          <HallOfFame />
+        </div>
+        <p className="text-[10px] text-ash">
+          Seed kampaně: {game.seed} · Klávesy: 1–4 pohledy, Enter ukončit den, M zvuk, Esc zavřít
+        </p>
       </div>
     </Modal>
   );

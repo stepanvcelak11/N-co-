@@ -4,8 +4,11 @@ import { FACTION_INFO, enemyOf } from '../engine/campaign';
 import { ECONOMY } from '../engine/economy';
 import { MOOD_INFO, envoyLine, envoyMood } from '../engine/envoys';
 import { ESPIONAGE, forgerCost } from '../engine/espionage';
-import { acceptContract, buyBonds, deliver, haggle, hireForger, isExposed, plantEvidence, redeemBonds, sellIntel } from '../engine/simulation';
-import type { Contract, Faction, GameState } from '../engine/types';
+import { acceptContract, buyBonds, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel } from '../engine/simulation';
+import { inspectionRisk, RIVAL, rivalTrustDrain } from '../engine/rival';
+import { DIFFICULTY } from '../engine/difficulty';
+import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
+import { WORKSHOPS } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { Btn, Empty, Meter, Panel, Seg, Tag, cx, fmt } from '../components/ui';
 import { LotTags } from './WorkshopView';
@@ -36,7 +39,11 @@ function Portrait({ f }: { f: Faction }) {
 
 function ContractCard({ c, game }: { c: Contract; game: GameState }) {
   const run = useGame((s) => s.run);
+  const setDraft = useGame((s) => s.setDraft);
+  const setView = useGame((s) => s.setView);
+  const [haggling, setHaggling] = useState(false);
   const lots = game.stock.filter((l) => l.itemId === c.itemId);
+  const wsFor = CATALOG[c.itemId].workshop as WorkshopId;
   const left = c.deadlineDay - game.day;
   const missing = c.qty - c.delivered;
   return (
@@ -62,14 +69,46 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
             ✍ Podepsat
           </Btn>
         )}
-        {!c.haggled && (
-          <Btn small onClick={() => run((s) => haggle(s, c.id), 'paper')} title="Šance roste s důvěrou. Neúspěch: −6 důvěry.">
-            ⚖ Smlouvat
+        {!c.haggled && !haggling && (
+          <Btn small onClick={() => setHaggling(true)} title="Vyberte, jak tvrdě smlouvat.">
+            ⚖ Smlouvat…
+          </Btn>
+        )}
+        {!c.haggled &&
+          haggling &&
+          (Object.keys(HAGGLE) as HaggleTier[]).map((t) => {
+            const p = haggleChance(game, c.id, t);
+            return (
+              <Btn
+                key={t}
+                small
+                variant={t === 'GREEDY' ? 'warn' : 'ghost'}
+                onClick={() => {
+                  setHaggling(false);
+                  run((s) => haggle(s, c.id, t), 'paper');
+                }}
+                title={`Neúspěch: −${HAGGLE[t].trustLoss} důvěry${HAGGLE[t].cancel ? `, ${Math.round(HAGGLE[t].cancel * 100)} % že vyslanec nabídku stáhne` : ''}.`}
+              >
+                {HAGGLE[t].name} · {Math.round(p * 100)} %
+              </Btn>
+            );
+          })}
+        {WORKSHOPS.includes(wsFor) && missing > lots.reduce((a, l) => a + l.qty, 0) && (
+          <Btn
+            small
+            onClick={() => {
+              setDraft({ workshop: wsFor, item: c.itemId, qty: Math.min(missing, 6) });
+              setView('workshop');
+            }}
+            title="Otevře dílnu s předvyplněným receptem."
+          >
+            ⚒ Vyrobit
           </Btn>
         )}
         {lots.map((l) => {
           const n = Math.min(l.qty, missing);
           const rejected = c.minQuality === 'STANDARD' && l.quality === 'SUBSTITUTE';
+          const risk = inspectionRisk(game, c.faction, l);
           return (
             <Btn
               key={l.id}
@@ -77,9 +116,10 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
               variant={l.sabotage !== 'NONE' ? 'warn' : FACTION_INFO[c.faction].short === 'Impérium' ? 'empire' : 'alliance'}
               disabled={rejected}
               onClick={() => run((s) => deliver(s, c.id, l.id), 'coins')}
-              title={`${lotName(l.itemId, l.quality)} — ${fmt(c.pricePerUnit * QUALITY_INFO[l.quality].priceMult * n)} zl.`}
+              title={`${lotName(l.itemId, l.quality)} — ${fmt(c.pricePerUnit * QUALITY_INFO[l.quality].priceMult * n)} zl.${risk > 0 ? ` Riziko přejímky: ${Math.round(risk * 100)} % (zabavení, +podezření).` : ''}`}
             >
               Dodat {n}× <LotTags quality={l.quality} sabotage={l.sabotage} />
+              {risk > 0 && <span className="ml-0.5 font-mono text-[9px] text-[#ffd2c9]">🔍{Math.round(risk * 100)}%</span>}
             </Btn>
           );
         })}
@@ -123,11 +163,49 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
   );
 }
 
+function RivalBox({ game }: { game: GameState }) {
+  const run = useGame((s) => s.run);
+  const r = game.rival;
+  const cooldown = Math.max(0, RIVAL.sabotageCooldown - (game.day - (game.flags.rivalSabotageDay ?? -99)));
+  const shut = r.sabotagedUntil > game.day;
+  const rep = Math.round(r.reputation);
+  return (
+    <div className="rounded border border-[#5d4b7a]/60 bg-[#5d4b7a]/10 p-1.5">
+      <div className="flex items-center gap-1">
+        <span className="text-base">🏭</span>
+        <span className="font-display text-xs text-[#c9b5ec]">{r.name}</span>
+        {r.cartel && <Tag color="#d4a359">kartel</Tag>}
+        {shut && <Tag color="#388265">stojí do {r.sabotagedUntil}. d</Tag>}
+        <span className="ml-auto text-[10px] text-ash">{DIFFICULTY[game.difficulty].name}</span>
+      </div>
+      <div className="mt-1">
+        <Meter value={rep} color={rep > 60 ? '#b84438' : '#8f7bb8'} label="Pověst konkurence" right={`${rep} %`} />
+      </div>
+      <p className="mt-0.5 text-[10px] leading-snug text-ash">
+        {shut
+          ? 'Výhně Grimmů vychladly. Nepodepsané nabídky jsou dočasně v bezpečí.'
+          : `Grimmovi odchytávají nepodepsané nabídky (${r.contractsTaken} dosud) a jejich pověst ukusuje důvěru vyslanců (−${rivalTrustDrain(game).toFixed(2)}/den).`}
+      </p>
+      <Btn
+        small
+        variant="warn"
+        className="mt-1 w-full"
+        disabled={cooldown > 0 || game.gold < RIVAL.sabotageCost || shut}
+        onClick={() => run(sabotageRival, 'hammer')}
+        title={`${Math.round(RIVAL.sabotageSuccess * 100)} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`}
+      >
+        {cooldown > 0 ? `Noční návštěva za ${cooldown} d` : `Noční návštěva u Grimmů · ${RIVAL.sabotageCost} zl.`}
+      </Btn>
+    </div>
+  );
+}
+
 function IntelDesk({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const cost = forgerCost(game);
   return (
     <Panel title="Pult zpravodajství" className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
+      <RivalBox game={game} />
       <div>
         <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Zpravodajské střípky</div>
         {game.intel.length === 0 ? (
