@@ -10,6 +10,9 @@ import { DIFFICULTY } from '../engine/difficulty';
 import type { DifficultyId } from '../engine/types';
 import { ReportLines } from '../views/MapView';
 import { Btn, Modal, cx, fmt } from './ui';
+import { Medallion, TownScene } from '../art/scenes';
+import { ForceBars } from '../art/charts';
+import { warTension } from '../engine/advisor';
 
 export function EventModal() {
   const game = useGame((s) => s.game);
@@ -21,12 +24,16 @@ export function EventModal() {
   if (!ev) return null;
   return (
     <Modal z="z-50">
-      <div className="flex items-center gap-3 border-b border-slate-edge bg-[#12151b] px-3 py-2">
-        <span className="text-2xl tab:text-3xl">{ev.art}</span>
-        <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-ash">Událost · {game.day}. den</div>
-          <h2 className="font-display text-base text-brass tab:text-lg">{ev.title}</h2>
-        </div>
+      <div className="shrink-0 border-b border-slate-edge">
+        <TownScene weather={game.weather} mood={warTension(game).level === 'CRITICAL' ? 'war' : 'calm'} height={84}>
+          <div className="flex h-full items-end gap-3 px-3 pb-2">
+            <Medallion size={52}>{ev.art}</Medallion>
+            <div className="pb-0.5">
+              <div className="text-[10px] uppercase tracking-[0.2em] text-parchment/70">Událost · {game.day}. den</div>
+              <h2 className="font-display text-base text-brass drop-shadow tab:text-lg">{ev.title}</h2>
+            </div>
+          </div>
+        </TownScene>
       </div>
       <div className="min-h-0 overflow-y-auto p-3">
         <p className="mb-3 font-display text-[13px] leading-relaxed text-parchment/95 tab:text-[15px]">{ev.text(game)}</p>
@@ -65,12 +72,16 @@ export function DayReportModal() {
   const newContracts = game.contracts.filter((c) => c.issuedDay === game.day);
   return (
     <Modal onClose={() => close(false)} wide z="z-40">
-      <div className="flex items-center justify-between border-b border-slate-edge bg-[#12151b] px-3 py-2">
-        <h2 className="font-display text-sm text-brass tab:text-base">Ranní hlášení · {game.day}. den</h2>
-        <span className={cx('font-mono text-xs', ledger && ledger.income - ledger.expenses >= 0 ? 'text-alliance' : 'text-empire')}>
-          včera {ledger && ledger.income - ledger.expenses >= 0 ? '+' : ''}
-          {ledger ? fmt(ledger.income - ledger.expenses) : 0} zl.
-        </span>
+      <div className="shrink-0 border-b border-slate-edge">
+        <TownScene weather={game.weather} mood={report ? 'war' : 'dawn'} height={64}>
+          <div className="flex h-full items-end justify-between px-3 pb-1.5">
+            <h2 className="font-display text-sm text-brass drop-shadow tab:text-base">Ranní hlášení · {game.day}. den</h2>
+            <span className={cx('rounded bg-coal/70 px-1.5 font-mono text-xs', ledger && ledger.income - ledger.expenses >= 0 ? 'text-[#7fd1c6]' : 'text-[#f0a69c]')}>
+              včera {ledger && ledger.income - ledger.expenses >= 0 ? '+' : ''}
+              {ledger ? fmt(ledger.income - ledger.expenses) : 0} zl.
+            </span>
+          </div>
+        </TownScene>
       </div>
       <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 tab:grid-cols-2">
         <div>
@@ -81,7 +92,12 @@ export function DayReportModal() {
                 {NODES[report.nodeId].name} · {STAGE_INFO[report.stage].name}
               </p>
               <TugOfWar from={report.progressBefore} to={report.progressAfter} attacker={report.attacker} />
-              <ReportLines report={report} max={8} />
+              {report.forces && (
+                <div className="mb-2">
+                  <ForceBars report={report} compact />
+                </div>
+              )}
+              <ReportLines report={report} max={6} />
             </>
           ) : (
             <p className="text-[11px] italic text-ash">Armády se přeskupovaly. Na frontě klid před bouří.</p>
@@ -245,7 +261,9 @@ function EndingBody() {
   const st = game.stats;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
-      <div className="w-full max-w-3xl rounded-md border border-slate-edge bg-slate-panel p-4 shadow-2xl tab:p-6" style={{ borderTop: `3px solid ${info.win ? '#d4a359' : '#b84438'}` }}>
+      <div className="w-full max-w-3xl overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#d4a359' : '#b84438'}` }}>
+        <TownScene weather={game.weather} mood={info.win ? 'dawn' : 'fire'} height={110} />
+        <div className="p-4 pt-1 tab:p-6 tab:pt-1">
         <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? 'Vítězství' : 'Konec'} · {Math.min(game.day, game.maxDays)}. den</div>
         <h1 className={cx('mt-1 font-display text-xl tab:text-3xl', info.win ? 'text-brass' : 'text-[#e07a6e]')}>{info.title}</h1>
         <p className="mt-2 font-display text-[13px] leading-relaxed text-parchment/90 tab:text-base">{game.endingText}</p>
@@ -289,6 +307,7 @@ function EndingBody() {
             Nová válka
           </Btn>
           <Btn onClick={() => downloadSave(exportSave(game), `balance-of-iron-konec-den${game.day}.json`)}>Exportovat záznam</Btn>
+        </div>
         </div>
       </div>
     </div>
@@ -458,7 +477,9 @@ export function Briefing() {
   };
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center p-2 tab:p-4">
-      <div className="pointer-events-auto w-full max-w-xl rounded-md border border-brass/60 bg-[#14171d]/95 p-3 shadow-2xl shadow-black backdrop-blur">
+      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border border-brass/60 bg-[#14171d]/95 shadow-2xl shadow-black backdrop-blur">
+        {step === 0 && <TownScene weather="CLEAR" mood="night" height={70} />}
+        <div className="p-3">
         <div className="flex items-center justify-between">
           <h3 className="font-display text-sm text-brass tab:text-base">{b.title}</h3>
           <span className="font-mono text-[10px] text-ash">
@@ -478,6 +499,7 @@ export function Briefing() {
           <Btn small variant="brass" onClick={() => go(step + 1)}>
             {last ? 'Do práce!' : 'Další'}
           </Btn>
+        </div>
         </div>
       </div>
     </div>

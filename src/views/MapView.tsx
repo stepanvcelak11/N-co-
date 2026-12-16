@@ -1,85 +1,17 @@
 import { useState } from 'react';
 import { CATALOG, STAGE_INFO, WEATHER_INFO, contextMultiplier } from '../engine/catalog';
-import { BATTLE, CAPITAL, FACTION_INFO, NODES, currentStage, enemyOf } from '../engine/campaign';
+import { BATTLE, FACTION_INFO, NODES, currentStage, enemyOf } from '../engine/campaign';
 import { forecastBattle } from '../engine/simulation';
-import type { BattleReport, Faction, GameState } from '../engine/types';
+import type { BattleReport, Faction } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
 import { warTension } from '../engine/advisor';
 import { useGame } from '../store/gameStore';
+import { CampaignMap } from '../art/map';
+import { ForceBars } from '../art/charts';
+import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
 import { Meter, Panel, Tag, cx, fmt } from '../components/ui';
 
 const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
-
-function TacticalMap({ game, selected, onSelect }: { game: GameState; selected: number; onSelect: (n: number) => void }) {
-  const op = game.operation;
-  const front = op.nodeId;
-  const routes = (f: Faction) => {
-    const cap = CAPITAL[f];
-    const ids = cap < front ? NODES.slice(cap, front + 1) : NODES.slice(front, cap + 1).reverse();
-    return ids.map((n, i) => `${i ? 'L' : 'M'}${n.x},${n.y}`).join(' ');
-  };
-  return (
-    <svg viewBox="0 0 1000 340" className="h-full w-full" role="img" aria-label="Taktická mapa">
-      <defs>
-        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M40 0H0V40" fill="none" stroke="#1c2029" strokeWidth="1" />
-        </pattern>
-        <radialGradient id="glow">
-          <stop offset="0%" stopColor="#d97724" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#d97724" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="1000" height="340" fill="url(#grid)" />
-      {/* river */}
-      <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 340" fill="none" stroke="#1f3a4a" strokeWidth="18" opacity="0.6" />
-      <text x="548" y="300" fill="#3c6378" fontSize="13" fontStyle="italic">Rudá řeka</text>
-      {/* swamp hatching */}
-      <g opacity="0.35" stroke="#2f5a46">
-        {Array.from({ length: 9 }).map((_, i) => (
-          <path key={i} d={`M${600 + i * 12} ${80 + (i % 3) * 14}h10`} />
-        ))}
-      </g>
-      {/* links */}
-      {NODES.slice(1).map((n, i) => (
-        <line key={n.id} x1={NODES[i].x} y1={NODES[i].y} x2={n.x} y2={n.y} stroke="#2a2f3a" strokeWidth="5" strokeLinecap="round" />
-      ))}
-      {/* animated supply routes */}
-      {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => (
-        <path key={f} d={routes(f)} fill="none" stroke={FACTION_INFO[f].color} strokeWidth="2.5" strokeDasharray="6 10" className="animate-[dash_1.6s_linear_infinite]" opacity="0.85" />
-      ))}
-      {/* battle glow */}
-      <circle cx={NODES[front].x} cy={NODES[front].y} r="62" fill="url(#glow)" className={op.regroupDays === 0 ? 'animate-pulse' : ''} />
-      {NODES.map((n) => {
-        const owner = game.nodeOwner[n.id];
-        const isFront = n.id === front;
-        const isCap = n.id === 0 || n.id === 6;
-        const isRes = n.id === 1 || n.id === 5;
-        return (
-          <g key={n.id} onClick={() => onSelect(n.id)} className="cursor-pointer">
-            <circle cx={n.x} cy={n.y} r={isCap ? 30 : 24} fill="#0d0f12" stroke={ownerColor(owner)} strokeWidth={isFront ? 5 : 3} />
-            {selected === n.id && <circle cx={n.x} cy={n.y} r={isCap ? 38 : 32} fill="none" stroke="#d4a359" strokeWidth="1.5" strokeDasharray="3 4" />}
-            <text x={n.x} y={n.y + 7} textAnchor="middle" fontSize={isCap ? 24 : 20} fill={ownerColor(owner)}>
-              {isCap ? '♜' : isRes ? (n.id === 1 ? '⛏' : '◆') : n.terrain === 'FORTRESS' ? '⛫' : n.terrain === 'BRIDGE' ? '⌒' : '≈'}
-            </text>
-            {isFront && op.regroupDays === 0 && (
-              <text x={n.x + 22} y={n.y - 20} fontSize="22">
-                ⚔
-              </text>
-            )}
-            <text x={n.x} y={n.y + (n.y > 200 ? 52 : -40)} textAnchor="middle" fontSize="17" fill={isFront ? '#d4a359' : '#c9c0aa'} fontWeight={isFront ? 700 : 400}>
-              {n.name}
-            </text>
-            {isRes && owner && (
-              <text x={n.x} y={n.y + (n.y > 200 ? 70 : -24)} textAnchor="middle" fontSize="12" fill={ownerColor(owner)}>
-                {n.id === 1 ? 'železo' : 'uhlí'}: {FACTION_INFO[owner].short}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
 
 function TugOfWar({ progress, attacker }: { progress: number; attacker: Faction }) {
   const def = enemyOf(attacker);
@@ -138,24 +70,42 @@ export function MapView() {
     .sort((a, b) => b.m - a.m)
     .slice(0, 3);
   return (
-    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
-      <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2">
-        <Panel title="Taktická mapa" right={<span className="text-[10px] text-ash">{WEATHER_INFO[game.weather].icon} {WEATHER_INFO[game.weather].name}</span>} className="min-h-0 flex-[3] desk:flex-[4]" bodyClass="min-h-0 p-1">
-          <TacticalMap game={game} selected={selected} onSelect={setSelected} />
+    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2 desk:grid-cols-[1fr_1fr] desk:grid-rows-[minmax(0,1.25fr)_auto_minmax(0,1fr)]">
+      <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2 desk:contents">
+        <Panel title="Taktická mapa" right={
+            <span className="flex items-center gap-1 text-[10px] text-ash">
+              <WeatherIcon id={game.weather} size={16} /> {WEATHER_INFO[game.weather].name} → <WeatherIcon id={game.weatherForecast} size={14} />
+            </span>
+          } className="min-h-0 flex-[3] desk:col-span-2 desk:row-start-1" bodyClass="min-h-0 p-1">
+          <CampaignMap game={game} selected={selected} onSelect={setSelected} />
         </Panel>
-        <Panel title={sel.name} right={<Tag color={ownerColor(game.nodeOwner[sel.id])}>{game.nodeOwner[sel.id] ? FACTION_INFO[game.nodeOwner[sel.id]!].short : 'sporné'}</Tag>} className="min-h-0 flex-[2]" bodyClass="min-h-0 overflow-y-auto p-2 text-[11px] leading-snug tab:text-xs">
+        <Panel title={sel.name} right={<Tag color={ownerColor(game.nodeOwner[sel.id])}>{game.nodeOwner[sel.id] ? FACTION_INFO[game.nodeOwner[sel.id]!].short : 'sporné'}</Tag>} className="min-h-0 flex-[2] desk:col-start-1 desk:row-start-2" bodyClass="min-h-0 overflow-y-auto p-2 text-[11px] leading-snug tab:text-xs">
           <p className="text-parchment/90">{sel.description}</p>
-          <p className="mt-1 text-ash">
-            Fáze: {sel.stages.map((s) => STAGE_INFO[s].name).join(' → ')} · obrana ×{sel.defenseBonus} · příjem {sel.income} zl./den
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {sel.stages.map((st, i) => (
+              <span key={i} className="flex items-center gap-1">
+                {i > 0 && <span className="text-ash">›</span>}
+                <span className="rounded-sm border border-slate-edge bg-[#0f1216] px-1.5 py-0.5 text-[10px]">{STAGE_INFO[st].name}</span>
+              </span>
+            ))}
+          </div>
+          <div className="mt-1.5 flex gap-3 text-[10px] text-ash">
+            <span className="flex items-center gap-1" title="Bonus obránce">
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M8 1l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V3z" fill="#4a505c" stroke="#8b909c" /></svg>
+              obrana <span className="font-mono text-parchment">×{sel.defenseBonus}</span>
+            </span>
+            <span className="flex items-center gap-1" title="Denní příjem držitele">
+              <Coin /> <span className="font-mono text-parchment">{sel.income}</span>/den
+            </span>
+          </div>
         </Panel>
       </div>
-      <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto tab:gap-2">
+      <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto tab:gap-2 desk:contents">
         <Panel
           title={`Operace: ${node.name}`}
           right={<span className="font-mono text-[10px] text-ash">od {op.startedDay}. dne</span>}
           accent={FACTION_INFO[op.attacker].color}
-          className="shrink-0"
+          className="shrink-0 desk:col-start-2 desk:row-span-2 desk:row-start-2 desk:min-h-0 desk:overflow-y-auto"
         >
           <div className="mb-1.5 flex flex-wrap gap-1">
             {timeline.map((s, i) => {
@@ -206,19 +156,19 @@ export function MapView() {
             ))}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px] text-ash tab:text-[11px]">
-            <span>Počasí: {WEATHER_INFO[game.weather].icon} {WEATHER_INFO[game.weather].name} → zítra {WEATHER_INFO[game.weatherForecast].icon} {WEATHER_INFO[game.weatherForecast].name}</span>
-            <span className="mx-1">·</span>
             <span>Nejúčinnější dnes:</span>
             {bestItems.map((b) => (
-              <Tag key={b.id} color="#d4a359">
-                {CATALOG[b.id].short} ×{b.m.toFixed(1)}
-              </Tag>
+              <span key={b.id} className="flex items-center gap-1 rounded border border-brass/40 bg-brass/5 py-0.5 pl-0.5 pr-1.5" title={CATALOG[b.id].name}>
+                <ItemIcon id={b.id} size={18} />
+                <span className="text-parchment">{CATALOG[b.id].short}</span>
+                <span className="font-mono text-brass">×{b.m.toFixed(1)}</span>
+              </span>
             ))}
           </div>
         </Panel>
         <Panel
           title="Taktický report"
-          className="min-h-[140px] flex-1"
+          className="min-h-[140px] flex-1 desk:col-start-1 desk:row-start-3 desk:min-h-0"
           bodyClass="min-h-0 overflow-y-auto p-2"
           right={
             reports.length > 0 && (
@@ -240,13 +190,20 @@ export function MapView() {
                 <Tag>{NODES[report.nodeId].name}</Tag>
                 <Tag>{STAGE_INFO[report.stage].name}</Tag>
                 <Tag>{WEATHER_INFO[report.weather].name}</Tag>
-                <Tag color={FACTION_INFO[report.attacker].color}>útok {fmt(report.powerAttacker)}</Tag>
-                <Tag color={FACTION_INFO[enemyOf(report.attacker)].color}>obrana {fmt(report.powerDefender)}</Tag>
                 <Tag color="#d4a359">
                   {report.progressBefore} → {report.progressAfter}
                 </Tag>
                 {report.outcome && <Tag color="#d97724">{report.outcome === 'CAPTURED' ? 'Uzel dobyt' : report.outcome === 'REPELLED' ? 'Útok odražen' : 'Pat'}</Tag>}
               </div>
+              {report.forces ? (
+                <div className="mb-2 rounded border border-slate-edge bg-[#0f1216] p-1.5">
+                  <ForceBars report={report} />
+                </div>
+              ) : (
+                <p className="mb-1 font-mono text-[10px] text-ash">
+                  útok {fmt(report.powerAttacker)} · obrana {fmt(report.powerDefender)}
+                </p>
+              )}
               <ReportLines report={report} />
             </>
           ) : (

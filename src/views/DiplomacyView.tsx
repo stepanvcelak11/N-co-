@@ -10,32 +10,11 @@ import { DIFFICULTY } from '../engine/difficulty';
 import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
 import { WORKSHOPS } from '../engine/types';
 import { useGame } from '../store/gameStore';
+import { EnvoyPortrait } from '../art/portraits';
+import { Dial, CHART } from '../art/charts';
+import { ItemIcon, Coin } from '../art/icons';
 import { Btn, Empty, Meter, Panel, Seg, Tag, cx, fmt } from '../components/ui';
 import { LotTags } from './WorkshopView';
-
-function Portrait({ f }: { f: Faction }) {
-  const c = FACTION_INFO[f].color;
-  return (
-    <svg viewBox="0 0 48 48" className="h-10 w-10 shrink-0 tab:h-12 tab:w-12" aria-hidden>
-      <rect width="48" height="48" rx="6" fill={`${c}22`} stroke={c} />
-      {f === 'EMPIRE' ? (
-        <g fill="none" stroke={c} strokeWidth="2">
-          <path d="M14 40v-6a10 10 0 0120 0v6" />
-          <circle cx="24" cy="18" r="7" />
-          <path d="M17 13l7-6 7 6" />
-          <path d="M24 7v-3M20 30l4 4 4-4" />
-        </g>
-      ) : (
-        <g fill="none" stroke={c} strokeWidth="2">
-          <path d="M14 40v-6a10 10 0 0120 0v6" />
-          <circle cx="24" cy="19" r="7" />
-          <path d="M16 17c2-8 14-8 16 0" />
-          <path d="M24 30v8M20 34h8" />
-        </g>
-      )}
-    </svg>
-  );
-}
 
 function ContractCard({ c, game }: { c: Contract; game: GameState }) {
   const run = useGame((s) => s.run);
@@ -49,17 +28,31 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
   return (
     <li className={cx('rounded border p-1.5', c.express ? 'border-warn/60 bg-warn/5' : c.accepted ? 'border-brass/40 bg-slate-raised/40' : 'border-slate-edge bg-slate-raised/20')}>
       <div className="flex items-center gap-1.5">
-        <span>{CATALOG[c.itemId].icon}</span>
-        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tab:text-xs">{CATALOG[c.itemId].name}</span>
-        <span className="font-mono text-[11px]">
-          {c.delivered}/{c.qty}
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216]">
+          <ItemIcon id={c.itemId} size={28} />
         </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
+            <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tab:text-xs">{CATALOG[c.itemId].name}</span>
+            <span className="flex items-center gap-0.5 font-mono text-[11px] text-brass">
+              <Coin size={11} />
+              {fmt(c.pricePerUnit)}
+            </span>
+          </div>
+          <div className="mt-0.5 flex items-center gap-[2px]" title={`Dodáno ${c.delivered} z ${c.qty}`}>
+            {Array.from({ length: c.qty }, (_, i) => (
+              <span key={i} className={cx('h-1.5 flex-1 rounded-sm', i < c.delivered ? 'bg-brass' : 'bg-slate-edge')} />
+            ))}
+            <span className="ml-1 font-mono text-[10px] text-ash">
+              {c.delivered}/{c.qty}
+            </span>
+          </div>
+        </div>
       </div>
       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
         {c.express && <Tag color="#d97724">Expres +50 %</Tag>}
         {c.accepted && !c.express && <Tag color="#d4a359">Podepsáno</Tag>}
         {c.minQuality && <Tag color="#b84438" title="Inspektor odmítne náhražky">bez náhražek</Tag>}
-        <span className="font-mono text-brass">{fmt(c.pricePerUnit)} zl./ks</span>
         <span className={cx('ml-auto', left <= 0 ? 'text-warn' : 'text-ash')}>{left <= 0 ? 'dnes!' : `${left} d`}</span>
       </div>
       <p className="mt-0.5 text-[10px] italic text-ash">{c.note}</p>
@@ -138,7 +131,7 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
   return (
     <Panel title={info.name} accent={info.color} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
       <div className="flex gap-2">
-        <Portrait f={f} />
+        <EnvoyPortrait f={f} mood={mood} size={60} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <span className="font-display text-xs text-parchment tab:text-sm">{info.envoy}</span>
@@ -147,9 +140,11 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
           <p className="mt-0.5 text-[10px] italic leading-snug text-parchment/85 tab:text-[11px]">{envoyLine(game, f)}</p>
         </div>
       </div>
-      <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1">
-        <Meter value={fs.trust} color={info.color} label="Důvěra" right={`${Math.round(fs.trust)} %`} />
-        <Meter value={fs.suspicion} color={fs.suspicion >= 70 ? '#b84438' : '#d97724'} label="Podezření" right={`${Math.round(fs.suspicion)} %`} />
+      <div className="mt-1.5 flex items-start justify-around">
+        <Dial value={fs.trust} color={CHART[f]} label="Důvěra" danger={fs.trust < 15} />
+        <Dial value={fs.suspicion} color={fs.suspicion >= 70 ? '#cf4f3c' : '#d97724'} label="Podezření" danger={fs.suspicion >= 85} />
+      </div>
+      <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1">
         <Meter value={Math.max(0, fs.treasury)} max={15000} color="#d4a359" label="Pokladna" right={`${fmt(fs.treasury)} zl.`} />
         <Meter value={fs.bondsHeld} max={8000} color="#8b909c" label="Vaše dluhopisy" right={`${fmt(fs.bondsHeld)}${fs.defaulted ? ' ⚠' : ''}`} />
       </div>

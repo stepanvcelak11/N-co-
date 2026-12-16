@@ -21,7 +21,33 @@ import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopI
 import { ITEM_IDS } from '../engine/catalog';
 import { WORKSHOPS } from '../engine/types';
 import { useGame } from '../store/gameStore';
-import { Btn, Empty, Meter, Panel, Seg, Tag, cx, fmt } from '../components/ui';
+import { ItemIcon, ResourceIcon, WorkshopIcon, Coin } from '../art/icons';
+import { MasterAvatar } from '../art/portraits';
+import { Ring } from '../art/charts';
+
+/** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle. */
+function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; blocked: boolean }) {
+  return (
+    <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md border border-slate-edge bg-[#0f1216] tab:h-14 tab:w-14">
+      {active && !blocked && (
+        <>
+          <div className="absolute inset-x-1 bottom-0 h-7 origin-bottom animate-[forge_1.1s_ease-in-out_infinite] rounded-t-full bg-[radial-gradient(ellipse_at_bottom,#ffb347_0%,#e0782f_45%,transparent_75%)]" />
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="absolute bottom-3 h-1 w-1 rounded-full bg-[#ffd27a] animate-[spark_1.2s_ease-out_infinite]"
+              style={{ left: `${30 + i * 18}%`, animationDelay: `${i * 0.35}s`, ['--sx' as string]: `${(i - 1) * 8}px` }}
+            />
+          ))}
+        </>
+      )}
+      {!active && <div className="absolute inset-x-2 bottom-0 h-2 rounded-t-full bg-[#2a2f3a]" />}
+      <WorkshopIcon id={ws} size={30} className={cx('relative', !active && 'opacity-50 grayscale')} />
+      {blocked && <div className="absolute inset-0 grid place-items-center bg-empire/40 text-lg">⛓</div>}
+    </div>
+  );
+}
+import { Btn, Empty, Panel, Seg, Tag, cx, fmt } from '../components/ui';
 
 export const QUALITY_COLOR: Record<Quality, string> = { STANDARD: '#8b909c', MASTERWORK: '#d4a359', SUBSTITUTE: '#9b7b5c' };
 
@@ -35,6 +61,22 @@ export function LotTags({ quality, sabotage }: { quality: Quality; sabotage: Sab
         </Tag>
       )}
     </span>
+  );
+}
+
+function EffBar({ label, m }: { label: string; m: number }) {
+  const pct = Math.min(100, (m / 2) * 100);
+  return (
+    <div className="flex items-center gap-1 text-[9px] text-ash" title={`${label} ×${m.toFixed(2)} pro dnešní fázi`}>
+      <span className="w-8 shrink-0">{label}</span>
+      <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-edge">
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: effColor(m) }} />
+        <span className="absolute inset-y-0 left-1/2 w-px bg-coal" />
+      </span>
+      <span className="w-7 text-right font-mono" style={{ color: effColor(m) }}>
+        ×{m.toFixed(1)}
+      </span>
+    </div>
   );
 }
 
@@ -53,11 +95,36 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
       onClick={onSelect}
       className={cx('cursor-pointer rounded border p-1.5 transition-colors tab:p-2', selected ? 'border-brass/70 bg-brass/5' : 'border-slate-edge bg-slate-raised/40 hover:border-ash/50')}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="text-base text-brass">{info.icon}</span>
-        <span className="font-display text-xs text-parchment tab:text-sm">{info.name}</span>
-        <Tag color="#8b909c">úr. {w.level} · {WORKSHOP_CAPACITY[w.level]} ks</Tag>
-        {blocked && <Tag color="#b84438">stojí</Tag>}
+      <div className="flex items-center gap-2">
+        <Hearth ws={ws} active={w.queue.length > 0} blocked={blocked} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className="font-display text-xs text-parchment tab:text-sm">{info.name}</span>
+            <span className="flex gap-0.5" title={`Úroveň ${w.level} · ${WORKSHOP_CAPACITY[w.level]} ks najednou`}>
+              {[1, 2, 3].map((l) => (
+                <span key={l} className={cx('h-2 w-2 rotate-45 border', l <= w.level ? 'border-brass bg-brass' : 'border-slate-edge')} />
+              ))}
+            </span>
+            {blocked && <Tag color="#b84438">stojí</Tag>}
+          </div>
+          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ash tab:text-[11px]">
+            {m ? (
+              <>
+                <MasterAvatar m={m} size={22} />
+                <span className="truncate">
+                  <span className="text-parchment">{m.name}</span> · {TRAIT_INFO[m.trait].name}
+                </span>
+                <span className="ml-auto flex items-center gap-1" title="Loajalita">
+                  <span className="relative h-1.5 w-10 overflow-hidden rounded-full bg-slate-edge">
+                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${m.loyalty}%`, background: m.loyalty < 35 ? '#cf4f3c' : m.loyalty < 55 ? '#d97724' : '#24a89a' }} />
+                  </span>
+                </span>
+              </>
+            ) : (
+              <span className="italic">Bez mistra — najměte ve Správě</span>
+            )}
+          </div>
+        </div>
         {w.level < 3 && (
           <Btn
             small
@@ -70,24 +137,21 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
           </Btn>
         )}
       </div>
-      <div className="mt-0.5 truncate text-[10px] text-ash tab:text-[11px]">
-        {m ? (
-          <>
-            Mistr: <span className="text-parchment">{m.name}</span> · {TRAIT_INFO[m.trait].name} · loaj. <span className={m.loyalty < 35 ? 'text-empire' : ''}>{Math.round(m.loyalty)}</span>
-          </>
-        ) : (
-          <span className="italic">Bez mistra — najměte ve Správě</span>
-        )}
-      </div>
       <ul className="mt-1 space-y-1">
         {w.queue.length === 0 && <li className="text-[10px] italic text-warn/80">Nečinná — výhně chladnou.</li>}
         {w.queue.map((o, i) => (
-          <li key={o.id} className="flex items-center gap-1.5 text-[10px] tab:text-[11px]">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">
-                {i === 0 ? '▶' : '·'} {lotName(o.itemId, o.quality)} ×{o.qty}
+          <li key={o.id} className={cx('flex items-center gap-1.5 text-[10px] tab:text-[11px]', i > 0 && 'opacity-70')}>
+            {i === 0 ? (
+              <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={30} color={o.sabotage !== 'NONE' ? '#d97724' : '#d4a359'}>
+                <ItemIcon id={o.itemId} size={16} />
+              </Ring>
+            ) : (
+              <span className="grid w-[30px] place-items-center">
+                <ItemIcon id={o.itemId} size={16} />
               </span>
-              {i === 0 && <Meter value={o.daysTotal - o.daysRemaining} max={o.daysTotal} color={o.sabotage !== 'NONE' ? '#d97724' : '#d4a359'} thin />}
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {lotName(o.itemId, o.quality)} <span className="font-mono text-ash">×{o.qty}</span>
             </span>
             {o.sabotage !== 'NONE' && <span className="text-warn" title={SABOTAGE_INFO[o.sabotage].name}>⚠</span>}
             <span className="font-mono text-ash">{o.daysRemaining} d</span>
@@ -214,19 +278,29 @@ export function WorkshopView() {
                     onClick={() => setItemId(id)}
                     className={cx('w-full rounded border p-1.5 text-left transition-colors', current === id ? 'border-brass/70 bg-brass/10' : 'border-slate-edge hover:border-ash/50')}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span>{d.icon}</span>
-                      <span className="flex-1 truncate text-[11px] font-semibold tab:text-xs">{d.name}</span>
-                      <span className="font-mono text-[10px] text-ash">
-                        {d.productionDays} d · síla {d.basePower}
+                    <div className="flex items-center gap-2">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216]">
+                        <ItemIcon id={id} size={30} />
                       </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
-                      <span style={{ color: effColor(mAtt) }}>útok ×{mAtt.toFixed(2)}</span>
-                      <span style={{ color: effColor(mDef) }}>obrana ×{mDef.toFixed(2)}</span>
-                      <span className="text-ash">· {fmt(d.baseSellPrice)} zl.</span>
-                      {want > 0 && <Tag color="#d4a359">poptávka {want}</Tag>}
-                      {stockCount(id) > 0 && <Tag color="#8b909c">sklad {stockCount(id)}</Tag>}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="flex-1 truncate text-[11px] font-semibold tab:text-xs">{d.name}</span>
+                          <span className="flex items-center gap-0.5 font-mono text-[10px] text-brass">
+                            <Coin size={10} />
+                            {fmt(d.baseSellPrice)}
+                          </span>
+                        </div>
+                        <div className="mt-1 grid grid-cols-2 gap-x-2">
+                          <EffBar label="útok" m={mAtt} />
+                          <EffBar label="obrana" m={mDef} />
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-ash">
+                          <span title="Dny výroby">⧗ {d.productionDays} d</span>
+                          <span title="Základní síla">⚔ {d.basePower}</span>
+                          {want > 0 && <Tag color="#d4a359">poptávka {want}</Tag>}
+                          {stockCount(id) > 0 && <Tag color="#8b909c">sklad {stockCount(id)}</Tag>}
+                        </div>
+                      </div>
                     </div>
                     {current === id && d.special && <div className="mt-0.5 text-[10px] italic text-[#9fd6bf]">{d.special}</div>}
                   </button>
@@ -306,9 +380,17 @@ export function WorkshopView() {
             </div>
             <div className="flex flex-wrap gap-1">
               {(Object.entries(mats) as [Resource, number][]).map(([r, n]) => (
-                <Tag key={r} color={game.materials[r] >= n ? '#8b909c' : '#b84438'}>
-                  {RESOURCE_INFO[r].icon} {RESOURCE_INFO[r].name} {n}/{game.materials[r]}
-                </Tag>
+                <span
+                  key={r}
+                  className={cx('flex items-center gap-1 rounded border py-0.5 pl-0.5 pr-1.5 text-[10px]', game.materials[r] >= n ? 'border-slate-edge' : 'border-empire/70 bg-empire/10')}
+                  title={`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`}
+                >
+                  <ResourceIcon id={r} size={18} />
+                  <span className="font-mono">
+                    {n}
+                    <span className="text-ash">/{game.materials[r]}</span>
+                  </span>
+                </span>
               ))}
             </div>
             <div className="flex gap-1.5">
@@ -343,7 +425,7 @@ function StockList({ game }: { game: GameState }) {
         .map((l) => (
           <li key={l.id} className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]">
             <div className="flex items-center gap-1.5">
-              <span>{CATALOG[l.itemId].icon}</span>
+              <ItemIcon id={l.itemId} size={26} />
               <span className="flex-1 truncate font-semibold">{lotName(l.itemId, l.quality)}</span>
               <span className="font-mono">×{l.qty}</span>
             </div>

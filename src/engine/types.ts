@@ -111,6 +111,7 @@ export type MasterTrait = 'STEADY' | 'SILENT' | 'PRODIGY' | 'GREEDY' | 'ZEALOT';
 export interface Master {
   id: string;
   name: string;
+  female?: boolean;
   specialty: WorkshopId;
   speedBonus: number;
   dailyWage: number;
@@ -190,6 +191,16 @@ export interface BattleLine {
   text: string;
 }
 
+export interface ForcePart {
+  /** 'TROOPS' = soldiers, morale and fortifications; otherwise an item id. */
+  kind: 'TROOPS' | ItemId;
+  power: number;
+  /** Share of this part that came from the player's manufactory (0..1). */
+  player: number;
+  sabotaged: boolean;
+  shattered?: boolean;
+}
+
 export interface BattleReport {
   day: number;
   nodeId: number;
@@ -204,6 +215,9 @@ export interface BattleReport {
   progressAfter: number;
   lines: BattleLine[];
   outcome?: 'CAPTURED' | 'REPELLED' | 'STALEMATE';
+  /** Where each side's final power came from (scaled so the parts sum to the side's power). */
+  forces?: Record<Faction, ForcePart[]>;
+  losses?: Record<Faction, number>;
 }
 
 export interface Operation {

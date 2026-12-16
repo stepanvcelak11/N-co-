@@ -19,6 +19,9 @@ import {
 import type { ChronicleKind, GameState, Master } from '../engine/types';
 import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
+import { ResourceIcon, WorkshopIcon } from '../art/icons';
+import { MasterAvatar } from '../art/portraits';
+import { LedgerChart, Ring } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 
 function Market({ game }: { game: GameState }) {
@@ -35,7 +38,7 @@ function Market({ game }: { game: GameState }) {
           return (
             <li key={r} className="rounded border border-slate-edge bg-slate-raised/30 p-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="w-4 text-center text-brass">{info.icon}</span>
+                <ResourceIcon id={r} size={26} />
                 <span className="w-14 text-[11px] font-semibold tab:w-16 tab:text-xs">{info.name}</span>
                 <span className="font-mono text-xs text-parchment tab:text-sm">{game.prices[r]}</span>
                 <span className={cx('font-mono text-[10px]', change > 0 ? 'text-warn' : change < 0 ? 'text-alliance' : 'text-ash')}>
@@ -43,7 +46,7 @@ function Market({ game }: { game: GameState }) {
                   {Math.abs(change).toFixed(0)}%
                 </span>
                 <span className="ml-auto">
-                  <Sparkline data={hist} width={72} height={20} color={vsBase > 1.3 ? '#d97724' : '#d4a359'} />
+                  <Sparkline data={hist} width={96} height={24} color={vsBase > 1.3 ? '#d97724' : '#d4a359'} />
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-1">
@@ -76,15 +79,20 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
   const slotTaken = !!game.workshops[m.specialty].masterId;
   return (
     <li className="rounded border border-slate-edge bg-slate-raised/30 p-1.5 text-[11px]">
-      <div className="flex items-center gap-1">
-        <span className="text-brass">{WORKSHOP_INFO[m.specialty].icon}</span>
-        <span className="flex-1 truncate font-semibold">{m.name}</span>
+      <div className="flex items-center gap-1.5">
+        <MasterAvatar m={m} size={38} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
+            <WorkshopIcon id={m.specialty} size={16} />
+            <span className="truncate font-semibold">{m.name}</span>
+          </div>
+          <p className="truncate text-[10px] italic text-ash">{m.bio}</p>
+        </div>
         <Tag color={sympColor}>{SYMPATHY_NAME[m.sympathy]}</Tag>
         <Tag color="#d4a359" title={TRAIT_INFO[m.trait].desc}>
           {TRAIT_INFO[m.trait].name}
         </Tag>
       </div>
-      <p className="mt-0.5 text-[10px] italic text-ash">{m.bio}</p>
       <div className="mt-1 flex items-center gap-2">
         <div className="flex-1">
           <Meter value={m.loyalty} color={m.loyalty < 25 ? '#b84438' : m.loyalty < 45 ? '#d97724' : '#388265'} label="Loajalita" right={Math.round(m.loyalty)} thin />
@@ -173,34 +181,55 @@ function Ledger({ game }: { game: GameState }) {
       )}
     </div>
   );
+  const comp = [
+    { k: 'Zlato', v: Math.max(0, game.gold), c: '#d4a359' },
+    { k: 'Dluhopisy', v: bondValue(game), c: '#8f7bb8' },
+    { k: 'Sklad', v: stockValue(game), c: '#24a89a' },
+    { k: 'Suroviny', v: materialsValue(game), c: '#8b909c' },
+  ];
+  const compSum = comp.reduce((a, x) => a + x.v, 0) || 1;
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-1 text-[10px] tab:text-[11px]">
-        {[
-          ['Zlato', game.gold],
-          ['Dluhopisy', bondValue(game)],
-          ['Sklad (60 %)', stockValue(game)],
-          ['Suroviny', materialsValue(game)],
-        ].map(([k, v]) => (
-          <div key={k as string} className="flex justify-between rounded border border-slate-edge px-1.5 py-1">
-            <span className="text-ash">{k}</span>
-            <span className="font-mono">{fmt(v as number)}</span>
-          </div>
-        ))}
-        <div className="col-span-2 flex justify-between rounded border border-brass/50 bg-brass/5 px-1.5 py-1">
-          <span className="text-brass">Čisté jmění</span>
-          <span className="font-mono text-brass">{fmt(nw)} zl.</span>
+      <div className="rounded border border-brass/40 bg-brass/5 p-1.5">
+        <div className="flex items-baseline justify-between">
+          <span className="text-[10px] uppercase tracking-wide text-brass">Čisté jmění</span>
+          <span className="font-display text-lg text-brass">{fmt(nw)} zl.</span>
         </div>
+        <div className="mt-1 flex h-3 w-full gap-[2px]">
+          {comp
+            .filter((x) => x.v > 0)
+            .map((x) => (
+              <div key={x.k} className="h-full first:rounded-l last:rounded-r" style={{ width: `${(x.v / compSum) * 100}%`, background: x.c }} title={`${x.k}: ${fmt(x.v)} zl.`} />
+            ))}
+        </div>
+        <div className="mt-1 grid grid-cols-2 gap-x-2 text-[10px] tab:grid-cols-4">
+          {comp.map((x) => (
+            <span key={x.k} className="flex items-center gap-1">
+              <span className="inline-block h-2 w-2 rounded-sm" style={{ background: x.c }} />
+              <span className="text-ash">{x.k}</span>
+              <span className="ml-auto font-mono text-parchment">{fmt(x.v)}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="rounded border border-slate-edge p-1.5">
+        <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Příjmy a výdaje · posledních 14 dní</div>
+        <LedgerChart ledger={game.ledger} />
+      </div>
+      <div className="grid grid-cols-2 gap-1 text-[10px] tab:text-[11px]">
         <div className="col-span-2 flex justify-between px-1.5 text-ash">
           <span>Denní fixní náklady (mzdy, nájem, stráže)</span>
           <span className="font-mono text-empire">−{fmt(dailyWages(game))}</span>
         </div>
       </div>
-      <div className="space-y-1">
+      <div className="grid grid-cols-3 gap-1">
         {goals.map((g) => (
-          <div key={g.name}>
-            <Meter value={g.v * 100} color={g.color} label={g.name} right={`${Math.round(g.v * 100)} %`} thin />
-            <p className="text-[9px] text-ash tab:text-[10px]">{g.desc}</p>
+          <div key={g.name} className="flex flex-col items-center rounded border border-slate-edge p-1 text-center" title={g.desc}>
+            <Ring value={g.v * 100} max={100} size={46} color={g.color}>
+              <span className="font-mono text-[10px]">{Math.round(g.v * 100)}%</span>
+            </Ring>
+            <span className="mt-0.5 text-[10px] leading-tight text-parchment">{g.name}</span>
+            <span className="text-[9px] leading-tight text-ash">{g.desc}</span>
           </div>
         ))}
       </div>

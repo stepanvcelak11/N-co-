@@ -229,8 +229,26 @@ export { enemyOf, FACTION_INFO };
 
 // ---------------------------------------------------------------- masters
 
-const FIRST = ['Hanuš', 'Vojtěch', 'Bořivoj', 'Matylda', 'Dorota', 'Kryštof', 'Eliška', 'Radoslav', 'Jitka', 'Ondřej', 'Wendelin', 'Ludmila', 'Kašpar', 'Marta', 'Jeroným', 'Agáta'];
-const LAST = ['Kladivo', 'z Brodu', 'Rezáč', 'Sirný', 'Tesla', 'Měděnec', 'Uhlíř', 'Vrána', 'Kovandová', 'Pražák', 'Holeček', 'z Přístavu', 'Šmíd', 'Severka'];
+const FIRST_M = ['Hanuš', 'Vojtěch', 'Bořivoj', 'Kryštof', 'Radoslav', 'Ondřej', 'Wendelin', 'Kašpar', 'Jeroným', 'Matouš', 'Zikmund'];
+const FIRST_F = ['Matylda', 'Dorota', 'Eliška', 'Jitka', 'Ludmila', 'Marta', 'Agáta', 'Johana', 'Kunhuta'];
+/** [masculine, feminine] surname forms. */
+const LAST: [string, string][] = [
+  ['Kladivo', 'Kladivová'],
+  ['z Brodu', 'z Brodu'],
+  ['Rezáč', 'Rezáčová'],
+  ['Sirný', 'Sirná'],
+  ['Tesla', 'Teslová'],
+  ['Měděnec', 'Měděncová'],
+  ['Uhlíř', 'Uhlířová'],
+  ['Vrána', 'Vránová'],
+  ['Kovanda', 'Kovandová'],
+  ['Pražák', 'Pražáková'],
+  ['Holeček', 'Holečková'],
+  ['z Přístavu', 'z Přístavu'],
+  ['Šmíd', 'Šmídová'],
+  ['Severka', 'Severková'],
+  ['Brousil', 'Brousilová'],
+];
 const TRAITS: MasterTrait[] = ['STEADY', 'SILENT', 'PRODIGY', 'GREEDY', 'ZEALOT'];
 export const TRAIT_INFO: Record<MasterTrait, { name: string; desc: string }> = {
   STEADY: { name: 'Rozvážný', desc: 'Ztráty loajality o polovinu menší.' },
@@ -247,7 +265,16 @@ const BIOS: Record<WorkshopId, string[]> = {
   LOGISTICS: ['Bývalý quartýrmistr, který ví, kde se ztrácí zásoby.', 'Zámečnice, která otevřela trezor biskupa.', 'Sedlář ze stepi s talentem na šifry.'],
 };
 
-export function generateMaster(host: RngHost & { nextId: number }, specialty?: WorkshopId): Master {
+export function generateMaster(host: RngHost & { nextId: number; masters?: Master[]; masterPool?: Master[] }, specialty?: WorkshopId): Master {
+  const taken = new Set([...(host.masters ?? []), ...(host.masterPool ?? [])].map((m) => m.name));
+  let female = false;
+  let name = '';
+  for (let i = 0; i < 12; i++) {
+    female = randRange(host, 0, 1) < 0.45;
+    const last = pick(host, LAST);
+    name = `${pick(host, female ? FIRST_F : FIRST_M)} ${female ? last[1] : last[0]}`;
+    if (!taken.has(name) && !name.startsWith('Hanuš')) break;
+  }
   const ws: WorkshopId = specialty ?? pick(host, ['FORGE', 'CARPENTRY', 'ALCHEMY', 'LOGISTICS'] as WorkshopId[]);
   const trait = pick(host, TRAITS);
   const sympRoll = randRange(host, 0, 1);
@@ -255,7 +282,8 @@ export function generateMaster(host: RngHost & { nextId: number }, specialty?: W
   const wage = randInt(host, 40, 90) + (trait === 'GREEDY' ? 12 : 0);
   return {
     id: `m${host.nextId++}`,
-    name: `${pick(host, FIRST)} ${pick(host, LAST)}`,
+    name,
+    female,
     specialty: ws,
     speedBonus: Math.round((0.2 + (wage - 40) / 250 + (trait === 'PRODIGY' ? 0.15 : 0)) * 100) / 100,
     dailyWage: wage,

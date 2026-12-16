@@ -8,6 +8,7 @@ import type {
   BattleLine,
   BattleReport,
   Faction,
+  ForcePart,
   GameState,
   NodeDef,
   Operation,
@@ -198,6 +199,7 @@ export interface SideCalc {
   hasMedicine: boolean;
   hasWinterGear: boolean;
   suspicionGain: number;
+  parts: ForcePart[];
 }
 
 function sumQty(lots: ArsenalLot[], owner: Faction, itemId: string, honestOnly = false): number {
@@ -239,6 +241,7 @@ export function computeSide(
   }
 
   let items = 0;
+  const partMap = new Map<string, ForcePart>();
   let backdoor = false;
   let shattered = 0;
   const myLots = state.arsenal.filter((l) => l.owner === faction && l.fqty > 0.05);
@@ -286,6 +289,13 @@ export function computeSide(
     }
     const p = def.basePower * lot.fqty * ctx * QUALITY_INFO[lot.quality].powerMult * sabMult;
     items += p;
+    const key = `${lot.itemId}|${lot.sabotage !== 'NONE' && lot.fromPlayer ? 'S' : 'H'}`;
+    const part = partMap.get(key) ?? { kind: lot.itemId, power: 0, player: 0, sabotaged: lot.sabotage !== 'NONE' && lot.fromPlayer };
+    // player share accumulates as raw power; normalised below
+    part.player += lot.fromPlayer ? p : 0;
+    part.power += p;
+    if (sabMult === 0) part.shattered = true;
+    partMap.set(key, part);
   }
 
   let multiplier = multiplierPre;
@@ -325,6 +335,10 @@ export function computeSide(
     base,
     items,
     multiplier,
+    parts: [
+      { kind: 'TROOPS', power: base, player: 0, sabotaged: false },
+      ...[...partMap.values()].map((pt) => ({ ...pt, player: pt.power > 0 ? pt.player / pt.power : 0 })),
+    ],
     total: (base + items) * multiplier,
     lines,
     backdoor,
@@ -349,6 +363,15 @@ const stageVictoryLines: Partial<Record<OperationStage, string[]>> = {
   LAST_STAND: ['Poslední prstenec hradeb se otřásá.', 'Gardisté bojují na schodech paláce.'],
   ATTRITION: ['Zákopy se plní blátem a mrtvými. Nikdo neustoupil.', 'Hlad a úplavice zabíjejí víc než meče.'],
 };
+
+function scaleParts(side: SideCalc, final: number): ForcePart[] {
+  const raw = side.base + side.items;
+  const k = raw > 0 ? final / raw : 0;
+  return side.parts
+    .filter((p) => p.power > 0.5 || p.shattered)
+    .map((p) => ({ ...p, power: Math.round(p.power * k) }))
+    .sort((a, b) => (a.kind === 'TROOPS' ? -1 : b.kind === 'TROOPS' ? 1 : b.power - a.power));
+}
 
 /** Resolves today's battle day of the current operation. Mutates state. Returns the report. */
 export function mutResolveBattleDay(state: GameState): BattleReport {
@@ -445,6 +468,8 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
     attacker: att,
     powerAttacker: Math.round(pAtt),
     powerDefender: Math.round(pDef),
+    forces: { [att]: scaleParts(A, pAtt), [def]: scaleParts(D, pDef) } as Record<Faction, ForcePart[]>,
+    losses: { [att]: Math.round(la.troopLoss * 10) / 10, [def]: Math.round(ld.troopLoss * 10) / 10 } as Record<Faction, number>,
     progressBefore: Math.round(before),
     progressAfter: Math.round(op.progress),
     lines,

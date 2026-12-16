@@ -164,7 +164,20 @@ Skromně +10 % (základ 50 %, −3 důvěry) / Pevně +20 % (20 %, −6, 25 % st
 - **Síň slávy** (localStorage `boi-hall`, 30 posledních konců) na obrazovce konce a v nastavení. Výběr obtížnosti je v nastavení i při „Nové válce“.
 - Uložení: `SAVE_VERSION 2`. Persist i import procházejí přes `migrateSave`, takže staré pozice dostanou obtížnost Mistr a výchozí konkurenci.
 
-## 9. Nápady do budoucna
+## 9. Vizuální přestavba (3. iterace)
+Cíl: aby hra mluvila obrazem, ne odstavci. Veškerá grafika je ručně psané SVG (`src/art/`), bez obrázkových souborů. Funguje proto offline a je ostrá na každém rozlišení.
+- **Ilustrovaná mapa** (`art/map.tsx`): území stran jako šrafované pásy, hory, lesy, bažina s rákosím, Rudá řeka s odlesky a moře u přístavu. Každý uzel má vlastní budovu (citadela, důl, pevnost, most s Železným Brodem, chýše v bažině, haldy, přístav s lodí) a prapor vlastníka. Armáda útočníka postupuje podle stavu přetahované. Na frontě bliká střet zbraní. Počasí se kreslí přímo do mapy (déšť, mlha, sníh, blesky).
+- **Rozpad sil v bitvě** (`BattleReport.forces`): engine nově ukládá, z čeho se skládala síla každé strany (vojsko, jednotlivé výrobky, podíl vaší manufaktury, sabotované a rozpadlé šarže). Graf `ForceBars` to ukazuje jako dva skládané pruhy s ikonami. Hráč konečně *vidí*, jak jeho zboží mění bitvu.
+- **12 ikon výrobků, 5 surovin, 4 dílny, 5 počasí** v jednotném rytém stylu.
+- **Portréty**: Vane a Lyra mění výraz podle nálady (zuřivost, podezíravost, triumf…). Mistři mají procedurální tváře podle jména (pleť, vlasy, vousy, čepice, brýle) s rámečkem barvy sympatií a výrazem podle loajality.
+- **Dílny**: výheň plápolá a jiskří, když se pracuje, a vyhasne, když dílna stojí. Průběh výroby ukazuje kruh s ikonou výrobku. Úroveň dílny je řada kosočtverců.
+- **Grafy**: budíky důvěry a podezření, příjmy a výdaje za 14 dní (sloupce nahoru a dolů s hover readoutem), složení čistého jmění, kruhové ukazatele cest k vítězství, pruhy plnění zakázek.
+- **Scény**: panorama Železného Brodu pod dnešní oblohou v hlavičce událostí, ranního hlášení, briefingu a konce (svítání pro vítězství, požár pro prohru).
+- Datové barvy frakcí v grafech (#cf4f3c / #24a89a) prošly validátorem barvosleposti (deutan ΔE 12,3). Původní brandová zelená #388265 měla příliš nízkou sytost a v grafech splývala. V UI zůstávají brandové barvy, grafy mají vlastní pár. Vždy jsou doplněné popiskem.
+- Opravy: uchazeči v hostinci měli duplicitní jména a ženská jména s mužskými příjmeními („Marta Sirný“). Generátor teď volí rod a hlídá unikátnost.
+- `prefers-reduced-motion` vypíná všechny animace.
+
+## 10. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, WORKSHOP_INFO, lotName } from '../engine/catalog';
+import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
 import { netWorth } from '../engine/simulation';
 import { dayChecklist, warTension } from '../engine/advisor';
 import { RESOURCES, WORKSHOPS } from '../engine/types';
 import { useGame, type ViewId } from '../store/gameStore';
 import { Btn, cx, fmt, Panel } from './ui';
+import { Coin, ItemIcon, ResourceIcon, WeatherIcon, WorkshopIcon } from '../art/icons';
+import { ForceBars, Ring } from '../art/charts';
 
 export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mute'; className?: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -79,8 +81,8 @@ export function TopBar() {
         </span>
       </div>
       <div className="flex items-center gap-1 font-mono text-xs tab:text-sm" title="Pokladna manufaktury">
-        <span className="text-brass">◉</span>
-        <span className={cx(game.gold < 300 ? 'text-warn' : 'text-parchment')}>{fmt(game.gold)}</span>
+        <Coin size={14} />
+        <span key={Math.round(game.gold)} className={cx('inline-block animate-[coinPop_.35s_ease-out]', game.gold < 300 ? 'text-warn' : 'text-parchment')}>{fmt(game.gold)}</span>
         <span className="hidden text-ash tab:inline">zl.</span>
       </div>
       <div className="hidden items-center gap-1 font-mono text-[11px] text-ash desk:flex" title="Čisté jmění (zlato + dluhopisy + sklad + suroviny)">
@@ -89,15 +91,16 @@ export function TopBar() {
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden tab:gap-3">
         {RESOURCES.map((r) => (
           <span key={r} className="flex items-center gap-0.5 font-mono text-[10px] tab:text-xs" title={`${RESOURCE_INFO[r].name}: ${game.materials[r]} ks (cena ${game.prices[r]} zl.)`}>
-            <span className="text-ash">{RESOURCE_INFO[r].icon}</span>
+            <ResourceIcon id={r} size={15} />
             <span>{game.materials[r]}</span>
           </span>
         ))}
       </div>
       <div className="hidden items-center gap-1 text-[11px] text-ash tab:flex" title={`${w.name} → zítra ${wf.name}`}>
-        <span className="text-base text-parchment">{w.icon}</span>
-        <span>{w.name}</span>
-        <span className="opacity-60">→ {wf.icon}</span>
+        <WeatherIcon id={game.weather} size={18} />
+        <span className="hidden desk:inline">{w.name}</span>
+        <span className="opacity-60">→</span>
+        <WeatherIcon id={game.weatherForecast} size={14} className="opacity-70" />
       </div>
       <TensionMeter />
       {maxSusp >= 60 && (
@@ -222,12 +225,17 @@ export function Dashboard() {
             const o = q[0];
             return (
               <li key={w} className="flex items-center gap-2">
-                <span className="w-5 text-center text-brass">{WORKSHOP_INFO[w].icon}</span>
+                <WorkshopIcon id={w} size={20} className={o ? '' : 'opacity-40 grayscale'} />
                 {o ? (
-                  <span className="min-w-0 flex-1 truncate">
-                    {lotName(o.itemId, o.quality)} ×{o.qty}
-                    {o.sabotage !== 'NONE' && <span className="text-warn"> ⚠</span>}
-                  </span>
+                  <>
+                    <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={26} color={o.sabotage !== 'NONE' ? '#d97724' : '#d4a359'}>
+                      <ItemIcon id={o.itemId} size={14} />
+                    </Ring>
+                    <span className="min-w-0 flex-1 truncate">
+                      {lotName(o.itemId, o.quality)} ×{o.qty}
+                      {o.sabotage !== 'NONE' && <span className="text-warn"> ⚠</span>}
+                    </span>
+                  </>
                 ) : (
                   <span className="flex-1 italic text-warn/80">nečinná</span>
                 )}
@@ -246,7 +254,8 @@ export function Dashboard() {
               .filter((c) => c.express)
               .map((c) => (
                 <li key={c.id} className="flex justify-between gap-2">
-                  <span style={{ color: FACTION_INFO[c.faction].color }}>{FACTION_INFO[c.faction].short}</span>
+                  <span className="inline-block h-2 w-2 self-center rounded-sm" style={{ background: FACTION_INFO[c.faction].color }} title={FACTION_INFO[c.faction].short} />
+                  <ItemIcon id={c.itemId} size={16} />
                   <span className="flex-1 truncate">{c.qty - c.delivered}× {CATALOG[c.itemId].short}</span>
                   <span className="font-mono text-brass">{c.pricePerUnit}</span>
                 </li>
@@ -258,6 +267,11 @@ export function Dashboard() {
         <p className="mb-1 text-[11px] text-ash">
           {NODES[op.nodeId].name} · {op.regroupDays > 0 ? 'přeskupení' : STAGE_INFO[currentStage(op)].name}
         </p>
+        {last?.forces && (
+          <div className="mb-2">
+            <ForceBars report={last} compact />
+          </div>
+        )}
         {last ? (
           <ul className="space-y-1 text-[11px] leading-snug">
             {last.lines.slice(0, 7).map((l, i) => (
