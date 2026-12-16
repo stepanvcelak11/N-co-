@@ -23,6 +23,8 @@ export function Coach() {
   const isDone = !!cur?.done?.(ctx);
   const box = useRef<HTMLDivElement>(null);
   const [right, setRight] = useState(false);
+  /** Bottom corners would cover something clickable: sit at the top instead. */
+  const [top, setTop] = useState(false);
 
   // Auto-advance once the objective is met.
   useEffect(() => {
@@ -36,10 +38,11 @@ export function Coach() {
 
   // Highlight the element being talked about.
   useEffect(() => {
-    if (!target || min) return;
+    if (min) return;
     let els: Element[] = [];
     const apply = () => {
       els.forEach((e) => e.classList.remove('tut-hl'));
+      if (!target) return;
       els = [...document.querySelectorAll(`[data-tut="${target}"]`)];
       els.forEach((e) => e.classList.add('tut-hl'));
       const vis = els.find((e) => (e as HTMLElement).offsetParent !== null);
@@ -47,16 +50,31 @@ export function Coach() {
     };
     apply();
     // Keep the guide out of the way of the thing it points at.
+    // Avoid the highlighted target and every button of an open dialog (day report, event).
     const dodge = () => {
       const b = box.current?.getBoundingClientRect();
       if (!b) return;
-      const hit = els.some((e) => {
-        const r = e.getBoundingClientRect();
-        if (!r.width) return false;
-        const leftBox = { l: 8, r: 8 + b.width, t: b.top, btm: b.bottom };
-        return r.left < leftBox.r && r.right > leftBox.l && r.top < leftBox.btm && r.bottom > leftBox.t;
-      });
-      setRight(hit);
+      const avoid = [...els, ...document.querySelectorAll('[role="dialog"] button')];
+      const count = (l: number, t: number) =>
+        avoid.filter((e) => {
+          const r = e.getBoundingClientRect();
+          if (!r.width) return false;
+          return r.left < l + b.width && r.right > l && r.top < t + b.height && r.bottom > t;
+        }).length;
+      const L = 8;
+      const R = window.innerWidth - 8 - b.width;
+      const B = window.innerHeight - 8 - b.height;
+      const T = 48; // below the top bar
+      // Prefer bottom-left, then bottom-right, top-left, top-right; else the least covering corner.
+      const spots: [boolean, boolean, number][] = [
+        [false, false, count(L, B)],
+        [true, false, count(R, B)],
+        [false, true, count(L, T)],
+        [true, true, count(R, T)],
+      ];
+      const best = spots.find((x) => x[2] === 0) ?? [...spots].sort((a, c) => a[2] - c[2])[0];
+      setRight(best[0]);
+      setTop(best[1]);
     };
     dodge();
     const iv = setInterval(dodge, 400);
@@ -68,6 +86,7 @@ export function Coach() {
       obs.disconnect();
       clearInterval(iv);
       setRight(false);
+      setTop(false);
       els.forEach((e) => e.classList.remove('tut-hl'));
     };
   }, [target, min, view, journal]);
@@ -88,7 +107,8 @@ export function Coach() {
     <div
       ref={box}
       className={cx(
-        'fixed bottom-2 z-[45] w-[300px] rounded-lg tab:w-[360px] border border-brass/70 bg-[#14171d] shadow-2xl shadow-black tab:bottom-3',
+        'fixed z-[45] w-[300px] rounded-lg tab:w-[360px] border border-brass/70 bg-[#14171d] shadow-2xl shadow-black',
+        top ? 'top-12' : 'bottom-2 tab:bottom-3',
         right ? 'right-2 tab:right-3' : 'left-2 tab:left-3',
       )}
     >

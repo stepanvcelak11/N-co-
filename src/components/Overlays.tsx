@@ -207,7 +207,7 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
       <div className="flex justify-between text-[9px] uppercase tracking-wide">
         <span style={{ color: FACTION_INFO[defender].color }}>obránce · {FACTION_INFO[defender].short}</span>
         <span className={cx('font-mono', delta > 0 ? 'text-brass' : delta < 0 ? 'text-ash' : 'text-ash')}>
-          {from} → {to} ({delta >= 0 ? '+' : ''}
+          {from} → {to} ({delta > 0 ? '▶ +' : delta < 0 ? '◀ ' : '■ '}
           {delta})
         </span>
         <span style={{ color: FACTION_INFO[attacker].color }}>útočník · {FACTION_INFO[attacker].short}</span>
@@ -219,6 +219,14 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
         <div className="absolute inset-y-0 left-[42.5%] w-px bg-ash/40" />
         <div className="absolute inset-y-0 left-[57.5%] w-px bg-ash/40" />
         <div className="absolute top-1/2 h-[2px] w-full -translate-y-1/2 bg-[repeating-linear-gradient(90deg,#8a6d3e_0_6px,#5c4826_6px_9px)]" />
+        {delta !== 0 && (
+          <div
+            className="absolute inset-y-[3px] rounded-sm"
+            title={delta > 0 ? 'Útočník postoupil' : 'Obránce zatlačil útok zpět'}
+            style={{ left: `${Math.min(pct(from), pct(to))}%`, width: `${Math.abs(pct(to) - pct(from))}%`, background: `${FACTION_INFO[delta > 0 ? attacker : defender].color}88` }}
+          />
+        )}
+        <div className="absolute top-1/2 h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-dashed border-brass/70" style={{ left: `${pct(from)}%` }} title="Včera" />
         <div
           className="absolute top-1/2 h-5 w-2 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-coal bg-brass shadow-lg transition-[left] duration-[1400ms] ease-out"
           style={{ left: `${pct(pos)}%` }}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 // Illustrated campaign map: territory tint, hand-drawn terrain, node buildings
 // with owner banners, the marching army and a live weather layer.
 import { CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
@@ -192,6 +192,46 @@ function WeatherLayer({ weather }: { weather: GameState['weather'] }) {
   return null;
 }
 
+/** Static landscape: never depends on game state, so it renders once. */
+const Scenery = memo(function Scenery() {
+  return (
+    <>
+      {/* sea on the east */}
+      <path d={`M${W} 0V${H}H${W - 40}c20-60-30-120 0-180s-10-120 10-180z`} fill="#16323f" />
+      <g stroke="#2f5a6e" strokeWidth="1.5" fill="none" opacity="0.8">
+        <path d={`M${W - 30} 60q6-4 12 0`} />
+        <path d={`M${W - 22} 200q6-4 12 0`} />
+        <path d={`M${W - 28} 300q6-4 12 0`} />
+      </g>
+      {/* northern mountains and the mine range */}
+      <Mountain x={150} y={70} s={1.1} />
+      <Mountain x={230} y={60} s={0.8} />
+      <Mountain x={150} y={310} s={1.2} />
+      <Mountain x={270} y={330} s={0.9} />
+      <Mountain x={290} y={60} s={0.6} />
+      {/* forests */}
+      <Forest x={420} y={60} n={7} seed={2} />
+      <Forest x={280} y={190} n={6} seed={5} />
+      <Forest x={570} y={320} n={6} seed={3} />
+      <Forest x={860} y={330} n={5} seed={4} />
+      <Forest x={60} y={300} n={5} seed={6} />
+      {/* swamp */}
+      <ellipse cx="660" cy="170" rx="90" ry="26" fill="#1b3236" opacity="0.8" />
+      <Reeds x={660} y={165} />
+      {/* the Red River, with shimmer */}
+      <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 360" fill="none" stroke="#1d4459" strokeWidth="22" strokeLinecap="round" />
+      <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 360" fill="none" stroke="#5e95b3" strokeWidth="2" strokeDasharray="4 18" className="animate-[dash_3s_linear_infinite]" opacity="0.6" />
+      <text x="534" y="318" fill="#4f7f97" fontSize="13" fontStyle="italic" fontFamily="Georgia, serif">
+        Rudá řeka
+      </text>
+      {/* roads */}
+      {NODES.slice(1).map((n, i) => (
+        <path key={n.id} d={`M${NODES[i].x} ${NODES[i].y}L${n.x} ${n.y}`} stroke="#3a3326" strokeWidth="6" strokeLinecap="round" strokeDasharray="1 10" />
+      ))}
+    </>
+  );
+});
+
 export function CampaignMap({ game, selected, onSelect }: { game: GameState; selected: number; onSelect: (n: number) => void }) {
   const ref = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(0);
@@ -255,38 +295,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
           </g>
         );
       })}
-      {/* sea on the east */}
-      <path d={`M${W} 0V${H}H${W - 40}c20-60-30-120 0-180s-10-120 10-180z`} fill="#16323f" />
-      <g stroke="#2f5a6e" strokeWidth="1.5" fill="none" opacity="0.8">
-        <path d={`M${W - 30} 60q6-4 12 0`} />
-        <path d={`M${W - 22} 200q6-4 12 0`} />
-        <path d={`M${W - 28} 300q6-4 12 0`} />
-      </g>
-      {/* northern mountains and the mine range */}
-      <Mountain x={150} y={70} s={1.1} />
-      <Mountain x={230} y={60} s={0.8} />
-      <Mountain x={150} y={310} s={1.2} />
-      <Mountain x={270} y={330} s={0.9} />
-      <Mountain x={290} y={60} s={0.6} />
-      {/* forests */}
-      <Forest x={420} y={60} n={7} seed={2} />
-      <Forest x={280} y={190} n={6} seed={5} />
-      <Forest x={570} y={320} n={6} seed={3} />
-      <Forest x={860} y={330} n={5} seed={4} />
-      <Forest x={60} y={300} n={5} seed={6} />
-      {/* swamp */}
-      <ellipse cx="660" cy="170" rx="90" ry="26" fill="#1b3236" opacity="0.8" />
-      <Reeds x={660} y={165} />
-      {/* the Red River, with shimmer */}
-      <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 360" fill="none" stroke="#1d4459" strokeWidth="22" strokeLinecap="round" />
-      <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 360" fill="none" stroke="#5e95b3" strokeWidth="2" strokeDasharray="4 18" className="animate-[dash_3s_linear_infinite]" opacity="0.6" />
-      <text x="534" y="318" fill="#4f7f97" fontSize="13" fontStyle="italic" fontFamily="Georgia, serif">
-        Rudá řeka
-      </text>
-      {/* roads */}
-      {NODES.slice(1).map((n, i) => (
-        <path key={n.id} d={`M${NODES[i].x} ${NODES[i].y}L${n.x} ${n.y}`} stroke="#3a3326" strokeWidth="6" strokeLinecap="round" strokeDasharray="1 10" />
-      ))}
+      <Scenery />
       {/* supply lines */}
       {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => {
         const cap = CAPITAL[f];
