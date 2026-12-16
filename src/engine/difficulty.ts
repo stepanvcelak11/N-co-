@@ -13,6 +13,10 @@ export interface DifficultyDef {
   rivalAggression: number;
   /** Multiplies the prices factions offer. */
   priceMult: number;
+  /** How lopsided the war starts: the favoured side's army edge (0.2 = +20 % strength). */
+  imbalance: number;
+  /** Start the front one node closer to the underdog's capital. */
+  frontShift: boolean;
 }
 
 export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
@@ -25,6 +29,8 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
     detectMult: 0.7,
     rivalAggression: 0.5,
     priceMult: 1.02,
+    imbalance: 0.12,
+    frontShift: false,
   },
   MASTER: {
     id: 'MASTER',
@@ -35,6 +41,8 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
     detectMult: 1,
     rivalAggression: 1,
     priceMult: 1,
+    imbalance: 0.2,
+    frontShift: false,
   },
   GUILDMASTER: {
     id: 'GUILDMASTER',
@@ -45,6 +53,20 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
     detectMult: 1.35,
     rivalAggression: 1.6,
     priceMult: 0.95,
+    imbalance: 0.27,
+    frontShift: true,
+  },
+  IRON: {
+    id: 'IRON',
+    name: 'Železná pěst',
+    desc: 'Pro veterány. Jedna armáda drtí druhou, fronta je u bran, zlata je málo a každá chyba se trestá.',
+    startGold: 1600,
+    wageMult: 1.2,
+    detectMult: 1.5,
+    rivalAggression: 1.9,
+    priceMult: 0.93,
+    imbalance: 0.34,
+    frontShift: true,
   },
 };
 

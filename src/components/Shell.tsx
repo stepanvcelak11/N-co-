@@ -114,10 +114,12 @@ export function TopBar() {
       <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title="Nastavení a uložení">
         <NavIcon id="gear" />
       </button>
+      <span data-tut="end-day" className="inline-flex">
       <Btn variant="brass" onClick={requestEnd} disabled={!!game.ending} className="!min-h-[30px] whitespace-nowrap tab:!min-h-[34px]">
         <span className="hidden tab:inline">Ukončit den</span>
         <span className="tab:hidden">Den ▸</span>
       </Btn>
+      </span>
     </header>
   );
 }
@@ -129,7 +131,7 @@ export function TensionMeter({ wide = false }: { wide?: boolean }) {
   const pct = 50 + t.balance * 50;
   const crit = t.level === 'CRITICAL' || t.level === 'HIGH';
   return (
-    <div className={cx('flex shrink-0 items-center gap-1', wide ? 'w-full' : 'w-16 tab:w-28 desk:w-36')} title={t.text}>
+    <div data-tut="tension" className={cx('flex shrink-0 items-center gap-1', wide ? 'w-full' : 'w-16 tab:w-28 desk:w-36')} title={t.text}>
       <span className="hidden text-[9px] font-bold tab:inline" style={{ color: FACTION_INFO.ALLIANCE.color }}>
         {FACTION_INFO.ALLIANCE.short.slice(0, 3)}
       </span>
@@ -181,6 +183,7 @@ export function Rail() {
           <button
             type="button"
             key={n.id}
+            data-tut={`nav-${n.id}`}
             onClick={() => setView(n.id)}
             className={cx(
               'relative flex min-h-[44px] items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:justify-start tab:px-2',

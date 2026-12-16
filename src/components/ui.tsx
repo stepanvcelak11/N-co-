@@ -116,7 +116,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Modal({ children, onClose, wide, z = 'z-40' }: { children: ReactNode; onClose?: () => void; wide?: boolean; z?: string }) {
   return (
-    <div className={cx('fixed inset-0 flex items-center justify-center bg-black/70 p-2 backdrop-blur-[2px] tab:p-6', z)} onClick={onClose}>
+    <div className={cx('fixed inset-0 flex items-center justify-center bg-black/70 p-2 tab:p-6', z)} onClick={onClose}>
       <div
         className={cx('flex max-h-full w-full flex-col overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl shadow-black', wide ? 'max-w-4xl' : 'max-w-2xl')}
         onClick={(e) => e.stopPropagation()}

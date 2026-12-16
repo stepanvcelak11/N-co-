@@ -174,6 +174,8 @@ export interface FactionState {
   trust: number;
   suspicion: number;
   treasury: number;
+  /** War momentum: veteran regiments, state foundries, a good general. Multiplies army strength (0.2 = +20 %). */
+  edge?: number;
   troops: number;
   morale: number;
   intelBonusDays: number;
@@ -241,7 +243,8 @@ export type EndingId =
   | 'ABYSS_CAPITAL'
   | 'LAST_STAND_SURVIVED'
   | 'LAST_STAND_FALLEN'
-  | 'SURVIVOR';
+  | 'SURVIVOR'
+  | 'TRIAL_DONE';
 
 export type ChronicleKind = 'WAR' | 'TRADE' | 'WORKSHOP' | 'INTRIGUE' | 'EVENT' | 'FINANCE';
 
@@ -308,6 +311,9 @@ export interface GameState {
   guards: number;
   marketBlockedUntil: number;
   difficulty: DifficultyId;
+  scenario?: Scenario;
+  /** Guided trial game: shorter campaign, coach overlay. */
+  tutorial?: boolean;
   rival: RivalState;
   stats: {
     sabotagedDelivered: number;
@@ -321,10 +327,17 @@ export interface GameState {
   };
 }
 
-export type DifficultyId = 'APPRENTICE' | 'MASTER' | 'GUILDMASTER';
+export type DifficultyId = 'APPRENTICE' | 'MASTER' | 'GUILDMASTER' | 'IRON';
 export type HaggleTier = 'MODEST' | 'FIRM' | 'GREEDY';
 
 /** Competing arms syndicate in Železný Brod. */
+export interface Scenario {
+  id: string;
+  favored: Faction;
+  title: string;
+  text: string;
+}
+
 export interface RivalState {
   name: string;
   reputation: number; // 0..100

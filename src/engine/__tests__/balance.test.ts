@@ -1,10 +1,10 @@
 import { describe, it } from 'vitest';
-import { HONEST, SHARK, EMPIRE_ONLY, IDLE, BANKER, playGame } from './bot';
+import { HONEST, SHARK, EMPIRE_ONLY, IDLE, BANKER, BALANCER, BALANCER_SHARK, playGame } from './bot';
 import { netWorth } from '../simulation';
 
 describe('balance report', () => {
   it.skipIf(!process.env.BALANCE)('prints outcomes', () => {
-    for (const strat of [IDLE, HONEST, SHARK, EMPIRE_ONLY, BANKER]) {
+    for (const strat of [IDLE, HONEST, SHARK, EMPIRE_ONLY, BANKER, BALANCER, BALANCER_SHARK]) {
       const rows: string[] = [];
       const endings: Record<string, number> = {};
       let nw = 0;
@@ -20,8 +20,8 @@ describe('balance report', () => {
   });
 
   it.skipIf(!process.env.BALANCE)('difficulty spread', () => {
-    for (const d of ['APPRENTICE', 'MASTER', 'GUILDMASTER'] as const) {
-      for (const strat of [HONEST, BANKER]) {
+    for (const d of ['APPRENTICE', 'MASTER', 'GUILDMASTER', 'IRON'] as const) {
+      for (const strat of [HONEST, BALANCER, BALANCER_SHARK]) {
         const endings: Record<string, number> = {};
         let nw = 0;
         for (let seed = 1; seed <= 20; seed++) {

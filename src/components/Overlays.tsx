@@ -210,9 +210,9 @@ export function ConfirmEndModal() {
   );
 }
 
-export function DifficultyPicker({ value, onChange }: { value: DifficultyId; onChange: (d: DifficultyId) => void }) {
+export function DifficultyPicker({ value, onChange, columns = 4 }: { value: DifficultyId; onChange: (d: DifficultyId) => void; columns?: 2 | 4 }) {
   return (
-    <div className="grid gap-1.5 tab:grid-cols-3">
+    <div className={cx('grid grid-cols-2 gap-1.5', columns === 4 && 'desk:grid-cols-4')}>
       {(Object.keys(DIFFICULTY) as DifficultyId[]).map((d) => (
         <button
           type="button"
@@ -256,7 +256,8 @@ export function EndingScreen() {
 function EndingBody() {
   const game = useGame((s) => s.game);
   const newGame = useGame((s) => s.newGame);
-  const [d, setD] = useState<DifficultyId>(game.difficulty);
+  const setScreen = useGame((s) => s.setScreen);
+  const [d, setD] = useState<DifficultyId>(game.tutorial ? 'MASTER' : game.difficulty);
   const info = ENDING_INFO[game.ending!];
   const st = game.stats;
   return (
@@ -304,8 +305,9 @@ function EndingBody() {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Btn variant="brass" onClick={() => newGame(undefined, d)}>
-            Nová válka
+            {game.tutorial ? 'Začít opravdovou válku' : 'Nová válka'}
           </Btn>
+          <Btn onClick={() => setScreen('title')}>Hlavní menu</Btn>
           <Btn onClick={() => downloadSave(exportSave(game), `balance-of-iron-konec-den${game.day}.json`)}>Exportovat záznam</Btn>
         </div>
         </div>
@@ -340,6 +342,7 @@ export function SettingsModal() {
   const [d, setD] = useState<DifficultyId>(game.difficulty);
   const music = useGame((s) => s.music);
   const toggleMusic = useGame((s) => s.toggleMusic);
+  useGame((s) => s.lowFx);
   if (!show) return null;
   return (
     <Modal onClose={() => setShow(false)} z="z-50">
@@ -380,6 +383,9 @@ export function SettingsModal() {
         <div className="flex items-center gap-2">
           <Btn onClick={toggleMute}>{muted ? 'Zapnout zvuk' : 'Ztlumit zvuk'}</Btn>
           <Btn onClick={toggleMusic}>{music ? 'Hudba: zap.' : 'Hudba: vyp.'}</Btn>
+          <Btn onClick={useGame.getState().toggleLowFx} title="Vypne animace — pomůže, pokud se obraz trhá nebo hra seká">
+            {useGame.getState().lowFx ? 'Úsporné efekty: zap.' : 'Úsporné efekty: vyp.'}
+          </Btn>
           <label className="flex flex-1 items-center gap-2 text-ash">
             Hlasitost
             <input
@@ -414,6 +420,14 @@ export function SettingsModal() {
             }}
           >
             Znovu spustit briefing
+          </Btn>
+          <Btn
+            onClick={() => {
+              setShow(false);
+              useGame.getState().setScreen('title');
+            }}
+          >
+            Hlavní menu
           </Btn>
           {confirm ? (
             <Btn variant="danger" onClick={() => newGame(undefined, d)}>
@@ -474,6 +488,7 @@ export function Briefing() {
   const step = useGame((s) => s.briefingStep);
   const setStep = useGame((s) => s.setBriefingStep);
   const setView = useGame((s) => s.setView);
+  const game = useGame((s) => s.game);
   if (step < 0) return null;
   const b = BRIEFING[step];
   const last = step === BRIEFING.length - 1;
@@ -488,7 +503,7 @@ export function Briefing() {
   };
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center p-2 tab:p-4">
-      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border border-brass/60 bg-[#14171d]/95 shadow-2xl shadow-black backdrop-blur">
+      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border border-brass/60 bg-[#14171d]/95 shadow-2xl shadow-black">
         {step === 0 && <TownScene weather="CLEAR" mood="night" height={70} />}
         <div className="p-3">
         <div className="flex items-center justify-between">
@@ -498,6 +513,15 @@ export function Briefing() {
           </span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-parchment/90 tab:text-[13px]">{b.text}</p>
+          {step === 0 && game.scenario && (
+            <div className="mt-2 rounded border px-2 py-1.5" style={{ borderColor: FACTION_INFO[game.scenario.favored].color }}>
+              <div className="font-display text-[12px] tab:text-sm" style={{ color: FACTION_INFO[game.scenario.favored].color }}>
+                Situace: {game.scenario.title}
+              </div>
+              <p className="text-[11px] leading-snug text-parchment/85 tab:text-xs">{game.scenario.text}</p>
+              <p className="mt-0.5 text-[10px] text-brass">Když nebudete jednat, {FACTION_INFO[game.scenario.favored].short} válku vyhraje. Posilujte slabšího.</p>
+            </div>
+          )}
         <div className="mt-2 flex justify-end gap-2">
           <Btn small onClick={() => setStep(-1)}>
             Přeskočit

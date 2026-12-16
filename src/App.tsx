@@ -2,6 +2,8 @@ import { Dashboard, OrientationGuard, Rail, TopBar } from './components/Shell';
 import { useEffect } from 'react';
 import { sound } from './audio/soundEngine';
 import { dayChecklist } from './engine/advisor';
+import { TitleScreen } from './components/TitleScreen';
+import { Coach } from './components/Coach';
 import { Briefing, ConfirmEndModal, DayReportModal, EndingScreen, EventModal, LastStandBanner, SettingsModal, Toasts } from './components/Overlays';
 import { tensionLevel, useGame, type ViewId } from './store/gameStore';
 import { DiplomacyView } from './views/DiplomacyView';
@@ -11,6 +13,8 @@ import { WorkshopView } from './views/WorkshopView';
 
 export default function App() {
   const view = useGame((s) => s.view);
+  const screen = useGame((s) => s.screen);
+  const lowFx = useGame((s) => s.lowFx);
   useEffect(() => {
     // Browsers only allow audio after a gesture: start the ambient score on the first one.
     const start = () => {
@@ -31,6 +35,7 @@ export default function App() {
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const st = useGame.getState();
+      if (st.screen !== 'game') return;
       if (e.key === 'Escape') {
         if (st.confirmEnd) st.setConfirmEnd(false);
         else if (st.showSettings) st.setShowSettings(false);
@@ -63,7 +68,11 @@ export default function App() {
     };
   }, []);
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-coal text-parchment">
+    <div className={`flex h-full w-full flex-col overflow-hidden bg-coal text-parchment${lowFx ? ' lowfx' : ''}`}>
+      {screen === 'title' ? (
+        <TitleScreen />
+      ) : (
+        <>
       <TopBar />
       <LastStandBanner />
       <div className="flex min-h-0 flex-1">
@@ -82,6 +91,9 @@ export default function App() {
       <SettingsModal />
       <Briefing />
       <EndingScreen />
+        </>
+      )}
+      <Coach />
       <Toasts />
       <OrientationGuard />
     </div>

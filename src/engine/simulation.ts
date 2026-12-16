@@ -33,6 +33,7 @@ import {
   mutSellIntel,
 } from './espionage';
 import { getEvent, rollEvent } from './events';
+import { mutApplyScenario } from './scenarios';
 import { DIFFICULTY, diff } from './difficulty';
 import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
@@ -114,14 +115,18 @@ function makeFaction(id: Faction): FactionState {
 
 // ---------------------------------------------------------------- init
 
-export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER'): GameState {
+export const TRIAL_DAYS = 15;
+
+export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean } = {}): GameState {
+  if (opts.tutorial) difficulty = 'APPRENTICE';
   const startGold = DIFFICULTY[difficulty].startGold;
   const s: GameState = {
     version: SAVE_VERSION,
     seed,
     rng: seed | 0,
     day: 1,
-    maxDays: 45,
+    maxDays: opts.tutorial ? TRIAL_DAYS : 45,
+    tutorial: opts.tutorial || undefined,
     gold: startGold,
     materials: { iron: 14, coal: 8, wood: 12, sulfur: 6, leather: 8 },
     prices: { iron: 20, coal: 15, wood: 12, sulfur: 25, leather: 18 },
@@ -182,7 +187,8 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
   mutUpdatePrices(s);
   const created = mutGenerateContracts(s);
   harvestIntel(s, created.map((c) => ({ f: c.faction, item: c.itemId })));
-  chron(s, 'WAR', `Válka vstupuje do 3. roku. ${FACTION_INFO[s.operation.attacker].name} chystá útok na Kamenný most.`, 'neutral');
+  const sc = mutApplyScenario(s);
+  chron(s, 'WAR', `Válka vstupuje do 3. roku. ${sc.title}: ${FACTION_INFO[sc.favored].name} má převahu a chystá útok na ${NODES[s.operation.nodeId].name}.`, 'warn');
   chron(s, 'WORKSHOP', 'Zdědili jste manufakturu U Kovadliny v Železném Brodě. Mistr Hanuš drží kovárnu.', 'neutral');
   return s;
 }
@@ -655,6 +661,11 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
     win: false,
     text: 'Vrata povolila třetí noci. Poslední, co jste viděli, byl karmínový a měděný prapor vlající nad jednou střechou — poprvé v této válce společně.',
   },
+  TRIAL_DONE: {
+    title: 'Zkouška dokončena',
+    win: true,
+    text: 'Patnáct dní ve Železném Brodě je za vámi. Znáte výheň, vyslance, frontu i stín, který vrhá sabotáž. Opravdová válka trvá 45 dní a nikdo vás v ní nepovede za ruku.',
+  },
   SURVIVOR: {
     title: 'Šedý obchodník',
     win: false,
@@ -693,6 +704,10 @@ export function checkEndings(s: GameState): void {
     return;
   }
   if (s.day > s.maxDays) {
+    if (s.tutorial) {
+      setEnding(s, 'TRIAL_DONE', `Za ${s.maxDays} dní jste vydělali ${Math.round(netWorth(s) - DIFFICULTY[s.difficulty].startGold).toLocaleString('cs-CZ')} zl. čistého. Teď víte, jak to chodí.`);
+      return;
+    }
     if (netWorth(s) >= VICTORY.tycoonNetWorth) setEnding(s, 'TYCOON', `Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`);
     else setEnding(s, 'SURVIVOR', `Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`);
   }
@@ -803,6 +818,8 @@ function driftRelations(s: GameState) {
     if (theirs > mine * 2 + 300) fs.trust = Math.max(0, fs.trust - 1.5);
     // A strong rival gives the armies an alternative to you.
     if (fs.trust > 40) fs.trust -= rivalTrustDrain(s);
+    // War momentum fades very slowly on its own.
+    if (fs.edge) fs.edge *= BATTLE.edgeDecay;
   }
   s.flags.blackMarketHeat = (s.flags.blackMarketHeat ?? 0) * 0.6;
 }

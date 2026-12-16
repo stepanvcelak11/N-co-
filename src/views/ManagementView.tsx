@@ -28,7 +28,7 @@ function Market({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   return (
     <Panel title="Komoditní trh" right={game.day < game.marketBlockedUntil ? <Tag color="#d97724">cizinecká přirážka</Tag> : undefined} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
-      <ul className="space-y-1.5">
+      <ul data-tut="market" className="space-y-1.5">
         {RESOURCES.map((r) => {
           const info = RESOURCE_INFO[r];
           const hist = [...game.priceHistory[r]].slice(-10);
@@ -123,7 +123,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
 
 function Staff({ game }: { game: GameState }) {
   return (
-    <div className="space-y-2">
+    <div data-tut="staff" className="space-y-2">
       <div>
         <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Vaši mistři ({game.masters.length}/4)</div>
         {game.masters.length ? <ul className="space-y-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>Žádní mistři.</Empty>}

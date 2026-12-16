@@ -18,6 +18,7 @@ import {
 } from '../simulation';
 import type { DifficultyId, Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../types';
 import { WORKSHOPS } from '../types';
+import { warTension } from '../advisor';
 
 export interface BotStrategy {
   name: string;
@@ -31,6 +32,22 @@ export interface BotStrategy {
   forger: boolean;
   /** Keep spare stock for express orders */
   speculate: boolean;
+  /** Feed whichever side is losing the war (a thoughtful player). */
+  balancer?: boolean;
+}
+
+/** Which side(s) a balancing player should supply today. */
+export function underdogs(s: GameState): Faction[] {
+  const str = (f: Faction) => {
+    const fs = s.factions[f];
+    return (1 + (fs.edge ?? 0)) * fs.troops * fs.morale;
+  };
+  const e = str('EMPIRE');
+  const a = str('ALLIANCE');
+  const t = warTension(s);
+  if (t.balance > 0.12 || e > a * 1.12) return ['ALLIANCE'];
+  if (t.balance < -0.12 || a > e * 1.12) return ['EMPIRE'];
+  return ['EMPIRE', 'ALLIANCE'];
 }
 
 export const HONEST: BotStrategy = {
@@ -98,7 +115,9 @@ function tryBuy(s: GameState, mats: Partial<Record<Resource, number>>): GameStat
   return st;
 }
 
-export function botTurn(state: GameState, strat: BotStrategy): GameState {
+export function botTurn(state: GameState, baseStrat: BotStrategy): GameState {
+  const strat: BotStrategy = baseStrat.balancer ? { ...baseStrat, factions: underdogs(state) } : baseStrat;
+  const deliverTo: Faction[] = baseStrat.balancer ? ['EMPIRE', 'ALLIANCE'] : strat.factions;
   let s = state;
   if (s.pendingEventId) {
     const ev = getEvent(s.pendingEventId)!;
@@ -118,7 +137,7 @@ export function botTurn(state: GameState, strat: BotStrategy): GameState {
     }
   }
   // Deliveries (express first)
-  const contracts = [...s.contracts].filter((c) => strat.factions.includes(c.faction)).sort((a, b) => Number(b.express) - Number(a.express));
+  const contracts = [...s.contracts].filter((c) => deliverTo.includes(c.faction) && (c.accepted || strat.factions.includes(c.faction))).sort((a, b) => Number(b.express) - Number(a.express));
   for (const c of contracts) {
     for (const lot of [...s.stock]) {
       const cur = s.contracts.find((x) => x.id === c.id);
@@ -212,3 +231,13 @@ export function playGame(seed: number, strat: BotStrategy, maxDays = 60, init?: 
 }
 
 export const BANKER: BotStrategy = { ...SHARK, name: 'banker-masterwork', quality: 'MASTERWORK', bonds: true };
+
+export const BALANCER: BotStrategy = { ...HONEST, name: 'balancer', balancer: true };
+export const BALANCER_SHARK: BotStrategy = {
+  ...SHARK,
+  name: 'balancer-shark',
+  balancer: true,
+  bonds: true,
+  // Sabotage only what goes to the side that is already winning.
+  sabotage: (s, buyer) => (underdogs(s).length === 1 && !underdogs(s).includes(buyer) && s.factions[buyer].suspicion < 40 ? 'OFF_BALANCE' : 'NONE'),
+};

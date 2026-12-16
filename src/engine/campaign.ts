@@ -118,6 +118,10 @@ export const BATTLE = {
   cipherBonus: 0.15,
   intelBonus: 0.15,
   pontoonPenalty: 0.5,
+  /** Momentum: winning feeds the war machine. */
+  edgeOnCapture: 0.03,
+  edgeOnRepel: 0.03,
+  edgeDecay: 0.996,
   frostPenalty: 0.85,
   medicineReduction: 0.45,
   supplyPenaltyPerNode: 0.12,
@@ -226,7 +230,10 @@ export function computeSide(
     defenseBonus = 1;
     lines.push({ side: faction, tone: 'bad', text: `Dýmovnice útočníka zahalily pole — ${FACTION_INFO[faction].short} ztrácí výhodu opevnění.` });
   }
-  const base = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * defenseBonus;
+  const edge = fs.edge ?? 0;
+  const base = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * defenseBonus * (1 + edge);
+  if (edge >= 0.1) lines.push({ side: faction, tone: 'good', text: `${FACTION_INFO[faction].short} má válečnou převahu — veteráni, plné sklady a sebevědomí velení (×${(1 + edge).toFixed(2)}).` });
+  else if (edge <= -0.08) lines.push({ side: faction, tone: 'bad', text: `${FACTION_INFO[faction].short} bojuje s nováčky a prázdnými sklady (×${(1 + edge).toFixed(2)}).` });
   // Rubber band: long supply lines weaken the attacker, home ground steels the defender.
   const distHome = Math.abs(node.id - CAPITAL[faction]);
   if (role === 'ATTACK' && distHome > 2) {
@@ -363,6 +370,11 @@ const stageVictoryLines: Partial<Record<OperationStage, string[]>> = {
   LAST_STAND: ['Poslední prstenec hradeb se otřásá.', 'Gardisté bojují na schodech paláce.'],
   ATTRITION: ['Zákopy se plní blátem a mrtvými. Nikdo neustoupil.', 'Hlad a úplavice zabíjejí víc než meče.'],
 };
+
+export function shiftEdge(state: GameState, f: Faction, d: number) {
+  const fs = state.factions[f];
+  fs.edge = Math.max(-0.3, Math.min(0.5, (fs.edge ?? 0) + d));
+}
 
 function scaleParts(side: SideCalc, final: number): ForcePart[] {
   const raw = side.base + side.items;
@@ -512,11 +524,15 @@ export function mutAdvanceOperation(state: GameState): { outcome: OperationOutco
     // Victors gain morale, losers lose
     state.factions[att].morale = Math.min(100, state.factions[att].morale + 4);
     state.factions[def].morale = Math.max(5, state.factions[def].morale - 8);
+    shiftEdge(state, att, BATTLE.edgeOnCapture);
+    shiftEdge(state, def, -BATTLE.edgeOnCapture * 0.6);
   } else if (outcome === 'REPELLED') {
     state.nodeOwner[op.nodeId] = def;
     const counter = op.nodeId - dir;
     state.factions[def].morale = Math.min(100, state.factions[def].morale + 8);
     state.factions[att].morale = Math.max(5, state.factions[att].morale - 6);
+    shiftEdge(state, def, BATTLE.edgeOnRepel);
+    shiftEdge(state, att, -BATTLE.edgeOnRepel);
     state.operation = createOperation(counter, def, state.day + 1);
   } else {
     // Stalemate: the line holds; whoever has better morale takes the initiative,

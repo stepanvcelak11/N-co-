@@ -7,6 +7,7 @@ import { ITEM_IDS } from '../engine/catalog';
 import { warTension } from '../engine/advisor';
 import { useGame } from '../store/gameStore';
 import { CampaignMap } from '../art/map';
+import { edgeLabel } from '../engine/scenarios';
 import { ForceBars } from '../art/charts';
 import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
 import { Meter, Panel, Tag, cx, fmt } from '../components/ui';
@@ -151,6 +152,16 @@ export function MapView() {
                 <Meter value={game.factions[f].troops} max={110} color="#8b909c" label="Živá síla" right={`${Math.round(game.factions[f].troops)} %`} thin />
                 <div className="text-[10px] text-ash">
                   Odhad síly: <span className="font-mono text-parchment">{fmt(f === op.attacker ? fc.att : fc.def)}</span>
+                </div>
+                <div className="flex items-center gap-1 text-[10px]" title="Válečná hybnost: veteráni, sklady, velení. Roste vítězstvími, pomalu vyprchává.">
+                  <span className="text-ash">Hybnost:</span>
+                  <span className={cx('font-semibold', (game.factions[f].edge ?? 0) >= 0.12 ? 'text-warn' : (game.factions[f].edge ?? 0) <= -0.08 ? 'text-ash' : 'text-parchment')}>
+                    {edgeLabel(game.factions[f].edge)}
+                  </span>
+                  <span className="font-mono text-ash">
+                    ({(game.factions[f].edge ?? 0) >= 0 ? '+' : ''}
+                    {Math.round((game.factions[f].edge ?? 0) * 100)} %)
+                  </span>
                 </div>
               </div>
             ))}

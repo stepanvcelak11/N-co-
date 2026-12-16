@@ -177,7 +177,31 @@ Cíl: aby hra mluvila obrazem, ne odstavci. Veškerá grafika je ručně psané 
 - Opravy: uchazeči v hostinci měli duplicitní jména a ženská jména s mužskými příjmeními („Marta Sirný“). Generátor teď volí rod a hlídá unikátnost.
 - `prefers-reduced-motion` vypíná všechny animace.
 
-## 10. Nápady do budoucna
+## 10. Rozhozený start, obtížnosti a zkušební hra (4. iterace)
+
+**Oprava vykreslování.** Na Android tabletu se při výrobě trhal obraz. Podezření padlo na CSS transform animace uvnitř zakulacených boxů s `overflow-hidden` (výheň) a na `backdrop-blur`. Výheň je teď čisté SVG animované přes SMIL (jen průhlednost) a blur je pryč úplně. V Nastavení i na úvodní obrazovce přibyl přepínač **Úsporné efekty**, který vypne všechny animace.
+
+**Válka nezačíná vyrovnaně.** Pasivní hra dřív udržela rovnováhu sama (padlo jen 1 hlavní město z 12), takže hráč nemusel nic dělat. Proto přibyly:
+- **Scénáře:** Železná zima, Nový maršál, Zlato z přístavu a Vzpoura v Citadele. Každý dá jedné straně náskok (`edge`) ve vojsku, morálce i pokladně podle obtížnosti. Od Cechmistra výš navíc začíná fronta na straně slabšího.
+- **Hybnost:** dobytí uzlu přidá vítězi +3 % a poraženému ubere. Hybnost pomalu vyprchává (×0,996 denně) a je omezená na rozsah −30 % až +50 %.
+- **Události hybnosti:** Válečná rada, Nový velitel, Táborová horečka, Dobrovolníci z Brodu a Svatojánské ohně. Dávají hráči páky, kterými může silnější stranu brzdit, nebo slabší podpořit.
+
+Výsledek: pasivní hráč přijde o hlavní město zhruba v 7–8 kampaních z 12, někdy už kolem 20. dne. Bot „balancer“, který dodává slabší straně, přežije v 25 ze 30 kampaní.
+
+| Obtížnost | Nerovnováha | balancer (20 seedů) | balancer-shark |
+|---|---|---|---|
+| Učeň | 0,12 | 18 přežije | 7× Stínový vládce, 1× Magnát |
+| Mistr | 0,20 | 15 přežije / 4× hlavní město | 15 / 4 |
+| Cechmistr | 0,27 + posun fronty | 15 / 4 | 8 / 12 |
+| Železná pěst (nová) | 0,34 + posun fronty | 5 / 11 / 4× bankrot | 4 / 16 |
+
+**Úvodní obrazovka** nabízí: Pokračovat, Nová válka (výběr obtížnosti), Zkušební hru s průvodcem, Síň slávy a Nastavení. Hráč už není hozen rovnou do hry.
+
+**Zkušební hra** je dobrovolná, trvá 15 dní a hraje se na obtížnost Učeň. Mistr Hollis v ní hráče provede 14 kroky: výroba, smlouva se slabším, ranní hlášení, dodávka, trh, mistři, sabotáž, zpravodajství. Na každém kroku zvýrazní ovládací prvek a sám postoupí, jakmile hráč úkol splní. Když by bublina zakryla zvýrazněný prvek, uhne na druhou stranu obrazovky. Hra končí koncem „Zkouška dokončena“ s nabídkou začít opravdovou válku.
+
+**Mistři** mají jména podle pohlaví (generují se ženy i muži), jména jsou unikátní a texty událostí se skloňují podle pohlaví.
+
+## 11. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

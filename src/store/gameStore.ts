@@ -74,6 +74,15 @@ interface Store {
   dayReport: boolean; // show the day-transition summary
   music: boolean;
   confirmEnd: boolean;
+  /** 'title' = main menu; the game is only shown after the player chooses. */
+  screen: 'title' | 'game';
+  setScreen: (s: 'title' | 'game') => void;
+  coachStep: number;
+  coachMin: boolean;
+  setCoachStep: (n: number) => void;
+  setCoachMin: (b: boolean) => void;
+  lowFx: boolean;
+  toggleLowFx: () => void;
   draft: WorkshopDraft | null;
   setDraft: (d: WorkshopDraft | null) => void;
   setConfirmEnd: (b: boolean) => void;
@@ -82,7 +91,7 @@ interface Store {
   /** Applies an engine action; plays sound on success, shows a toast. */
   run: (fn: (s: GameState) => ActionResult, okSound?: SoundName) => boolean;
   nextDay: () => void;
-  newGame: (seed?: number, difficulty?: DifficultyId) => void;
+  newGame: (seed?: number, difficulty?: DifficultyId, opts?: { tutorial?: boolean }) => void;
   importGame: (json: string) => string | null;
   toggleMute: () => void;
   toast: (text: string, tone?: Toast['tone']) => void;
@@ -106,6 +115,17 @@ export const useGame = create<Store>()(
       dayReport: false,
       music: true,
       confirmEnd: false,
+      screen: 'title',
+      setScreen: (sc) => {
+        set({ screen: sc });
+        if (sc === 'game') sound.setTension(tensionLevel(get().game));
+      },
+      coachStep: 0,
+      coachMin: false,
+      setCoachStep: (n) => set({ coachStep: n, coachMin: false }),
+      setCoachMin: (b) => set({ coachMin: b }),
+      lowFx: false,
+      toggleLowFx: () => set({ lowFx: !get().lowFx }),
       draft: null,
       setDraft: (d) => set({ draft: d }),
       setConfirmEnd: (b) => set({ confirmEnd: b }),
@@ -153,14 +173,27 @@ export const useGame = create<Store>()(
         const maxSusp = Math.max(s.factions.EMPIRE.suspicion, s.factions.ALLIANCE.suspicion);
         if (maxSusp >= 70 || s.lastStand || s.ending) setTimeout(() => sound.play('gong'), 900);
       },
-      newGame: (seed, difficulty) => {
-        set({ game: createInitialState(seed, difficulty ?? get().game.difficulty ?? 'MASTER'), draft: null, confirmEnd: false, view: 'map', briefingStep: 0, showSettings: false, dayReport: false });
+      newGame: (seed, difficulty, opts) => {
+        const tutorial = !!opts?.tutorial;
+        const prev = get().game.difficulty ?? 'MASTER';
+        set({
+          game: createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial }),
+          screen: 'game',
+          coachStep: 0,
+          coachMin: false,
+          draft: null,
+          confirmEnd: false,
+          view: 'map',
+          briefingStep: tutorial ? -1 : 0,
+          showSettings: false,
+          dayReport: false,
+        });
         sound.play('hammer');
       },
       importGame: (json) => {
         try {
           const g = importSave(json);
-          set({ game: g, showSettings: false });
+          set({ game: g, showSettings: false, screen: 'game' });
           sound.setTension(tensionLevel(g));
           get().toast('Uložená hra načtena.', 'good');
           return null;
@@ -187,7 +220,7 @@ export const useGame = create<Store>()(
       name: 'balance-of-iron-save',
       version: SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, briefingStep: s.briefingStep }),
+      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx }),
       migrate: (persisted) => {
         const p = persisted as { game?: GameState };
         if (p?.game) p.game = migrateSave(p.game);

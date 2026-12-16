@@ -18,7 +18,7 @@ import {
   sellIntel,
 } from '../simulation';
 import type { ArsenalLot, Faction, GameState, ItemId, Quality, Sabotage } from '../types';
-import { BANKER, EMPIRE_ONLY, HONEST, IDLE, SHARK, playGame } from './bot';
+import { BALANCER, BANKER, EMPIRE_ONLY, HONEST, IDLE, SHARK, playGame } from './bot';
 
 // ------------------------------------------------------------ helpers
 
@@ -736,5 +736,59 @@ describe('inspection risk preview', () => {
     expect(inspectionRisk(s, 'EMPIRE', { ...lot, stealth: true })).toBeLessThan(master);
     const hard = { ...s, difficulty: 'GUILDMASTER' as const };
     expect(inspectionRisk(hard, 'EMPIRE', lot)).toBeGreaterThan(master);
+  });
+});
+
+describe('opening imbalance & momentum', () => {
+  it('every campaign starts with a favoured side and a story', () => {
+    for (const seed of [3, 17, 99, 1234]) {
+      const s = createInitialState(seed);
+      expect(s.scenario).toBeDefined();
+      const fav = s.scenario!.favored;
+      const dog = fav === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+      expect(s.factions[fav].edge!).toBeGreaterThan(0);
+      expect(s.factions[dog].edge!).toBeLessThan(0);
+      expect(s.factions[fav].morale).toBeGreaterThan(s.factions[dog].morale);
+      expect(s.operation.attacker).toBe(fav);
+    }
+  });
+  it('harder difficulties start more lopsided, Iron Fist starts at the gates', () => {
+    const a = createInitialState(42, 'APPRENTICE');
+    const i = createInitialState(42, 'IRON');
+    const fa = a.scenario!.favored;
+    const fi = i.scenario!.favored;
+    expect(i.factions[fi].edge!).toBeGreaterThan(a.factions[fa].edge!);
+    expect(i.operation.nodeId).not.toBe(3);
+  });
+  it('a manufactory that does nothing watches a capital fall', () => {
+    let fell = 0;
+    for (let k = 1; k <= 10; k++) {
+      let s = createInitialState(k * 7919);
+      while (!s.ending && s.day < 46) {
+        s.gold = 99999;
+        if (s.pendingEventId) {
+          for (let o = 0; o < 4; o++) {
+            const r = resolveEvent(s, o);
+            if (r.ok) {
+              s = r.state;
+              break;
+            }
+          }
+        }
+        const r = endDay(s);
+        if (!r.ok) break;
+        s = r.state;
+      }
+      if (s.ending === 'ABYSS_CAPITAL') fell++;
+    }
+    expect(fell).toBeGreaterThanOrEqual(5);
+  });
+  it('a player who feeds the underdog usually keeps the balance', () => {
+    let ok = 0;
+    for (let k = 1; k <= 8; k++) {
+      const s = playGame(k * 7919, BALANCER);
+      if (s.ending !== 'ABYSS_CAPITAL') ok++;
+    }
+    expect(ok).toBeGreaterThanOrEqual(5);
   });
 });

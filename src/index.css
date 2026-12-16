@@ -120,3 +120,18 @@
   height: 100dvh;
   box-sizing: border-box;
 }
+
+/* "Úsporné efekty": user switch for weak GPUs — stops every CSS and SMIL animation. */
+.lowfx *, .lowfx *::before, .lowfx *::after { animation: none !important; transition: none !important; }
+
+/* tutorial highlight: outline only (no transforms) so it is safe on every GPU */
+.tut-hl {
+  outline: 2px solid #f2c14e !important;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation: tutGlow 1.2s ease-in-out infinite;
+}
+@keyframes tutGlow {
+  0%, 100% { outline-color: #f2c14e; }
+  50% { outline-color: rgba(242, 193, 78, 0.35); }
+}

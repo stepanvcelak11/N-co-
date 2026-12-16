@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { sound } from '../audio/soundEngine';
+import { DIFFICULTY } from '../engine/difficulty';
+import { ENDING_INFO, TRIAL_DAYS } from '../engine/simulation';
+import type { DifficultyId } from '../engine/types';
+import { Emblem, TitleBackdrop } from '../art/scenes';
+import { useGame } from '../store/gameStore';
+import { DifficultyPicker, HallOfFame } from './Overlays';
+import { cx } from './ui';
+
+type Panel = 'menu' | 'new' | 'hall' | 'settings';
+
+function MenuButton({ children, sub, onClick, primary, accent }: { children: React.ReactNode; sub?: string; onClick: () => void; primary?: boolean; accent?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        sound.play('click');
+        onClick();
+      }}
+      className={cx(
+        'group flex min-h-[44px] w-full flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors',
+        primary
+          ? 'border-brass bg-brass text-coal hover:bg-[#e2b46a]'
+          : accent
+            ? 'border-alliance/70 bg-alliance/15 text-parchment hover:bg-alliance/25'
+            : 'border-slate-edge bg-coal/70 text-parchment hover:border-brass/60 hover:bg-brass/10',
+      )}
+    >
+      <span className="font-display text-sm leading-tight tab:text-base">{children}</span>
+      {sub && <span className={cx('text-[10px] leading-tight tab:text-[11px]', primary ? 'text-coal/75' : 'text-ash')}>{sub}</span>}
+    </button>
+  );
+}
+
+export function TitleScreen() {
+  const game = useGame((s) => s.game);
+  const setScreen = useGame((s) => s.setScreen);
+  const newGame = useGame((s) => s.newGame);
+  const muted = useGame((s) => s.muted);
+  const toggleMute = useGame((s) => s.toggleMute);
+  const music = useGame((s) => s.music);
+  const toggleMusic = useGame((s) => s.toggleMusic);
+  const lowFx = useGame((s) => s.lowFx);
+  const toggleLowFx = useGame((s) => s.toggleLowFx);
+  const [panel, setPanel] = useState<Panel>('menu');
+  const [d, setD] = useState<DifficultyId>(game.difficulty === 'APPRENTICE' && game.tutorial ? 'MASTER' : game.difficulty);
+  const canContinue = !game.ending && (game.day > 1 || game.stats.batchesDelivered > 0 || Object.values(game.workshops).some((w) => w.queue.length > 0));
+  const firstTime = !canContinue && game.day === 1 && !game.tutorial;
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-coal">
+      <TitleBackdrop still={lowFx} />
+      <div className="relative z-10 flex h-full w-full items-stretch gap-3 p-3 tab:gap-6 tab:p-8">
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
+          <div className="flex items-center gap-3 tab:gap-5">
+            <span className="h-14 w-14 shrink-0 tab:h-24 tab:w-24">
+              <Emblem />
+            </span>
+            <div>
+              <h1 className="font-display text-3xl leading-none text-brass drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] tab:text-6xl">Balance of Iron</h1>
+              <p className="mt-1 font-display text-[13px] italic text-parchment/90 drop-shadow tab:mt-2 tab:text-lg">Kujte zbraně oběma stranám. Nedovolte nikomu vyhrát.</p>
+            </div>
+          </div>
+          <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-parchment/80 drop-shadow tab:block">
+            Železný Brod stojí na mostě mezi Severním impériem a Svobodnou aliancí. Vaše manufaktura U Kovadliny živí obě armády. Válka však nikdy nezačíná vyrovnaně: jedna strana má navrch, a pokud padne hlavní město, padne i vaše neutralita.
+          </p>
+        </div>
+
+        <div className="flex w-[min(46vw,360px)] shrink-0 flex-col justify-center tab:w-[380px]">
+          <div className="max-h-full overflow-y-auto rounded-lg border border-brass/40 bg-[#0f1216]/90 p-2 shadow-2xl shadow-black tab:p-3">
+            {panel === 'menu' && (
+              <div className="space-y-1.5">
+                {canContinue && (
+                  <MenuButton
+                    primary
+                    onClick={() => setScreen('game')}
+                    sub={`${game.tutorial ? 'Zkušební hra' : DIFFICULTY[game.difficulty].name} · den ${game.day}/${game.maxDays}${game.scenario ? ` · ${game.scenario.title}` : ''}`}
+                  >
+                    Pokračovat
+                  </MenuButton>
+                )}
+                <MenuButton primary={!canContinue && !firstTime} onClick={() => setPanel('new')} sub="45 dní, čtyři obtížnosti">
+                  Nová válka
+                </MenuButton>
+                <MenuButton accent={firstTime} primary={false} onClick={() => newGame(undefined, 'APPRENTICE', { tutorial: true })} sub={`Zrychlená hra na ${TRIAL_DAYS} dní, průvodce vás provede vším${firstTime ? ' · doporučeno pro první hru' : ''}`}>
+                  Zkušební hra s průvodcem
+                </MenuButton>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <MenuButton onClick={() => setPanel('hall')}>Síň slávy</MenuButton>
+                  <MenuButton onClick={() => setPanel('settings')}>Nastavení</MenuButton>
+                </div>
+                {game.ending && (
+                  <p className="pt-1 text-center text-[10px] text-ash">
+                    Poslední hra: {ENDING_INFO[game.ending].title}, {Math.min(game.day, game.maxDays)}. den
+                  </p>
+                )}
+              </div>
+            )}
+
+            {panel === 'new' && (
+              <div className="space-y-2">
+                <h2 className="font-display text-base text-brass">Nová válka · obtížnost</h2>
+                <DifficultyPicker value={d} onChange={setD} columns={2} />
+                <p className="text-[10px] leading-snug text-ash">
+                  Čím vyšší obtížnost, tím víc má jedna armáda navrch už na začátku. Na Cechmistrovi a Železné pěsti stojí fronta rovnou u bran.
+                </p>
+                <div className="flex gap-1.5">
+                  <button type="button" className="min-h-[44px] rounded-md border border-slate-edge px-3 text-sm text-ash hover:text-parchment" onClick={() => setPanel('menu')}>
+                    Zpět
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-[44px] flex-1 rounded-md border border-brass bg-brass font-display text-coal hover:bg-[#e2b46a]"
+                    onClick={() => newGame(undefined, d)}
+                  >
+                    Do války · {DIFFICULTY[d].name}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {panel === 'hall' && (
+              <div className="space-y-2">
+                <h2 className="font-display text-base text-brass">Síň slávy</h2>
+                <HallOfFame max={12} />
+                <button type="button" className="min-h-[44px] w-full rounded-md border border-slate-edge text-sm text-ash hover:text-parchment" onClick={() => setPanel('menu')}>
+                  Zpět
+                </button>
+              </div>
+            )}
+
+            {panel === 'settings' && (
+              <div className="space-y-1.5">
+                <h2 className="font-display text-base text-brass">Nastavení</h2>
+                {[
+                  ['Zvuk', !muted, toggleMute, 'Údery kladiv, mince, bubny.'],
+                  ['Hudba', music, toggleMusic, 'Generovaná hudba výhně, sílí s napětím války.'],
+                  ['Úsporné efekty', lowFx, toggleLowFx, 'Vypne animace. Pomůže, pokud se obraz na tabletu trhá nebo hra seká.'],
+                ].map(([label, on, fn, hint]) => (
+                  <button
+                    key={label as string}
+                    type="button"
+                    onClick={fn as () => void}
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-md border border-slate-edge px-2 text-left hover:border-brass/50"
+                  >
+                    <span className={cx('relative h-5 w-9 shrink-0 rounded-full', on ? 'bg-brass' : 'bg-slate-edge')}>
+                      <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-coal', on ? 'left-[18px]' : 'left-0.5')} />
+                    </span>
+                    <span>
+                      <span className="block text-sm text-parchment">{label as string}</span>
+                      <span className="block text-[10px] text-ash">{hint as string}</span>
+                    </span>
+                  </button>
+                ))}
+                <button type="button" className="min-h-[44px] w-full rounded-md border border-slate-edge text-sm text-ash hover:text-parchment" onClick={() => setPanel('menu')}>
+                  Zpět
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

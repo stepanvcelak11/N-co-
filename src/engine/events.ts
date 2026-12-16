@@ -437,11 +437,11 @@ EVENTS.push(
     weight: (s) => s.rival.reputation / 40,
     text: (s) => {
       const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0];
-      return `${m.name} dostal(a) dopis s pečetí Grimmovy slévárny: dvojnásobná mzda a vlastní dílna. Ptá se, co mu nabídnete vy.`;
+      return `${m.name} ${m.female ? 'dostala' : 'dostal'} dopis s pečetí Grimmovy slévárny: dvojnásobná mzda a vlastní dílna. Ptá se, co ${m.female ? 'jí' : 'mu'} nabídnete vy.`;
     },
     options: [
-      { label: 'Přeplatit (250 zl.)', hint: '+20 loajality', available: (s) => s.gold >= 250, apply: (s) => { const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0]; pay(s, 250, `Protinabídka: ${m.name}`); m.loyalty = Math.min(100, m.loyalty + 20); return `${m.name} roztrhal(a) Grimmův dopis.`; } },
-      { label: 'Apelovat na věrnost', hint: 'Loajalita ≥ 50: zůstane (+5); jinak odejde ke Grimmovi', apply: (s) => { const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0]; if (m.loyalty >= 50) { m.loyalty = Math.min(100, m.loyalty + 5); return `${m.name} zůstává. „Grimm leje šunt, mistře.“`; } s.masters = s.masters.filter((x) => x.id !== m.id); for (const w of Object.values(s.workshops)) if (w.masterId === m.id) w.masterId = null; s.rival.reputation = Math.min(100, s.rival.reputation + 8); return `${m.name} si sbalil(a) nářadí a odešel(a) přes řeku. Grimm +8 pověsti.`; } },
+      { label: 'Přeplatit (250 zl.)', hint: '+20 loajality', available: (s) => s.gold >= 250, apply: (s) => { const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0]; pay(s, 250, `Protinabídka: ${m.name}`); m.loyalty = Math.min(100, m.loyalty + 20); return `${m.name} ${m.female ? 'roztrhala' : 'roztrhal'} Grimmův dopis.`; } },
+      { label: 'Apelovat na věrnost', hint: 'Loajalita ≥ 50: zůstane (+5); jinak odejde ke Grimmovi', apply: (s) => { const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0]; if (m.loyalty >= 50) { m.loyalty = Math.min(100, m.loyalty + 5); return `${m.name} zůstává. „Grimm leje šunt, mistře.“`; } s.masters = s.masters.filter((x) => x.id !== m.id); for (const w of Object.values(s.workshops)) if (w.masterId === m.id) w.masterId = null; s.rival.reputation = Math.min(100, s.rival.reputation + 8); return `${m.name} si ${m.female ? 'sbalila nářadí a odešla' : 'sbalil nářadí a odešel'} přes řeku. Grimm +8 pověsti.`; } },
     ],
   },
 );
@@ -501,3 +501,195 @@ export function rollEvent(s: GameState): string | null {
   total = 0;
   return options[options.length - 1].item;
 }
+
+// ---------------------------------------------------------------- momentum events
+// The war has momentum (FactionState.edge); these events let the player lean on it.
+const shiftEdgeE = (s: GameState, f: Faction, d: number) => {
+  const fs = s.factions[f];
+  fs.edge = Math.max(-0.3, Math.min(0.5, (fs.edge ?? 0) + d));
+};
+const strongSide = (s: GameState): Faction => ((s.factions.EMPIRE.edge ?? 0) >= (s.factions.ALLIANCE.edge ?? 0) ? 'EMPIRE' : 'ALLIANCE');
+
+EVENTS.push(
+  {
+    id: 'war_council',
+    title: 'Válečná rada v radnici',
+    art: '🗺',
+    cooldown: 12,
+    condition: (s) => s.day >= 4,
+    weight: (s) => 0.8 + Math.abs((s.factions.EMPIRE.edge ?? 0) - (s.factions.ALLIANCE.edge ?? 0)) * 4,
+    text: (s) => {
+      const st = strongSide(s);
+      return `Městská rada svolala obchodníky. Vyslanec ${FACTION_INFO[enemyOf(st)].adj} strany se vás potichu ptá, kde má ${FACTION_INFO[st].short} slabá místa. Ví, že vaše vozy jezdí k oběma.`;
+    },
+    options: [
+      {
+        label: 'Prozradit zásobovací trasy silnějšího (+300 zl.)',
+        hint: 'Slabší strana +5 % hybnosti, silnější +10 podezření',
+        apply: (s) => {
+          const st = strongSide(s);
+          earn(s, 300, 'Válečná rada — „konzultace“');
+          shiftEdgeE(s, enemyOf(st), 0.05);
+          addSusp(s, st, 10);
+          return `${FACTION_INFO[enemyOf(st)].envoy} si pečlivě zapsal každou cestu. ${FACTION_INFO[st].short} ztratí v příštích dnech pár vozů.`;
+        },
+      },
+      {
+        label: 'Mluvit obecně a nic neprozradit',
+        hint: 'Důvěra slabší strany −3',
+        apply: (s) => {
+          addTrust(s, enemyOf(strongSide(s)), -3);
+          return 'Mluvili jste dlouho a neřekli nic. Vyslanec odchází zklamaný.';
+        },
+      },
+      {
+        label: 'Udat ho silnější straně',
+        hint: 'Silnější: důvěra +6; slabší −8 a podezření +6',
+        apply: (s) => {
+          const st = strongSide(s);
+          addTrust(s, st, 6);
+          addTrust(s, enemyOf(st), -8);
+          addSusp(s, enemyOf(st), 6);
+          return `${FACTION_INFO[st].envoy} vám poslal soudek vína. ${FACTION_INFO[enemyOf(st)].envoy} vám to nezapomene.`;
+        },
+      },
+    ],
+  },
+  {
+    id: 'new_general',
+    title: 'Nový velitel',
+    art: '🎖',
+    cooldown: 15,
+    condition: (s) => s.day >= 8 && Math.max(s.factions.EMPIRE.edge ?? 0, s.factions.ALLIANCE.edge ?? 0) > 0.12,
+    weight: () => 1.1,
+    text: (s) => {
+      const st = strongSide(s);
+      return `${FACTION_INFO[st].name} jmenovalo nového polního velitele, slavného dobyvatele pevností. Jeho pobočník se zastavil i u vás: velitel by rád ceremoniální meč od nejlepší dílny v Brodě.`;
+    },
+    options: [
+      {
+        label: 'Ukout mu meč (−8 železa, −4 uhlí)',
+        hint: 'Silnější: důvěra +8, hybnost +3 %',
+        available: (s) => s.materials.iron >= 8 && s.materials.coal >= 4,
+        apply: (s) => {
+          const st = strongSide(s);
+          addMat(s, 'iron', -8);
+          addMat(s, 'coal', -4);
+          addTrust(s, st, 8);
+          shiftEdgeE(s, st, 0.03);
+          return 'Velitel meč pozvedl před nastoupenými pluky. Vaše jméno zní táborem.';
+        },
+      },
+      {
+        label: 'Šířit pomluvy o jeho minulosti (−150 zl.)',
+        hint: '60 %: silnější −6 % hybnosti · jinak +12 podezření',
+        available: (s) => s.gold >= 150,
+        apply: (s) => {
+          const st = strongSide(s);
+          pay(s, 150, 'Pisálci a písničkáři');
+          if (chance(s, 0.6)) {
+            shiftEdgeE(s, st, -0.06);
+            return 'Do týdne zpívá celý tábor o veliteli, který utekl od Šedého brodu. Autorita je ta tam.';
+          }
+          addSusp(s, st, 12);
+          return 'Pisálka chytili a mluvil. Velitel ví, odkud vítr vane.';
+        },
+      },
+      { label: 'Zdvořile odmítnout', hint: 'Silnější: důvěra −2', apply: (s) => { addTrust(s, strongSide(s), -2); return 'Pobočník odchází s kyselým úsměvem.'; } },
+    ],
+  },
+  {
+    id: 'camp_fever',
+    title: 'Táborová horečka',
+    art: '🤒',
+    cooldown: 14,
+    condition: (s) => s.day >= 6 && Math.max(s.factions.EMPIRE.edge ?? 0, s.factions.ALLIANCE.edge ?? 0) > 0.08,
+    weight: () => 0.9,
+    text: (s) => `V přeplněných táborech vítězné armády (${FACTION_INFO[strongSide(s)].short}) řádí horečka. Polní lékař žádá síru a kůže na mastě a obvazy, platí dobře.`,
+    options: [
+      {
+        label: 'Prodat jim materiál (−4 síry, −3 kůže, +380 zl.)',
+        hint: 'Silnější: +6 % vojska, důvěra +4',
+        available: (s) => s.materials.sulfur >= 4 && s.materials.leather >= 3,
+        apply: (s) => {
+          const st = strongSide(s);
+          addMat(s, 'sulfur', -4);
+          addMat(s, 'leather', -3);
+          earn(s, 380, 'Polní lazaret');
+          s.factions[st].troops = Math.min(115, s.factions[st].troops + 6);
+          addTrust(s, st, 4);
+          return 'Horečka ustupuje. Vojáci, kteří přežijí, se vrátí do řad.';
+        },
+      },
+      {
+        label: 'Tvrdit, že nic nemáte',
+        hint: 'Silnější: −8 % vojska, −4 % hybnosti',
+        apply: (s) => {
+          const st = strongSide(s);
+          s.factions[st].troops = Math.max(30, s.factions[st].troops - 8);
+          shiftEdgeE(s, st, -0.04);
+          return 'Lékař odchází s prázdnýma rukama. Tábor tiše řídne.';
+        },
+      },
+    ],
+  },
+  {
+    id: 'volunteers',
+    title: 'Dobrovolníci z Brodu',
+    art: '✊',
+    cooldown: 16,
+    condition: (s) => s.day >= 5,
+    weight: () => 0.8,
+    text: (s) => {
+      const weak = enemyOf(strongSide(s));
+      return `Hrstka brodských tovaryšů chce narukovat k ${FACTION_INFO[weak].adj} armádě, „aby to nebylo tak nespravedlivé“. Potřebují výstroj, kterou si nemohou dovolit.`;
+    },
+    options: [
+      {
+        label: 'Vystrojit je (−300 zl.)',
+        hint: 'Slabší: hybnost +4 %, důvěra +5 · silnější podezření +5',
+        available: (s) => s.gold >= 300,
+        apply: (s) => {
+          const weak = enemyOf(strongSide(s));
+          pay(s, 300, 'Výstroj dobrovolníků');
+          shiftEdgeE(s, weak, 0.04);
+          addTrust(s, weak, 5);
+          addSusp(s, strongSide(s), 5);
+          return 'Odcházeli s písní a ve vašich kabátech. Polovina se nevrátí, ale fronta se pohnula.';
+        },
+      },
+      {
+        label: 'Zakázat to vašim lidem',
+        hint: 'Loajalita mistrů −4',
+        apply: (s) => {
+          for (const m of s.masters) m.loyalty = Math.max(0, m.loyalty - 4);
+          return 'Tovaryši reptají. Ve výhni se dnes nezpívá.';
+        },
+      },
+      { label: 'Nechat je jít bez pomoci', hint: '—', apply: () => 'Šli. S klacky a dobrou vůlí.' },
+    ],
+  },
+  {
+    id: 'harvest_festival',
+    title: 'Svatojánské ohně',
+    art: '🔥',
+    cooldown: 20,
+    once: true,
+    condition: (s) => s.day >= 12 && s.masters.length >= 2,
+    weight: () => 1,
+    text: () => 'Brod slaví krátkou noc. Tovaryši se ptají, jestli manufaktura přispěje na sud piva a hudbu, jako za starého pána.',
+    options: [
+      {
+        label: 'Uspořádat slavnost (−180 zl.)',
+        hint: 'Všichni mistři +10 loajality',
+        available: (s) => s.gold >= 180,
+        apply: (s) => {
+          pay(s, 180, 'Svatojánská slavnost');
+          for (const m of s.masters) m.loyalty = Math.min(100, m.loyalty + 10);
+          return 'Do rána se tančilo kolem výhně. Hanuš Kladivo prý zpíval.';
+        },
+      },
+      { label: 'Válka nečeká', hint: 'Mistři −3 loajality', apply: (s) => { for (const m of s.masters) m.loyalty = Math.max(0, m.loyalty - 3); return 'Výhně hoří i o svátku.'; } },
+    ],
+  },
+);

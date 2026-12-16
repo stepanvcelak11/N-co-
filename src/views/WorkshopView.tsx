@@ -24,30 +24,48 @@ import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon, WorkshopIcon, Coin } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { Ring } from '../art/charts';
+import { Btn, Empty, Panel, Seg, Tag, cx, fmt } from '../components/ui';
 
-/** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle. */
+/** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle.
+ *  Drawn as one SVG with SMIL opacity animation only: transform animations inside clipped,
+ *  rounded HTML boxes caused tile corruption on some Android GPUs. */
 function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; blocked: boolean }) {
+  const hot = active && !blocked;
+  const lowFx = useGame((s) => s.lowFx);
+  const gid = `hearth-${ws}`;
   return (
-    <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md border border-slate-edge bg-[#0f1216] tab:h-14 tab:w-14">
-      {active && !blocked && (
-        <>
-          <div className="absolute inset-x-1 bottom-0 h-7 origin-bottom animate-[forge_1.1s_ease-in-out_infinite] rounded-t-full bg-[radial-gradient(ellipse_at_bottom,#ffb347_0%,#e0782f_45%,transparent_75%)]" />
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="absolute bottom-3 h-1 w-1 rounded-full bg-[#ffd27a] animate-[spark_1.2s_ease-out_infinite]"
-              style={{ left: `${30 + i * 18}%`, animationDelay: `${i * 0.35}s`, ['--sx' as string]: `${(i - 1) * 8}px` }}
-            />
-          ))}
-        </>
-      )}
-      {!active && <div className="absolute inset-x-2 bottom-0 h-2 rounded-t-full bg-[#2a2f3a]" />}
+    <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-edge bg-[#0f1216] tab:h-14 tab:w-14">
+      <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full" aria-hidden>
+        <defs>
+          <radialGradient id={gid} cx="50%" cy="100%" r="70%">
+            <stop offset="0" stopColor="#ffb347" />
+            <stop offset="0.45" stopColor="#e0782f" stopOpacity="0.8" />
+            <stop offset="1" stopColor="#e0782f" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {hot && lowFx ? (
+          <ellipse cx="28" cy="56" rx="26" ry="24" fill={`url(#${gid})`} opacity="0.8" />
+        ) : hot ? (
+          <g>
+            <ellipse cx="28" cy="56" rx="26" ry="24" fill={`url(#${gid})`}>
+              <animate attributeName="opacity" values="0.55;1;0.7;0.95;0.55" dur="1.3s" repeatCount="indefinite" />
+            </ellipse>
+            {[18, 28, 38].map((x, i) => (
+              <circle key={x} cx={x} cy="44" r="1.2" fill="#ffd27a">
+                <animate attributeName="cy" values="46;20" dur="1.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+                <animate attributeName="opacity" values="1;0" dur="1.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
+              </circle>
+            ))}
+          </g>
+        ) : (
+          <ellipse cx="28" cy="54" rx="18" ry="4" fill="#2a2f3a" />
+        )}
+      </svg>
       <WorkshopIcon id={ws} size={30} className={cx('relative', !active && 'opacity-50 grayscale')} />
-      {blocked && <div className="absolute inset-0 grid place-items-center bg-empire/40 text-lg">⛓</div>}
+      {blocked && <div className="absolute inset-0 grid place-items-center rounded-md bg-empire/40 text-lg">⛓</div>}
     </div>
   );
 }
-import { Btn, Empty, Panel, Seg, Tag, cx, fmt } from '../components/ui';
 
 export const QUALITY_COLOR: Record<Quality, string> = { STANDARD: '#8b909c', MASTERWORK: '#d4a359', SUBSTITUTE: '#9b7b5c' };
 
@@ -324,7 +342,7 @@ export function WorkshopView() {
                 {quality === 'SUBSTITUTE' && '60 % surovin · výkon ×0.8 · plná cena · riziko +5 podezření'}
               </p>
             </div>
-            <div>
+            <div data-tut="sabotage">
               <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Skrytá sabotáž</div>
               <Seg
                 value={sabotage}
@@ -393,7 +411,7 @@ export function WorkshopView() {
                 </span>
               ))}
             </div>
-            <div className="flex gap-1.5">
+            <div data-tut="produce" className="flex gap-1.5">
               {missing.length > 0 && (
                 <Btn variant="ghost" onClick={buyMissing} disabled={game.gold < missingCost} className="flex-1">
                   Dokoupit ({fmt(missingCost)} zl.)

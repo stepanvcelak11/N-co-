@@ -58,9 +58,11 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
       <p className="mt-0.5 text-[10px] italic text-ash">{c.note}</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {!c.accepted && !c.express && (
-          <Btn small variant="brass" onClick={() => run((s) => acceptContract(s, c.id), 'paper')}>
-            ✍ Podepsat
-          </Btn>
+          <span data-tut={`sign-${c.faction}`} className="inline-flex">
+            <Btn small variant="brass" onClick={() => run((s) => acceptContract(s, c.id), 'paper')}>
+              ✍ Podepsat
+            </Btn>
+          </span>
         )}
         {!c.haggled && !haggling && (
           <Btn small onClick={() => setHaggling(true)} title="Vyberte, jak tvrdě smlouvat.">
@@ -103,8 +105,8 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
           const rejected = c.minQuality === 'STANDARD' && l.quality === 'SUBSTITUTE';
           const risk = inspectionRisk(game, c.faction, l);
           return (
+            <span key={l.id} data-tut="deliver" className="inline-flex">
             <Btn
-              key={l.id}
               small
               variant={l.sabotage !== 'NONE' ? 'warn' : FACTION_INFO[c.faction].short === 'Impérium' ? 'empire' : 'alliance'}
               disabled={rejected}
@@ -114,6 +116,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
               Dodat {n}× <LotTags quality={l.quality} sabotage={l.sabotage} />
               {risk > 0 && <span className="ml-0.5 font-mono text-[9px] text-[#ffd2c9]">🔍{Math.round(risk * 100)}%</span>}
             </Btn>
+            </span>
           );
         })}
         {!lots.length && <span className="self-center text-[10px] text-ash">Ve skladu nic odpovídajícího.</span>}
@@ -165,7 +168,7 @@ function RivalBox({ game }: { game: GameState }) {
   const shut = r.sabotagedUntil > game.day;
   const rep = Math.round(r.reputation);
   return (
-    <div className="rounded border border-[#5d4b7a]/60 bg-[#5d4b7a]/10 p-1.5">
+    <div data-tut="intel" className="rounded border border-[#5d4b7a]/60 bg-[#5d4b7a]/10 p-1.5">
       <div className="flex items-center gap-1">
         <span className="text-base">🏭</span>
         <span className="font-display text-xs text-[#c9b5ec]">{r.name}</span>
@@ -278,7 +281,7 @@ export function DiplomacyView() {
           onChange={setTab}
           options={[
             { value: 'envoys', label: 'Vyslanci a zakázky' },
-            { value: 'intel', label: `Zpravodajství a dluhopisy${game.intel.length ? ` (${game.intel.length})` : ''}` },
+            { value: 'intel', label: <span data-tut="intel">{`Zpravodajství a dluhopisy${game.intel.length ? ` (${game.intel.length})` : ''}`}</span> },
           ]}
         />
       </div>
