@@ -1,5 +1,7 @@
 import { JournalButton } from './Journal';
-import { RESOURCE_COLOR, SECTION } from '../theme';
+import { RESOURCE_COLOR, SECTION, WORKSHOP_COLOR } from '../theme';
+import { overviewLines } from '../engine/overview';
+import { CHART } from '../art/charts';
 import { useEffect, useState } from 'react';
 import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
@@ -7,7 +9,7 @@ import { netWorth } from '../engine/simulation';
 import { dayChecklist, warTension } from '../engine/advisor';
 import { RESOURCES, WORKSHOPS } from '../engine/types';
 import { useGame, type ViewId } from '../store/gameStore';
-import { Btn, cx, fmt, Panel } from './ui';
+import { Btn, DeadlinePill, Pill, cx, fmt, Panel } from './ui';
 import { Coin, ItemIcon, ResourceIcon, WeatherIcon, WorkshopIcon } from '../art/icons';
 import { ForceBars, Ring } from '../art/charts';
 
@@ -243,11 +245,11 @@ export function Dashboard() {
             const q = game.workshops[w].queue;
             const o = q[0];
             return (
-              <li key={w} className="flex items-center gap-2">
+              <li key={w} className="flex items-center gap-2 rounded py-0.5 pl-1.5 pr-1" style={{ boxShadow: `inset 3px 0 0 ${WORKSHOP_COLOR[w]}`, background: `${WORKSHOP_COLOR[w]}0d` }}>
                 <WorkshopIcon id={w} size={20} className={o ? '' : 'opacity-40 grayscale'} />
                 {o ? (
                   <>
-                    <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={26} color={o.sabotage !== 'NONE' ? '#d97724' : '#d4a359'}>
+                    <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={26} color={o.sabotage !== 'NONE' ? '#d97724' : WORKSHOP_COLOR[w]}>
                       <ItemIcon id={o.itemId} size={14} />
                     </Ring>
                     <span className="min-w-0 flex-1 truncate">
@@ -256,9 +258,15 @@ export function Dashboard() {
                     </span>
                   </>
                 ) : (
-                  <span className="flex-1 italic text-warn/80">nečinná</span>
+                  <span className="flex-1">
+                    <Pill kind="warn">💤 nečinná</Pill>
+                  </span>
                 )}
-                {o && <span className="font-mono text-ash">{o.daysRemaining}d{q.length > 1 ? ` +${q.length - 1}` : ''}</span>}
+                {o && (
+                  <Pill kind={o.daysRemaining <= 1 ? 'good' : 'info'}>
+                    ⧗ {o.daysRemaining}d{q.length > 1 ? ` +${q.length - 1}` : ''}
+                  </Pill>
+                )}
               </li>
             );
           })}
@@ -272,16 +280,22 @@ export function Dashboard() {
             {game.contracts
               .filter((c) => c.express)
               .map((c) => (
-                <li key={c.id} className="flex justify-between gap-2">
-                  <span className="inline-block h-2 w-2 self-center rounded-sm" style={{ background: FACTION_INFO[c.faction].color }} title={FACTION_INFO[c.faction].short} />
-                  <ItemIcon id={c.itemId} size={16} />
-                  <span className="flex-1 truncate">{c.qty - c.delivered}× {CATALOG[c.itemId].short}</span>
-                  <span className="font-mono text-brass">{c.pricePerUnit}</span>
+                <li key={c.id} className="flex items-center justify-between gap-1.5 rounded py-0.5 pl-1.5 pr-1" style={{ boxShadow: `inset 3px 0 0 ${CHART[c.faction]}`, background: `${CHART[c.faction]}12` }} title={FACTION_INFO[c.faction].name}>
+                  <ItemIcon id={c.itemId} size={18} />
+                  <span className="flex-1 truncate">
+                    {c.qty - c.delivered}× {CATALOG[c.itemId].short} <span style={{ color: CHART[c.faction] }}>· {FACTION_INFO[c.faction].short}</span>
+                  </span>
+                  <span className="flex items-center gap-0.5 font-mono text-brass">
+                    <Coin size={10} />
+                    {c.pricePerUnit}
+                  </span>
+                  <DeadlinePill days={c.deadlineDay - game.day} />
                 </li>
               ))}
           </ul>
         )}
       </Panel>
+      <DeskTodo />
       <Panel icon="📯" title="Poslední hlášení" className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
         <p className="mb-1 text-[11px] text-ash">
           {NODES[op.nodeId].name} · {op.regroupDays > 0 ? 'přeskupení' : STAGE_INFO[currentStage(op)].name}
@@ -335,5 +349,46 @@ export function OrientationGuard() {
       <p className="max-w-xs font-display text-lg text-brass">Otočte zařízení na šířku pro vstup do manufaktury</p>
       <p className="text-xs text-ash">Balance of Iron je navržena jako taktický pracovní stůl na šířku.</p>
     </div>
+  );
+}
+
+/** Always-visible short version of the journal's "Na stole" on wide screens. */
+function DeskTodo() {
+  const game = useGame((s) => s.game);
+  const open = useGame((s) => s.setShowJournal);
+  const { todo } = overviewLines(game);
+  const plan = (game.notes ?? []).filter((n) => !n.done);
+  const tone = { danger: '#e5584a', warn: '#f0a33c', good: '#4cc38a', info: '#5aa9e6' } as const;
+  return (
+    <Panel
+      icon="📖"
+      title="Na stole"
+      accent="#f2c14e"
+      className="shrink-0"
+      right={
+        <button type="button" className="text-[10px] text-ash hover:text-parchment" onClick={() => open(true)}>
+          zápisník ›
+        </button>
+      }
+    >
+      {todo.length === 0 && plan.length === 0 ? (
+        <p className="text-[11px] italic text-[#8fd8b2]">✓ Nic nehoří. Den můžete ukončit.</p>
+      ) : (
+        <ul className="space-y-1 text-[11px] leading-snug">
+          {todo.slice(0, 4).map((l, i) => (
+            <li key={i} className="flex gap-1.5 rounded px-1.5 py-0.5" style={{ boxShadow: `inset 3px 0 0 ${tone[l.tone ?? 'info']}`, background: `${tone[l.tone ?? 'info']}12` }}>
+              <span>{l.icon}</span>
+              <span className="line-clamp-2">{l.text}</span>
+            </li>
+          ))}
+          {plan.slice(0, 3).map((n) => (
+            <li key={`n${n.id}`} className="flex gap-1.5 px-1.5 text-parchment/80">
+              <span>☐</span>
+              <span className="truncate">{n.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
