@@ -579,6 +579,9 @@ export function SettingsModal() {
         <div className="flex flex-wrap items-center gap-2">
           <Btn onClick={toggleMute}>{muted ? 'Zapnout zvuk' : 'Ztlumit zvuk'}</Btn>
           <Btn onClick={toggleMusic}>{music ? 'Hudba: zap.' : 'Hudba: vyp.'}</Btn>
+          <Btn onClick={() => useGame.getState().setShowKeys(true)} title="Přehled klávesových zkratek (klávesa ?)">
+            ⌨ Zkratky
+          </Btn>
           {haptics.supported && (
             <Btn onClick={toggleHaptic} title="Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě">
               {haptic ? '📳 Vibrace: zap.' : '📴 Vibrace: vyp.'}

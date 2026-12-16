@@ -1,6 +1,7 @@
 import { Dashboard, OrientationGuard, Rail, TopBar } from './components/Shell';
 import { useEffect, useRef } from 'react';
 import { JournalModal } from './components/Journal';
+import { KeyHelp } from './components/KeyHelp';
 import { AccentContext, SECTION } from './theme';
 import { sound } from './audio/soundEngine';
 import { dayChecklist } from './engine/advisor';
@@ -57,6 +58,14 @@ export default function App() {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const st = useGame.getState();
       if (st.screen !== 'game') return;
+      if (st.showKeys) {
+        if (e.key === 'Escape' || e.key === '?') st.setShowKeys(false);
+        return;
+      }
+      if (e.key === '?') {
+        st.setShowKeys(true);
+        return;
+      }
       if (e.key === 'Escape') {
         if (st.showJournal) st.setShowJournal(false);
         else if (st.confirmEnd) st.setConfirmEnd(false);
@@ -119,6 +128,7 @@ export default function App() {
       <EventModal />
       <SettingsModal />
       <JournalModal />
+      <KeyHelp />
       <Briefing />
       <EndingScreen />
         </>

@@ -77,6 +77,8 @@ interface Store {
   dayReport: boolean; // show the day-transition summary
   music: boolean;
   haptic: boolean;
+  showKeys: boolean;
+  setShowKeys: (b: boolean) => void;
   toggleHaptic: () => void;
   confirmEnd: boolean;
   /** 'title' = main menu; the game is only shown after the player chooses. */
@@ -129,6 +131,8 @@ export const useGame = create<Store>()(
       dayReport: false,
       music: true,
       haptic: true,
+      showKeys: false,
+      setShowKeys: (b) => set({ showKeys: b }),
       toggleHaptic: () => {
         const h = !get().haptic;
         haptics.setEnabled(h);
