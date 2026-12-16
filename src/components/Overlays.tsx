@@ -10,7 +10,8 @@ import { dayChecklist } from '../engine/advisor';
 import { DIFFICULTY } from '../engine/difficulty';
 import type { DifficultyId } from '../engine/types';
 import { ReportLines } from '../views/MapView';
-import { Btn, Modal, cx, fmt } from './ui';
+import { Btn, Modal, Pill, cx, fmt } from './ui';
+import { hintChips, hintTone } from './hintChips';
 import { Medallion, TownScene } from '../art/scenes';
 import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
 import { KIND_STYLE, STATUS } from '../theme';
@@ -25,8 +26,25 @@ export function EventModal() {
   const run = useGame((s) => s.run);
   const dayReport = useGame((s) => s.dayReport);
   const briefing = useGame((s) => s.briefingStep);
-  if (!game.pendingEventId || dayReport || briefing >= 0 || game.ending) return null;
-  const ev = getEvent(game.pendingEventId);
+  const active = !!game.pendingEventId && !dayReport && briefing < 0 && !game.ending;
+  // Number keys 1–4 pick an option.
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      const g = useGame.getState().game;
+      const evt = g.pendingEventId ? getEvent(g.pendingEventId) : undefined;
+      if (!evt || !(n >= 1 && n <= evt.options.length)) return;
+      const o = evt.options[n - 1];
+      if (o.available && !o.available(g)) return;
+      e.preventDefault();
+      useGame.getState().run((st) => resolveEvent(st, n - 1), 'paper');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
+  if (!active) return null;
+  const ev = getEvent(game.pendingEventId!);
   if (!ev) return null;
   return (
     <Modal z="z-50">
@@ -46,6 +64,8 @@ export function EventModal() {
         <div className="grid gap-1.5">
           {ev.options.map((o, i) => {
             const ok = !o.available || o.available(game);
+            const chips = hintChips(o.hint, o.label);
+            const tone = STATUS[hintTone(chips) === 'neutral' ? 'muted' : hintTone(chips) as 'good' | 'bad' | 'warn'];
             return (
               <button
                 type="button"
@@ -53,10 +73,26 @@ export function EventModal() {
                 data-event-option
                 disabled={!ok}
                 onClick={() => run((s) => resolveEvent(s, i), 'paper')}
-                className={cx('min-h-[44px] rounded border px-3 py-1.5 text-left transition-colors', ok ? 'border-slate-edge bg-slate-raised hover:border-brass/60 hover:bg-brass/10' : 'cursor-not-allowed border-slate-edge/50 opacity-40')}
+                className={cx('flex min-h-[44px] items-start gap-2 rounded border px-2 py-1.5 text-left transition-colors', ok ? 'border-slate-edge bg-slate-raised hover:border-brass/60 hover:bg-brass/10' : 'cursor-not-allowed border-slate-edge/50 opacity-40')}
+                style={ok ? { boxShadow: `inset 3px 0 0 ${tone}` } : undefined}
               >
-                <div className="text-xs font-semibold text-parchment tab:text-sm">{o.label}</div>
-                <div className="text-[10px] text-ash tab:text-[11px]">{o.hint}</div>
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border border-slate-edge font-mono text-[10px] text-ash" aria-hidden>
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-parchment tab:text-sm">{o.label}</span>
+                  {chips.length > 0 ? (
+                    <span className="mt-0.5 flex flex-wrap gap-1">
+                      {chips.map((c, k) => (
+                        <Pill key={k} kind={c.kind === 'neutral' ? 'muted' : c.kind}>
+                          {c.icon} {c.text}
+                        </Pill>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="block text-[10px] text-ash tab:text-[11px]">Bez zjevných následků</span>
+                  )}
+                </span>
               </button>
             );
           })}
