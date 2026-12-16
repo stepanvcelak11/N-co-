@@ -531,7 +531,7 @@ EVENTS.push(
           earn(s, 300, 'Válečná rada — „konzultace“');
           shiftEdgeE(s, enemyOf(st), 0.05);
           addSusp(s, st, 10);
-          return `${FACTION_INFO[enemyOf(st)].envoy} si pečlivě zapsal každou cestu. ${FACTION_INFO[st].short} ztratí v příštích dnech pár vozů.`;
+          return `${FACTION_INFO[enemyOf(st)].envoy} si pečlivě ${enemyOf(st) === 'ALLIANCE' ? 'zapsala' : 'zapsal'} každou cestu. ${FACTION_INFO[st].short} ztratí v příštích dnech pár vozů.`;
         },
       },
       {
@@ -550,7 +550,7 @@ EVENTS.push(
           addTrust(s, st, 6);
           addTrust(s, enemyOf(st), -8);
           addSusp(s, enemyOf(st), 6);
-          return `${FACTION_INFO[st].envoy} vám poslal soudek vína. ${FACTION_INFO[enemyOf(st)].envoy} vám to nezapomene.`;
+          return `${FACTION_INFO[st].envoy} vám ${st === 'ALLIANCE' ? 'poslala' : 'poslal'} soudek vína. ${FACTION_INFO[enemyOf(st)].envoy} vám to nezapomene.`;
         },
       },
     ],

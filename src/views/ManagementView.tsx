@@ -20,7 +20,7 @@ import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
-import { CHART, LedgerChart, Ring } from '../art/charts';
+import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 
@@ -232,23 +232,93 @@ function Staff({ game }: { game: GameState }) {
   );
 }
 
+interface Goal {
+  name: string;
+  icon: string;
+  color: string;
+  conds: { label: string; v: number; ok: boolean; text: string; c?: string }[];
+}
+
+/** A victory path: overall progress = its weakest condition, then each condition with its own bar. */
+function GoalCard({ g }: { g: Goal }) {
+  const done = g.conds.filter((c) => c.ok).length;
+  const overall = Math.min(...g.conds.map((c) => Math.max(0, Math.min(1, c.v))));
+  return (
+    <div className="rounded border border-slate-edge bg-slate-raised/40 p-1.5" style={{ boxShadow: `inset 0 2px 0 ${g.color}` }}>
+      <div className="flex items-center gap-1.5">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded text-sm" style={{ background: `${g.color}22` }} aria-hidden>
+          {g.icon}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold" style={{ color: g.color }}>
+          {g.name}
+        </span>
+        <Pill color={done === g.conds.length ? STATUS.good : g.color} solid={done === g.conds.length}>
+          {done}/{g.conds.length}
+        </Pill>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#0a0c0f]" title={`Nejslabší podmínka: ${Math.round(overall * 100)} %`}>
+        <div className="h-full rounded-full" style={{ width: `${Math.max(2, overall * 100)}%`, background: g.color }} />
+      </div>
+      <ul className="mt-1 space-y-0.5">
+        {g.conds.map((c) => (
+          <li key={c.label} className="text-[10px]">
+            <div className="flex items-center gap-1">
+              <span className="w-3 shrink-0 text-center" style={{ color: c.ok ? STATUS.good : STATUS.muted }} aria-label={c.ok ? 'splněno' : 'nesplněno'}>
+                {c.ok ? '✓' : '○'}
+              </span>
+              <span className="min-w-0 flex-1 truncate" style={{ color: c.c ?? '#e9dfc7' }}>
+                {c.label}
+              </span>
+              <span className="shrink-0 font-mono" style={{ color: c.ok ? STATUS.good : '#8b909c' }}>
+                {c.text}
+              </span>
+            </div>
+            <div className="ml-4 mt-px h-1 overflow-hidden rounded-full bg-[#0a0c0f]">
+              <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, c.v)) * 100}%`, background: c.ok ? STATUS.good : (c.c ?? g.color) }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Ledger({ game }: { game: GameState }) {
   const y = game.ledger[game.ledger.length - 1];
   const t = game.todayLedger;
   const nw = netWorth(game);
-  const goals = [
-    { name: 'Válečný magnát', desc: `jmění ${fmt(nw)} / ${fmt(VICTORY.tycoonNetWorth)} (po 45. dni)`, v: nw / VICTORY.tycoonNetWorth, color: '#d4a359' },
+  const E = game.factions.EMPIRE;
+  const A = game.factions.ALLIANCE;
+  const under = (v: number, lim: number) => (v < lim ? 1 : Math.min(1, lim / Math.max(1, v)));
+  const goals: Goal[] = [
+    {
+      name: 'Válečný magnát',
+      icon: '💰',
+      color: '#d4a359',
+      conds: [
+        { label: 'Čisté jmění', v: nw / VICTORY.tycoonNetWorth, ok: nw >= VICTORY.tycoonNetWorth, text: `${fmt(nw)} / ${fmt(VICTORY.tycoonNetWorth)}` },
+        { label: 'Přežít válku', v: game.day / game.maxDays, ok: game.day >= game.maxDays, text: `${game.day} / ${game.maxDays}. den` },
+      ],
+    },
     {
       name: 'Architekt míru',
-      desc: `pokladny ${fmt(game.factions.EMPIRE.treasury)} / ${fmt(game.factions.ALLIANCE.treasury)} < ${VICTORY.peaceTreasury} · fronta u mostu: ${game.operation.nodeId === 3 ? 'ano' : 'ne'}`,
-      v: Math.min(1, (2 * VICTORY.peaceTreasury) / Math.max(1, Math.max(0, game.factions.EMPIRE.treasury) + Math.max(0, game.factions.ALLIANCE.treasury))),
-      color: '#388265',
+      icon: '🕊',
+      color: '#4cc38a',
+      conds: [
+        { label: 'Pokladna Impéria', v: under(E.treasury, VICTORY.peaceTreasury), ok: E.treasury < VICTORY.peaceTreasury, text: `${fmt(E.treasury)} < ${VICTORY.peaceTreasury}`, c: CHART.EMPIRE },
+        { label: 'Pokladna Aliance', v: under(A.treasury, VICTORY.peaceTreasury), ok: A.treasury < VICTORY.peaceTreasury, text: `${fmt(A.treasury)} < ${VICTORY.peaceTreasury}`, c: CHART.ALLIANCE },
+        { label: 'Fronta u mostu', v: game.operation.nodeId === VICTORY.peaceNode ? 1 : 0, ok: game.operation.nodeId === VICTORY.peaceNode, text: game.operation.nodeId === VICTORY.peaceNode ? 'ano' : 'ne' },
+      ],
     },
     {
       name: 'Stínový vládce',
-      desc: `důvěra ${Math.round(game.factions.EMPIRE.trust)}/${Math.round(game.factions.ALLIANCE.trust)} ≥ 90 · dluhopisy ${fmt(totalBonds(game))} / ${fmt(VICTORY.shadowBonds)}`,
-      v: Math.min(1, totalBonds(game) / VICTORY.shadowBonds) * Math.min(1, Math.min(game.factions.EMPIRE.trust, game.factions.ALLIANCE.trust) / 90),
-      color: '#b84438',
+      icon: '🎭',
+      color: '#b48cf2',
+      conds: [
+        { label: 'Důvěra Impéria', v: E.trust / VICTORY.shadowTrust, ok: E.trust >= VICTORY.shadowTrust, text: `${Math.round(E.trust)} / ${VICTORY.shadowTrust}`, c: CHART.EMPIRE },
+        { label: 'Důvěra Aliance', v: A.trust / VICTORY.shadowTrust, ok: A.trust >= VICTORY.shadowTrust, text: `${Math.round(A.trust)} / ${VICTORY.shadowTrust}`, c: CHART.ALLIANCE },
+        { label: 'Dluhopisy', v: totalBonds(game) / VICTORY.shadowBonds, ok: totalBonds(game) >= VICTORY.shadowBonds, text: `${fmt(totalBonds(game))} / ${fmt(VICTORY.shadowBonds)}` },
+      ],
     },
   ];
   const Block = ({ title, l }: { title: string; l?: GameState['todayLedger'] }) => (
@@ -317,16 +387,13 @@ function Ledger({ game }: { game: GameState }) {
           <span className="font-mono text-empire">−{fmt(dailyWages(game))}</span>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-1">
-        {goals.map((g) => (
-          <div key={g.name} className="flex flex-col items-center rounded border border-slate-edge p-1 text-center" title={g.desc}>
-            <Ring value={g.v * 100} max={100} size={46} color={g.color}>
-              <span className="font-mono text-[10px]">{Math.round(g.v * 100)}%</span>
-            </Ring>
-            <span className="mt-0.5 text-[10px] leading-tight text-parchment">{g.name}</span>
-            <span className="text-[9px] leading-tight text-ash">{g.desc}</span>
-          </div>
-        ))}
+      <div>
+        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Cesty k vítězství</div>
+        <div className="grid gap-1 sm:grid-cols-3">
+          {goals.map((g) => (
+            <GoalCard key={g.name} g={g} />
+          ))}
+        </div>
       </div>
       <Block title={`Dnes (${game.day}. den)`} l={t} />
       <Block title={`Včera (${y?.day ?? '-'}. den)`} l={y} />
