@@ -236,7 +236,23 @@ Slabší strana se počítá z aktuální síly, ne ze scénáře. Krok „Dodej
 - Hybnost na mapě se kreslí jako dvousměrný ukazatel.
 - Nákup na trhu má zelená tlačítka, prodej červená.
 
-## 12. Nápady do budoucna
+## 12. Automatická kola vylepšování (6. iterace)
+
+Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
+
+1. **Ukazatel války podle skutečné síly.** `warTension` nově počítá `strength`, tedy porovnání (1 + hybnost) × vojsko × morálka. Z polohy fronty a síly vzniká `pressure`, kterým se řídí ukazatel v horní liště. Dřív stál uprostřed, i když jedna strana měla převahu +20 %. Ukazatel se teď plní od středu barvou vedoucí strany a texty už netvrdí „rovnováha“, když rovnováha není. Boti dál používají původní `balance`, takže se vyvážení hry nezměnilo.
+2. **Mapa na tabletu** má přirozenou výšku. Pod ní je nový **přehled území**: kdo drží které území, kde je fronta a jaký mají strany příjem.
+3. **Předpověď střetu** se ukazuje v prázdném taktickém reportu. Současně jsem opravil chybu: `forecastBattle` nezapočítával hybnost, kterou skutečná bitva počítá.
+4. **Ranní hlášení:** dlaždice příjmů a výdajů, 3 největší položky, události jako barevné karty s ikonou podle druhu a nové poptávky jako štítky.
+5. **Testy:** logika Zápisníku je v čistém modulu `engine/overview.ts`. Přibylo 5 testů pro přehled i pro ukazatel války podle síly (celkem 60).
+6. **Pult zpravodajství:** barevné oddíly, ukazatel podezření, který mění barvu podle výše, a karty stran.
+7. **Pravý panel na velké obrazovce:** fronta výroby v barvách dílen, expresní poptávky s termínem a stále viditelný panel „Na stole“.
+8. **Kronika** je seskupená po dnech, má ikony podle druhu a barevné filtry s počty.
+9. **Oznámení** propouštějí kliknutí, mají nejvýš 2 řádky a ukazují se nejvýš 2 současně. Lišta „Poslední vzdor“ už nebliká (méně nekonečných animací kvůli Androidu).
+10. **Graf rozvahy:** zelené příjmy, červené výdaje, osa s popisky, pevně 14 sloupců a zlatá čára denního zisku.
+11. **Sklad:** karty v barvě dílny a štítky „📦 Aliance · 2 ks“ u šarží, na které čeká podepsaná zakázka.
+
+## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

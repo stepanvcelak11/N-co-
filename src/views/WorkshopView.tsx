@@ -443,12 +443,32 @@ function StockList({ game }: { game: GameState }) {
       {[...game.stock]
         .sort((a, b) => a.itemId.localeCompare(b.itemId))
         .map((l) => (
-          <li key={l.id} className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]">
+          <li
+            key={l.id}
+            className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]"
+            style={{ boxShadow: `inset 3px 0 0 ${l.sabotage !== 'NONE' ? STATUS.warn : WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#8b909c'}` }}
+          >
             <div className="flex items-center gap-1.5">
-              <ItemIcon id={l.itemId} size={26} />
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded" style={{ background: `${WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#8b909c'}22` }}>
+                <ItemIcon id={l.itemId} size={26} />
+              </span>
               <span className="flex-1 truncate font-semibold">{lotName(l.itemId, l.quality)}</span>
-              <span className="font-mono">×{l.qty}</span>
+              <span className="rounded-full bg-slate-raised px-2 font-mono text-xs font-bold text-parchment ring-1 ring-slate-edge">×{l.qty}</span>
             </div>
+            {(() => {
+              const for_ = game.contracts.filter((c) => c.itemId === l.itemId && (c.accepted || c.express) && c.delivered < c.qty);
+              if (!for_.length) return <div className="mt-0.5 text-[10px] text-ash/70">Žádná podepsaná zakázka na tento výrobek.</div>;
+              return (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {for_.map((c) => (
+                    <Pill key={c.id} color={c.faction === 'EMPIRE' ? '#cf4f3c' : '#24a89a'}>
+                      📦 {c.express ? '⚡ ' : ''}
+                      {FACTION_INFO[c.faction].short} · {c.qty - c.delivered} ks
+                    </Pill>
+                  ))}
+                </div>
+              );
+            })()}
             <div className="mt-0.5 flex items-center gap-1">
               <span className="font-mono text-[10px] text-ash">#{l.id}</span>
               <LotTags quality={l.quality} sabotage={l.sabotage} />

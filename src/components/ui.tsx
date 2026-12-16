@@ -89,7 +89,7 @@ export function Seg<T extends string>({ value, options, onChange, className }: {
           type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-[34px] flex-1 border-r border-slate-edge px-1 text-[10px] last:border-r-0 tab:text-xs', value === o.value ? 'bg-slate-raised font-semibold' : 'text-ash hover:bg-slate-raised/60')}
+          className={cx('min-h-[34px] flex-1 whitespace-nowrap border-r border-slate-edge px-1.5 text-[10px] last:border-r-0 tab:text-xs', value === o.value ? 'bg-slate-raised font-semibold' : 'text-ash hover:bg-slate-raised/60')}
           style={value === o.value ? { color: o.color ?? section, background: `${o.color ?? section}1f`, boxShadow: `inset 0 -2px 0 ${o.color ?? section}` } : o.color ? { color: `${o.color}cc` } : undefined}
         >
           {o.label}
