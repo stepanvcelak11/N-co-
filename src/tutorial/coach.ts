@@ -8,6 +8,7 @@ export interface CoachCtx {
   game: GameState;
   view: ViewId;
   dayReport: boolean;
+  journal: boolean;
 }
 
 export interface CoachStep {
@@ -18,24 +19,40 @@ export interface CoachStep {
   target?: (c: CoachCtx) => string | undefined;
   /** Completed when this returns true; steps without it need "Pokračovat". */
   done?: (c: CoachCtx) => boolean;
+  /** Shown as a small chapter label above the title. */
+  day?: number;
 }
 
+/** The side that is weaker right now (momentum × troops × morale). */
 function underdog(g: GameState): Faction {
-  const fav = g.scenario?.favored ?? 'EMPIRE';
-  return fav === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+  const st = (f: Faction) => (1 + (g.factions[f].edge ?? 0)) * g.factions[f].troops * g.factions[f].morale;
+  return st('EMPIRE') < st('ALLIANCE') ? 'EMPIRE' : 'ALLIANCE';
 }
+const signed = (g: GameState) => g.contracts.filter((x) => x.accepted && !x.express).length;
+const endDay = (n: number, extra = ''): CoachStep => ({
+  id: `end-day-${n}`,
+  day: n,
+  title: `Konec ${n}. dne`,
+  text: () =>
+    `${extra}Stiskněte „Ukončit den“ (nebo Enter). Pokud vás Hollis upozorní na nesplněné věci, přečtěte si je. Den můžete ukončit i tak.`,
+  target: () => 'end-day',
+  done: (c) => c.game.day > n,
+});
 
 const bought = (g: GameState) => [...g.ledger.flatMap((l) => l.items), ...g.todayLedger.items].some((i) => i.label.startsWith('Nákup:'));
 
 export const COACH: CoachStep[] = [
+  // ───────────── Den 1: první zakázka
   {
     id: 'welcome',
+    day: 1,
     title: 'Zkušební válka · 15 dní',
     text: () =>
-      'Jsem mistr Hollis, účetní vaší rodiny. Tohle je zkrácená cvičná hra: provedu vás vším, co budete v pravé válce potřebovat. Kdykoli mě můžete sbalit tlačítkem ▾ nebo průvodce ukončit.',
+      'Jsem mistr Hollis, účetní vaší rodiny. Tohle je zkrácená cvičná hra. Prvních pět dní ji projdeme spolu, krok za krokem a den po dni. Pak už to zvládnete sami. Kdykoli mě můžete sbalit tlačítkem ▾.',
   },
   {
     id: 'war',
+    day: 1,
     title: 'Válka nezačíná vyrovnaně',
     text: (c) => {
       const sc = c.game.scenario;
@@ -46,6 +63,7 @@ export const COACH: CoachStep[] = [
   },
   {
     id: 'go-workshop',
+    day: 1,
     title: 'Do manufaktury',
     text: () => 'Klikněte vlevo na Manufakturu (nebo stiskněte klávesu 2).',
     target: () => 'nav-workshop',
@@ -53,6 +71,7 @@ export const COACH: CoachStep[] = [
   },
   {
     id: 'produce',
+    day: 1,
     title: 'Zadejte první výrobu',
     text: () =>
       'Vyberte výrobek se štítkem POPTÁVKA, nechte kvalitu Standard a sabotáž Žádná. Chybí-li suroviny, klikněte na „Dokoupit“. Pak stiskněte „Zadat výrobu“. Pruhy útok/obrana ukazují, jak se výrobek dnes hodí do bitvy.',
@@ -61,6 +80,7 @@ export const COACH: CoachStep[] = [
   },
   {
     id: 'go-diplomacy',
+    day: 1,
     title: 'Za vyslanci',
     text: () => 'Výroba běží. Teď za zákazníky: otevřete Audienční síň (klávesa 3).',
     target: () => 'nav-diplomacy',
@@ -68,52 +88,101 @@ export const COACH: CoachStep[] = [
   },
   {
     id: 'sign',
+    day: 1,
     title: 'Podepište zakázku slabšímu',
     text: (c) =>
-      `Slabší je teď ${FACTION_INFO[underdog(c.game)].name}. Podepište jejich zakázku na to, co vyrábíte. Podepsaná zakázka vás zavazuje: když ji nesplníte, klesne důvěra. Nepodepsané nabídky vám může přebrat konkurence.`,
+      `Slabší je teď ${FACTION_INFO[underdog(c.game)].name}. Podepište jejich zakázku, nejlépe na to, co vyrábíte. Podepsaná zakázka vás zavazuje: když ji nesplníte, klesne důvěra. Nepodepsané nabídky vám může přebrat konkurence.`,
     target: (c) => (c.view === 'diplomacy' ? `sign-${underdog(c.game)}` : 'nav-diplomacy'),
-    done: (c) => c.game.contracts.some((x) => x.accepted && !x.express) || c.game.stats.batchesDelivered > 0,
+    done: (c) => signed(c.game) > 0 || c.game.stats.batchesDelivered > 0,
   },
   {
-    id: 'end-day',
-    title: 'Ukončete den',
-    text: () => 'Večer se platí mzdy, dílny pracují a na frontě se bojuje. Stiskněte „Ukončit den“ (nebo Enter). Pokud vás Hollis na něco upozorní, klidně den ukončete i tak.',
-    target: () => 'end-day',
-    done: (c) => c.game.day >= 2,
+    id: 'journal',
+    day: 1,
+    title: 'Zápisník',
+    text: () =>
+      'Hra má hodně součástek, proto máte Zápisník (📖 nahoře, klávesa J). V části „Na stole“ vidíte, co vám běží a co čeká. „Můj plán“ je váš seznam úkolů a „Co se stalo“ je historie posledních dní. Otevřete ho.',
+    target: (c) => (c.journal ? undefined : 'journal'),
+    done: (c) => c.journal,
   },
+  {
+    id: 'plan',
+    day: 1,
+    title: 'Napište si plán',
+    text: () =>
+      'Přepněte na „Můj plán“ a přidejte si úkol: vlastní text, nebo jeden z návrhů pod políčkem. Odškrtnutím úkol splníte. Plán se ukáže i v přehledu a číslo na ikoně 📖 vám připomene, co zbývá.',
+    target: (c) => (c.journal ? 'journal-plan' : 'journal'),
+    done: (c) => (c.game.notes ?? []).length > 0,
+  },
+  endDay(1, 'Zavřete zápisník. Večer se platí mzdy, dílny pracují a na frontě se bojuje. '),
+  // ───────────── Den 2: hlášení, trh
   {
     id: 'report',
+    day: 2,
     title: 'Ranní hlášení',
     text: () =>
       'Každé ráno uvidíte, co se stalo na frontě: posun přetahované a dva pruhy sil. Ikony v pruzích jsou zbraně v bitvě a zlatý proužek ukazuje, co pochází od vás. Zavřete hlášení tlačítkem „K práci“.',
     done: (c) => !c.dayReport && c.game.day >= 2,
   },
   {
-    id: 'deliver',
-    title: 'Dodejte zboží',
+    id: 'progress',
+    day: 2,
+    title: 'Výroba trvá dny',
     text: () =>
-      'Až bude výrobek hotový (kroužek v dílně se uzavře), objeví se ve skladu. V Audienční síni pak u zakázky klikněte na „Dodat“. Mezitím ukončujte dny. Dodávka přinese zlato, důvěru a sílu armádě, která zboží dostane.',
-    target: (c) => (c.view === 'diplomacy' ? 'deliver' : 'nav-diplomacy'),
-    done: (c) => c.game.stats.batchesDelivered >= 1,
+      'Podívejte se do Manufaktury: kroužek u zakázky v dílně ukazuje, kolik zbývá. Lepší dílna a mistr výrobu zrychlí. Mezitím se dá dělat spousta jiných věcí.',
+    target: (c) => (c.view === 'workshop' ? undefined : 'nav-workshop'),
+    done: (c) => c.view === 'workshop',
   },
   {
     id: 'market',
+    day: 2,
     title: 'Suroviny a trh',
     text: () =>
-      'Otevřete Správu (klávesa 4) a kupte trochu surovin. Ceny se hýbou podle toho, kdo drží doly a pánve. Velké nákupy cenu zvedají. Graf vpravo od suroviny ukazuje vývoj ceny.',
+      'Otevřete Správu (klávesa 4) a kupte trochu surovin do zásoby. Ceny se hýbou podle toho, kdo drží doly a pánve. Velké nákupy cenu zvedají. Graf vpravo od suroviny ukazuje vývoj ceny.',
     target: (c) => (c.view === 'management' ? 'market' : 'nav-management'),
     done: (c) => bought(c.game),
   },
+  endDay(2, 'Druhý den za vámi. '),
+  // ───────────── Den 3: dodávka, mapa
+  {
+    id: 'deliver',
+    day: 3,
+    title: 'Dodejte zboží',
+    text: (c) => {
+      const g = c.game;
+      const open = g.contracts.filter((x) => x.accepted && !x.express && x.delivered < x.qty);
+      const ready = open.find((x) => g.stock.some((l) => l.itemId === x.itemId));
+      if (ready) return `Zboží pro ${FACTION_INFO[ready.faction].short} je hotové ve skladu. V Audienční síni u zakázky klikněte na „Dodat“. Dodávka přinese zlato, důvěru a sílu armádě, která zboží dostane.`;
+      const making = open.find((x) => Object.values(g.workshops).some((w) => w.queue.some((o) => o.itemId === x.itemId)));
+      if (making) return 'Zboží na podepsanou zakázku se ještě vyrábí. Ukončete den a zkuste to zítra. Zápisník vám napíše „Můžete dodat“, až bude hotovo.';
+      if (open.length) return 'Pozor: na podepsanou zakázku nic nevyrábíte! V Audienční síni u ní klikněte na „⚒ Vyrobit“. Hra vás přenese do dílny s nastaveným výrobkem.';
+      return 'Nemáte žádnou podepsanou zakázku. V Audienční síni podepište nabídku slabší strany a pak u ní klikněte na „⚒ Vyrobit“.';
+    },
+    target: (c) => (c.view === 'diplomacy' ? 'deliver' : 'nav-diplomacy'),
+    done: (c) => c.game.stats.batchesDelivered >= 1 || c.game.day >= 8,
+  },
+  {
+    id: 'map',
+    day: 3,
+    title: 'Jak se daří frontě',
+    text: () =>
+      'Otevřete Mapu (klávesa 1). Uvidíte, kde se bojuje a kdo drží které území. Ve sloupcích stran najdete „Hybnost“: kdo dobývá, ten sílí. Proto je potřeba slabšího podpořit dřív, než se rozjede lavina.',
+    target: (c) => (c.view === 'map' ? undefined : 'nav-map'),
+    done: (c) => c.view === 'map',
+  },
   {
     id: 'master',
+    day: 3,
     title: 'Najměte mistra',
     text: () =>
       'Ve Správě v záložce Lidé čekají v hostinci mistři. Mistr zrychluje výrobu, ale chce mzdu a má své sympatie. Barva rámečku portrétu prozrazuje, komu fandí. Najměte mistra do dílny, která ho nemá.',
     target: (c) => (c.view === 'management' ? 'staff' : 'nav-management'),
     done: (c) => c.game.masters.length >= 2,
   },
+  endDay(3),
+  // ───────────── Den 4: stinné páky
   {
     id: 'sabotage',
+    day: 4,
     title: 'Stinná stránka řemesla',
     text: () =>
       'V konfigurátoru dílny můžete zboží tajně sabotovat: křehká slitina se v bitvě rozpadne a straně, která ji dostala, uškodí. Je to silná páka na vítěze, ale roste podezření. Když je podezření vysoké, přejímka sabotáž odhalí a zboží zabaví. Riziko 🔍 vidíte přímo na tlačítku Dodat.',
@@ -121,16 +190,38 @@ export const COACH: CoachStep[] = [
   },
   {
     id: 'intel',
+    day: 4,
     title: 'Zprávy, dluhopisy, konkurence',
     text: () =>
       'V Audienční síni na Pultu zpravodajství prodáváte zachycené zprávy, kupujete válečné dluhopisy a můžete v noci navštívit konkurenční Grimmovu slévárnu. To vše jsou další páky, kterými nakláníte válku.',
     target: (c) => (c.view === 'diplomacy' ? 'intel' : 'nav-diplomacy'),
   },
   {
+    id: 'second',
+    day: 4,
+    title: 'Druhá zakázka',
+    text: (c) =>
+      `Válka se mezitím pohnula. Slabší je teď ${FACTION_INFO[underdog(c.game)].name}. Podepište další zakázku a zadejte na ni výrobu. Neutralita je o tom, že pomáháte tomu, kdo zrovna prohrává, ne jedné straně napořád.`,
+    target: (c) => (c.view === 'diplomacy' ? `sign-${underdog(c.game)}` : 'nav-diplomacy'),
+    done: (c) => signed(c.game) + c.game.stats.batchesDelivered >= 2,
+  },
+  endDay(4, 'Skoro hotovo. '),
+  // ───────────── Den 5: ranní porada
+  {
+    id: 'review',
+    day: 5,
+    title: 'Ranní porada',
+    text: () =>
+      'Tohle dělejte každé ráno: otevřete Zápisník, projděte „Na stole“ a odškrtněte splněné úkoly v plánu. Pak víte přesně, co dnes udělat.',
+    target: (c) => (c.journal ? undefined : 'journal'),
+    done: (c) => c.journal,
+  },
+  {
     id: 'free',
+    day: 5,
     title: 'Teď už sami',
     text: (c) =>
-      `Vydržte do ${c.game.maxDays}. dne a nedovolte, aby padlo hlavní město. Sledujte ukazatel napětí a posilujte slabšího. Hodně štěstí — a pamatujte: v pravé hře máte 45 dní.`,
+      `Vydržte do ${c.game.maxDays}. dne a nedovolte, aby padlo hlavní město. Sledujte ukazatel napětí a posilujte slabšího. Hodně štěstí. A pamatujte, že v pravé hře máte 45 dní.`,
     target: () => 'tension',
   },
 ];

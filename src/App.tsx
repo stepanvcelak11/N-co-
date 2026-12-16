@@ -1,5 +1,6 @@
 import { Dashboard, OrientationGuard, Rail, TopBar } from './components/Shell';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { JournalModal } from './components/Journal';
 import { sound } from './audio/soundEngine';
 import { dayChecklist } from './engine/advisor';
 import { TitleScreen } from './components/TitleScreen';
@@ -15,6 +16,25 @@ export default function App() {
   const view = useGame((s) => s.view);
   const screen = useGame((s) => s.screen);
   const lowFx = useGame((s) => s.lowFx);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Some Android GPUs keep showing stale raster tiles of the previous view after a switch.
+  // Nudging the background colour for one frame forces the whole layer to be re-rastered.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    let b = 0;
+    const a = requestAnimationFrame(() => {
+      el.style.backgroundColor = '#0e1013';
+      b = requestAnimationFrame(() => {
+        el.style.backgroundColor = '';
+      });
+    });
+    return () => {
+      cancelAnimationFrame(a);
+      cancelAnimationFrame(b);
+      el.style.backgroundColor = '';
+    };
+  }, [view, screen]);
   useEffect(() => {
     // Browsers only allow audio after a gesture: start the ambient score on the first one.
     const start = () => {
@@ -37,7 +57,8 @@ export default function App() {
       const st = useGame.getState();
       if (st.screen !== 'game') return;
       if (e.key === 'Escape') {
-        if (st.confirmEnd) st.setConfirmEnd(false);
+        if (st.showJournal) st.setShowJournal(false);
+        else if (st.confirmEnd) st.setConfirmEnd(false);
         else if (st.showSettings) st.setShowSettings(false);
         else if (st.dayReport) st.setDayReport(false);
         return;
@@ -48,6 +69,11 @@ export default function App() {
         st.setView(views[Number(e.key) - 1]);
         return;
       }
+      if (e.key === 'j' || e.key === 'J') {
+        st.setShowJournal(!st.showJournal);
+        return;
+      }
+      if (st.showJournal) return;
       if (e.key === 'm' || e.key === 'M') {
         st.toggleMute();
         return;
@@ -68,7 +94,7 @@ export default function App() {
     };
   }, []);
   return (
-    <div className={`flex h-full w-full flex-col overflow-hidden bg-coal text-parchment${lowFx ? ' lowfx' : ''}`}>
+    <div ref={rootRef} className={`flex h-full w-full flex-col overflow-hidden bg-coal text-parchment${lowFx ? ' lowfx' : ''}`}>
       {screen === 'title' ? (
         <TitleScreen />
       ) : (
@@ -89,6 +115,7 @@ export default function App() {
       <ConfirmEndModal />
       <EventModal />
       <SettingsModal />
+      <JournalModal />
       <Briefing />
       <EndingScreen />
         </>

@@ -27,11 +27,10 @@ import { Ring } from '../art/charts';
 import { Btn, Empty, Panel, Seg, Tag, cx, fmt } from '../components/ui';
 
 /** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle.
- *  Drawn as one SVG with SMIL opacity animation only: transform animations inside clipped,
- *  rounded HTML boxes caused tile corruption on some Android GPUs. */
+ *  Deliberately static: any continuous animation here (CSS or SMIL) made some Android
+ *  GPUs show corrupted / stale raster tiles across the whole workshop view. */
 function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; blocked: boolean }) {
   const hot = active && !blocked;
-  const lowFx = useGame((s) => s.lowFx);
   const gid = `hearth-${ws}`;
   return (
     <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-edge bg-[#0f1216] tab:h-14 tab:w-14">
@@ -43,18 +42,11 @@ function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; bloc
             <stop offset="1" stopColor="#e0782f" stopOpacity="0" />
           </radialGradient>
         </defs>
-        {hot && lowFx ? (
-          <ellipse cx="28" cy="56" rx="26" ry="24" fill={`url(#${gid})`} opacity="0.8" />
-        ) : hot ? (
+        {hot ? (
           <g>
-            <ellipse cx="28" cy="56" rx="26" ry="24" fill={`url(#${gid})`}>
-              <animate attributeName="opacity" values="0.55;1;0.7;0.95;0.55" dur="1.3s" repeatCount="indefinite" />
-            </ellipse>
+            <ellipse cx="28" cy="56" rx="26" ry="24" fill={`url(#${gid})`} opacity="0.85" />
             {[18, 28, 38].map((x, i) => (
-              <circle key={x} cx={x} cy="44" r="1.2" fill="#ffd27a">
-                <animate attributeName="cy" values="46;20" dur="1.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
-                <animate attributeName="opacity" values="1;0" dur="1.2s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
-              </circle>
+              <circle key={x} cx={x} cy={22 + i * 6} r="1.2" fill="#ffd27a" opacity={0.9 - i * 0.2} />
             ))}
           </g>
         ) : (

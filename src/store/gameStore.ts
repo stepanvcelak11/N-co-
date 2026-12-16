@@ -82,7 +82,14 @@ interface Store {
   setCoachStep: (n: number) => void;
   setCoachMin: (b: boolean) => void;
   lowFx: boolean;
+  /** true once the player chose low-FX themselves; until then Android defaults to it */
+  lowFxSet: boolean;
   toggleLowFx: () => void;
+  showJournal: boolean;
+  setShowJournal: (b: boolean) => void;
+  addNote: (text: string) => void;
+  toggleNote: (id: number) => void;
+  removeNote: (id: number) => void;
   draft: WorkshopDraft | null;
   setDraft: (d: WorkshopDraft | null) => void;
   setConfirmEnd: (b: boolean) => void;
@@ -102,6 +109,8 @@ interface Store {
 }
 
 let toastId = 1;
+/** Some Android GPUs corrupt raster tiles while the page animates: start those in low-FX mode. */
+const PREFERS_LOW_FX = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
 export const useGame = create<Store>()(
   persist(
@@ -124,8 +133,27 @@ export const useGame = create<Store>()(
       coachMin: false,
       setCoachStep: (n) => set({ coachStep: n, coachMin: false }),
       setCoachMin: (b) => set({ coachMin: b }),
-      lowFx: false,
-      toggleLowFx: () => set({ lowFx: !get().lowFx }),
+      lowFx: PREFERS_LOW_FX,
+      lowFxSet: false,
+      toggleLowFx: () => set({ lowFx: !get().lowFx, lowFxSet: true }),
+      showJournal: false,
+      setShowJournal: (b) => set({ showJournal: b }),
+      addNote: (text) => {
+        const t = text.trim();
+        if (!t) return;
+        const g = get().game;
+        const notes = g.notes ?? [];
+        const id = notes.reduce((m, n) => Math.max(m, n.id), 0) + 1;
+        set({ game: { ...g, notes: [...notes, { id, text: t.slice(0, 140), done: false, day: g.day }] } });
+      },
+      toggleNote: (id) => {
+        const g = get().game;
+        set({ game: { ...g, notes: (g.notes ?? []).map((n) => (n.id === id ? { ...n, done: !n.done } : n)) } });
+      },
+      removeNote: (id) => {
+        const g = get().game;
+        set({ game: { ...g, notes: (g.notes ?? []).filter((n) => n.id !== id) } });
+      },
       draft: null,
       setDraft: (d) => set({ draft: d }),
       setConfirmEnd: (b) => set({ confirmEnd: b }),
@@ -220,7 +248,7 @@ export const useGame = create<Store>()(
       name: 'balance-of-iron-save',
       version: SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx }),
+      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet }),
       migrate: (persisted) => {
         const p = persisted as { game?: GameState };
         if (p?.game) p.game = migrateSave(p.game);
@@ -229,6 +257,7 @@ export const useGame = create<Store>()(
       onRehydrateStorage: () => (state) => {
         if (!state) return;
         if (state.game) state.game = migrateSave(state.game);
+        if (!state.lowFxSet && PREFERS_LOW_FX && !state.lowFx) queueMicrotask(() => useGame.setState({ lowFx: true }));
         sound.musicOn = state.music ?? true;
         sound.setMuted(state.muted);
         sound.setTension(tensionLevel(state.game));

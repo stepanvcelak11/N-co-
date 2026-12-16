@@ -1,0 +1,28 @@
+// Visual identity: each part of the game has its own colour so the player always
+// knows where they are, and resources / states read at a glance instead of by text.
+import { createContext, useContext } from 'react';
+import type { Resource } from './engine/types';
+import type { ViewId } from './store/gameStore';
+
+export const SECTION: Record<ViewId, { color: string; tint: string; name: string }> = {
+  map: { color: '#5aa9e6', tint: '#5aa9e61a', name: 'Mapa' },
+  workshop: { color: '#f08a3c', tint: '#f08a3c1a', name: 'Manufaktura' },
+  diplomacy: { color: '#b48cf2', tint: '#b48cf21a', name: 'Audienční síň' },
+  management: { color: '#56c28a', tint: '#56c28a1a', name: 'Správa' },
+};
+
+export const RESOURCE_COLOR: Record<Resource, string> = {
+  iron: '#9fb4c8',
+  coal: '#7d7d86',
+  wood: '#c8925a',
+  sulfur: '#e3cf4a',
+  leather: '#b8735a',
+};
+
+/** Semantic status colours (good / warning / danger / info). */
+export const STATUS = { good: '#4cc38a', warn: '#f0a33c', bad: '#e5584a', info: '#5aa9e6', muted: '#8b909c' } as const;
+export type StatusKind = keyof typeof STATUS;
+
+/** Accent of the section currently on screen; panels pick it up automatically. */
+export const AccentContext = createContext<string | null>(null);
+export const useAccent = () => useContext(AccentContext);

@@ -44,6 +44,7 @@ export function EventModal() {
               <button
                 type="button"
                 key={i}
+                data-event-option
                 disabled={!ok}
                 onClick={() => run((s) => resolveEvent(s, i), 'paper')}
                 className={cx('min-h-[44px] rounded border px-3 py-1.5 text-left transition-colors', ok ? 'border-slate-edge bg-slate-raised hover:border-brass/60 hover:bg-brass/10' : 'cursor-not-allowed border-slate-edge/50 opacity-40')}
@@ -545,7 +546,7 @@ export function Toasts() {
   const toasts = useGame((s) => s.toasts);
   const dismiss = useGame((s) => s.dismissToast);
   return (
-    <div className="pointer-events-none fixed bottom-2 right-2 z-[70] flex w-[min(92vw,380px)] flex-col gap-1">
+    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(92vw,380px)] flex-col gap-1 tab:top-14">
       {toasts.map((t) => (
         <button
           type="button"

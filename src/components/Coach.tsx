@@ -15,9 +15,10 @@ export function Coach() {
   const setStep = useGame((s) => s.setCoachStep);
   const setMin = useGame((s) => s.setCoachMin);
   const screen = useGame((s) => s.screen);
+  const journal = useGame((s) => s.showJournal);
   const active = !!game.tutorial && screen === 'game' && !game.ending && step < COACH.length;
   const cur = active ? COACH[step] : undefined;
-  const ctx = { game, view, dayReport };
+  const ctx = { game, view, dayReport, journal };
   const target = cur?.target?.(ctx);
   const isDone = !!cur?.done?.(ctx);
   const box = useRef<HTMLDivElement>(null);
@@ -69,7 +70,7 @@ export function Coach() {
       setRight(false);
       els.forEach((e) => e.classList.remove('tut-hl'));
     };
-  }, [target, min, view]);
+  }, [target, min, view, journal]);
 
   if (!cur) return null;
   if (min)
@@ -96,6 +97,7 @@ export function Coach() {
           H
         </span>
         <div className="min-w-0 flex-1">
+          {cur.day && <div className="text-[9px] uppercase tracking-widest text-ash">Den {cur.day} z 5 s průvodcem</div>}
           <div className="truncate font-display text-[13px] text-brass tab:text-sm">{cur.title}</div>
           <div className="mt-0.5 flex gap-[2px]">
             {COACH.map((_, i) => (

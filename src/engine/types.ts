@@ -304,6 +304,8 @@ export interface GameState {
   eventHistory: Record<string, number>;
   pendingEffects: PendingEffect[];
   flags: Record<string, number>;
+  /** Player's own plan / notes (Zápisník). Pure UI data, the engine never reads it. */
+  notes?: PlanNote[];
   nextId: number;
   ending: EndingId | null;
   endingText: string | null;
@@ -347,3 +349,10 @@ export interface RivalState {
 }
 
 export type ActionResult = { state: GameState; ok: boolean; message: string };
+
+export interface PlanNote {
+  id: number;
+  text: string;
+  done: boolean;
+  day: number;
+}

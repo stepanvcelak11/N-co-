@@ -1,3 +1,4 @@
+import { JournalButton } from './Journal';
 import { useEffect, useState } from 'react';
 import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
@@ -108,6 +109,7 @@ export function TopBar() {
           ⚠ {Math.round(maxSusp)}
         </span>
       )}
+      <JournalButton />
       <button type="button" onClick={toggleMute} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={muted ? 'Zapnout zvuk' : 'Ztlumit'}>
         <NavIcon id={muted ? 'mute' : 'sound'} />
       </button>
