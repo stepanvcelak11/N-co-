@@ -1,0 +1,454 @@
+// Branching events. Each option mutates a draft state and returns an outcome text.
+// Delayed consequences go through state.pendingEffects / state.flags (chains).
+import { CATALOG, lotName } from './catalog';
+import { FACTION_INFO, enemyOf } from './campaign';
+import { chance, pick, randInt } from './rng';
+import { generateMaster } from './economy';
+import { mutCreateIntel } from './espionage';
+import type { Faction, GameState, Resource } from './types';
+
+export interface EventOption {
+  label: string;
+  hint: string;
+  available?: (s: GameState) => boolean;
+  apply: (s: GameState) => string;
+}
+
+export interface GameEvent {
+  id: string;
+  title: string;
+  art: string;
+  text: (s: GameState) => string;
+  condition: (s: GameState) => boolean;
+  weight: (s: GameState) => number;
+  cooldown: number;
+  once?: boolean;
+  options: EventOption[];
+}
+
+const pay = (s: GameState, amount: number, label: string) => {
+  s.gold -= amount;
+  s.todayLedger.expenses += amount;
+  s.todayLedger.items.push({ label, amount: -amount });
+};
+const earn = (s: GameState, amount: number, label: string) => {
+  s.gold += amount;
+  s.todayLedger.income += amount;
+  s.todayLedger.items.push({ label, amount });
+};
+const addSusp = (s: GameState, f: Faction, v: number) => {
+  s.factions[f].suspicion = Math.max(0, Math.min(100, s.factions[f].suspicion + v));
+};
+const addTrust = (s: GameState, f: Faction, v: number) => {
+  s.factions[f].trust = Math.max(0, Math.min(100, s.factions[f].trust + v));
+};
+const addMat = (s: GameState, r: Resource, v: number) => {
+  s.materials[r] = Math.max(0, s.materials[r] + v);
+};
+const schedule = (s: GameState, inDays: number, kind: string, data?: Record<string, number | string>) => {
+  s.pendingEffects.push({ day: s.day + inDays, kind, data });
+};
+const hasSabotagedStock = (s: GameState) => s.stock.some((l) => l.sabotage !== 'NONE');
+const leadingFaction = (s: GameState): Faction =>
+  s.operation.progress >= 0 ? s.operation.attacker : enemyOf(s.operation.attacker);
+
+export const EVENTS: GameEvent[] = [
+  {
+    id: 'inquisitor',
+    title: 'Královský inkvizitor',
+    art: '⚖',
+    cooldown: 8,
+    condition: (s) => s.factions.EMPIRE.suspicion >= 35,
+    weight: (s) => s.factions.EMPIRE.suspicion / 20,
+    text: () =>
+      'U brány stojí inkvizitor Otmar Hlas v černém plášti s pečetí Severní hvězdy. „Říká se, že vaše ocel praská na rozkaz. Ukažte mi knihy a sklad.“',
+    options: [
+      { label: 'Podplatit (400 zl.)', hint: '−15 podezření Impéria', available: (s) => s.gold >= 400, apply: (s) => { pay(s, 400, 'Úplatek inkvizitorovi'); addSusp(s, 'EMPIRE', -15); return 'Inkvizitor zastrčil měšec a odjel s poznámkou „bez nálezu“.'; } },
+      {
+        label: 'Otevřít sklad',
+        hint: 'Riskantní, pokud skladujete sabotované šarže',
+        apply: (s) => {
+          if (hasSabotagedStock(s)) {
+            addSusp(s, 'EMPIRE', 22);
+            addTrust(s, 'EMPIRE', -8);
+            return 'Inkvizitor rozlomil čepel o kovadlinu. Síra v lomu. „Zapamatuji si vás.“ (+22 podezření, −8 důvěry)';
+          }
+          addSusp(s, 'EMPIRE', -10);
+          addTrust(s, 'EMPIRE', 6);
+          return 'Sklad je čistý. Inkvizitor neochotně podepsal osvědčení o bezúhonnosti. (−10 podezření, +6 důvěry)';
+        },
+      },
+      { label: 'Schovat se ve sklepě', hint: 'Odklad — vrátí se za 2 dny přísnější', apply: (s) => { schedule(s, 2, 'inquisitor_return'); return 'Učedník tvrdil, že jste u nemocné tety. Inkvizitor slíbil, že se vrátí.'; } },
+    ],
+  },
+  {
+    id: 'smugglers',
+    title: 'Pašeráci z podsvětí',
+    art: '🕯',
+    cooldown: 6,
+    condition: (s) => s.day >= 3,
+    weight: () => 1,
+    text: (s) => `Pod mostem čeká člun s nákladem síry a ledku. Převozník Šklíba chce ${s.prices.sulfur > 30 ? 'trojnásobek dluhu' : 'hotovost'} a žádné otázky.`,
+    options: [
+      { label: 'Koupit 10 síry (130 zl.)', hint: 'Levná síra, +4 podezření u obou', available: (s) => s.gold >= 130, apply: (s) => { pay(s, 130, 'Pašovaná síra'); addMat(s, 'sulfur', 10); addSusp(s, 'EMPIRE', 4); addSusp(s, 'ALLIANCE', 4); s.flags.smugglerFriend = (s.flags.smugglerFriend ?? 0) + 1; return 'Síra je ve sklepě. Celníci ale viděli člun.'; } },
+      { label: 'Udat pašeráky hlídce', hint: '+5 důvěry u Aliance, pašeráci zapamatují', apply: (s) => { addTrust(s, 'ALLIANCE', 5); s.flags.smugglerEnemy = 1; return 'Přístavní hlídka pašeráky zatkla. Lyra vám poslala děkovný list. Podsvětí nezapomíná.'; } },
+      { label: 'Odmítnout', hint: 'Bez následků', apply: () => 'Člun odplul do mlhy.' },
+    ],
+  },
+  {
+    id: 'strike',
+    title: 'Stávka kovářských tovaryšů',
+    art: '✊',
+    cooldown: 12,
+    condition: (s) => s.day >= 7 && s.masters.length >= 1,
+    weight: (s) => (s.masters.some((m) => m.loyalty < 45) ? 2 : 0.6),
+    text: () => 'Tovaryši zhasli výhně a sedí na kovadlinách. „Mzdy se platí v mědi, ale chléb stojí stříbro. Buď přidáte, nebo ať si zbraně kuje generál sám.“',
+    options: [
+      { label: 'Přidat (300 zl.)', hint: '+12 loajalita všech mistrů', available: (s) => s.gold >= 300, apply: (s) => { pay(s, 300, 'Vyrovnání stávky'); s.masters.forEach((m) => (m.loyalty = Math.min(100, m.loyalty + 12))); return 'Výhně znovu hoří. Tovaryši pijí na vaše zdraví.'; } },
+      { label: 'Zlomit stávku', hint: '−20 loajalita, kovárna stojí 1 den', apply: (s) => { s.masters.forEach((m) => (m.loyalty = Math.max(0, m.loyalty - 20))); s.workshops.FORGE.blockedUntil = s.day + 1; s.flags.strikeBroken = 1; return 'Najatí rváči vyhnali stávkující. Kovárna den stojí a mistři si šeptají.'; } },
+      { label: 'Vyjednat trvale vyšší mzdy', hint: 'Mzdy +8 zl./den, +6 loajalita', apply: (s) => { s.masters.forEach((m) => { m.dailyWage += 8; m.loyalty = Math.min(100, m.loyalty + 6); }); return 'Podepsána cechovní smlouva. Dražší, ale klidnější.'; } },
+    ],
+  },
+  {
+    id: 'frost_night',
+    title: 'Ledová noc',
+    art: '❄',
+    cooldown: 7,
+    condition: (s) => s.weatherForecast === 'FROST' || s.weather === 'FROST',
+    weight: () => 2,
+    text: () => 'Teplota padá. Kalicí vany zamrzají a dřevo puká. Bez vytápění se ráno nikdo nepostaví k výhni.',
+    options: [
+      { label: 'Topit dnem i nocí (6 uhlí)', hint: 'Výroba běží', available: (s) => s.materials.coal >= 6, apply: (s) => { addMat(s, 'coal', -6); return 'Dílna dýchá teplem. Učni spí u pecí.'; } },
+      { label: 'Koupit palivo (160 zl.)', hint: 'Výroba běží', available: (s) => s.gold >= 160, apply: (s) => { pay(s, 160, 'Palivo na ledovou noc'); return 'Vozka přivezl náklad dřevěného uhlí za lichvářskou cenu.'; } },
+      { label: 'Přečkat', hint: 'Celá výroba se zdrží o 1 den', apply: (s) => { Object.values(s.workshops).forEach((w) => (w.blockedUntil = Math.max(w.blockedUntil, s.day + 1))); return 'Ráno jsou vany ledové. Celá manufaktura stojí den.'; } },
+    ],
+  },
+  {
+    id: 'famine',
+    title: 'Hlad v Železném Brodě',
+    art: '🍞',
+    cooldown: 10,
+    condition: (s) => s.day >= 18,
+    weight: (s) => (s.day > 25 ? 1.6 : 0.8),
+    text: () => 'Obě armády rekvírují obilí. Na náměstí stojí fronty matek a v pekárnách není mouka. Rada města se dívá na vás — nejbohatšího muže Brodu.',
+    options: [
+      { label: 'Darovat chléb (500 zl.)', hint: '+5 důvěry u obou, +loajalita', available: (s) => s.gold >= 500, apply: (s) => { pay(s, 500, 'Chléb pro město'); addTrust(s, 'EMPIRE', 5); addTrust(s, 'ALLIANCE', 5); s.masters.forEach((m) => (m.loyalty = Math.min(100, m.loyalty + 8))); s.flags.breadGiver = 1; return 'Před dílnou se modlí za vaše zdraví. I vyslanci to slyšeli.'; } },
+      { label: 'Prodat zásoby z vlastní spíže', hint: '+350 zl., −10 loajalita', apply: (s) => { earn(s, 350, 'Prodej obilí'); s.masters.forEach((m) => (m.loyalty = Math.max(0, m.loyalty - 10))); return 'Obilí prodáno za lichvářskou cenu. Vaši lidé to viděli.'; } },
+      { label: 'Ignorovat', hint: '−6 loajalita', apply: (s) => { s.masters.forEach((m) => (m.loyalty = Math.max(0, m.loyalty - 6))); return 'Zavřeli jste okenice. Hlad je cizí starost.'; } },
+    ],
+  },
+  {
+    id: 'deserter',
+    title: 'Dezertér v kůlně',
+    art: '🪖',
+    cooldown: 6,
+    condition: (s) => s.operation.regroupDays === 0,
+    weight: () => 1,
+    text: (s) => {
+      const f = enemyOf(leadingFaction(s));
+      return `V kůlně se krčí zablácený voják se znakem ${FACTION_INFO[f].adj} armády. Třese se a nabízí, co ví o rozestavení svých.`;
+    },
+    options: [
+      { label: 'Vyslechnout a ukrýt', hint: 'Získáte zpravodajský střípek', apply: (s) => { const f = enemyOf(leadingFaction(s)); const shard = mutCreateIntel(s, f, pick(s, ['pontoons', 'trebuchet', 'siege_ram', 'heavy_plate'] as const)); if (shard) shard.value += 100; addSusp(s, f, 3); return shard ? `Voják vykreslil uhlem mapu. Nový zpravodajský střípek: „${shard.text}“` : 'Voják toho moc nevěděl.'; } },
+      { label: 'Vydat ho jeho armádě', hint: '+6 důvěry', apply: (s) => { const f = enemyOf(leadingFaction(s)); addTrust(s, f, 6); return `${FACTION_INFO[f].envoy} poděkoval(a). Dezertéra oběsili u brány.`; } },
+      { label: 'Najmout jako strážného', hint: '+1 stráž (mzda 18 zl./den)', apply: (s) => { s.guards += 1; return 'Muž se umyl a dostal halapartnu. Bojovat umí.'; } },
+    ],
+  },
+  {
+    id: 'warehouse_fire',
+    title: 'Oheň ve skladu',
+    art: '🔥',
+    cooldown: 12,
+    condition: (s) => s.stock.length > 0 && s.day >= 5,
+    weight: (s) => (s.materials.sulfur > 15 ? 1.5 : 0.6) + (s.flags.smugglerEnemy ? 1 : 0),
+    text: (s) => (s.flags.smugglerEnemy ? 'Ve skladu hoří — a u vrat leží pašerácký nůž. Podsvětí splácí dluh.' : 'Ze skladu se valí dým. Jiskra z alchymistické pece chytla sudy smoly.'),
+    options: [
+      { label: 'Zaplatit hasiče (220 zl.)', hint: 'Nic neshoří', available: (s) => s.gold >= 220, apply: (s) => { pay(s, 220, 'Hasičský cech'); return 'Cech hasičů zachránil sklad. Účet dorazil dřív než oni.'; } },
+      { label: 'Hasit vlastními silami', hint: 'Shoří největší šarže', apply: (s) => { const lot = [...s.stock].sort((a, b) => b.qty * CATALOG[b.itemId].baseSellPrice - a.qty * CATALOG[a.itemId].baseSellPrice)[0]; s.stock = s.stock.filter((l) => l.id !== lot.id); return `Oheň uhašen, ale ${lotName(lot.itemId, lot.quality)} (${lot.qty} ks) shořela.`; } },
+    ],
+  },
+  {
+    id: 'widow',
+    title: 'Vdova z fronty',
+    art: '🕯',
+    cooldown: 10,
+    condition: (s) => (s.flags.lastShatterDay ?? -99) >= s.day - 3,
+    weight: () => 3,
+    text: (s) => {
+      const f = (s.flags.lastShatterFaction ?? 0) === 0 ? 'EMPIRE' : 'ALLIANCE';
+      return `Před dílnou stojí žena v černém s ulomenou čepelí v ruce. Její muž sloužil u ${FACTION_INFO[f].adj} pluku. „Tohle je vaše značka. Tohle ho zabilo.“ Na náměstí se srocují lidé.`;
+    },
+    options: [
+      { label: 'Odškodnit (300 zl.)', hint: 'Ticho, −5 podezření', available: (s) => s.gold >= 300, apply: (s) => { pay(s, 300, 'Odškodné vdově'); const f: Faction = (s.flags.lastShatterFaction ?? 0) === 0 ? 'EMPIRE' : 'ALLIANCE'; addSusp(s, f, -5); return 'Vdova odešla s měšcem a bez slova. Lidé se rozešli.'; } },
+      { label: 'Popřít a nechat ji vyhodit', hint: '+10 podezření, −loajalita', apply: (s) => { const f: Faction = (s.flags.lastShatterFaction ?? 0) === 0 ? 'EMPIRE' : 'ALLIANCE'; addSusp(s, f, 10); s.masters.forEach((m) => (m.loyalty = Math.max(0, m.loyalty - 5))); return 'Stráž ženu odvlekla. Příběh už ale koluje po krčmách.'; } },
+      { label: 'Svést to na padělatele značek', hint: '50 %: −8 podezření / +15', apply: (s) => { const f: Faction = (s.flags.lastShatterFaction ?? 0) === 0 ? 'EMPIRE' : 'ALLIANCE'; if (chance(s, 0.5)) { addSusp(s, f, -8); return 'Vyhlásili jste odměnu za padělatele vaší značky. Lidé vám věří.'; } addSusp(s, f, 15); return 'Vyšetřovatel porovnal raznice. Jsou vaše. (+15 podezření)'; } },
+    ],
+  },
+  {
+    id: 'mercenary',
+    title: 'Kapitán žoldnéřů',
+    art: '🛡',
+    cooldown: 9,
+    condition: (s) => s.day >= 6,
+    weight: (s) => (Math.max(s.factions.EMPIRE.suspicion, s.factions.ALLIANCE.suspicion) > 50 ? 2.5 : 0.7),
+    text: () => 'Jednooký kapitán Rorik s dvanácti chlapy nabízí ochranu dílny. „V téhle válce se dřív nebo později někdo přijde podívat i k vám.“',
+    options: [
+      { label: 'Najmout 3 strážné (250 zl.)', hint: '+3 stráže, 18 zl./den každý', available: (s) => s.gold >= 250, apply: (s) => { pay(s, 250, 'Žoldnéři — závdavek'); s.guards += 3; return 'Rorikovi muži obsadili střechy. Spíte klidněji.'; } },
+      { label: 'Najmout 1 strážného (90 zl.)', hint: '+1 stráž', available: (s) => s.gold >= 90, apply: (s) => { pay(s, 90, 'Žoldnéř'); s.guards += 1; return 'Jeden z Rorikových chlapů zůstal.'; } },
+      { label: 'Odmítnout', hint: '—', apply: () => 'Rorik pokrčil rameny. „Však vy si vzpomenete.“' },
+    ],
+  },
+  {
+    id: 'guild_tax',
+    title: 'Cechmistr Brodu',
+    art: '📜',
+    cooldown: 14,
+    condition: (s) => s.day >= 10 && s.gold > 1500,
+    weight: () => 1,
+    text: () => 'Cechmistr Aurel Váha přináší pergamen s pečetí: „Mimořádná válečná daň pro obranu svobodného města. Kdo neplatí, nakupuje na trhu jako cizinec.“',
+    options: [
+      { label: 'Zaplatit (400 zl.)', hint: 'Bez následků', available: (s) => s.gold >= 400, apply: (s) => { pay(s, 400, 'Cechovní daň'); s.flags.guildFriend = 1; return 'Cech vás zapsal jako ctihodného měšťana.'; } },
+      { label: 'Odmítnout', hint: 'Ceny surovin +25 % na 4 dny', apply: (s) => { s.marketBlockedUntil = s.day + 4; return 'Kupci na trhu vám najednou účtují „cizinecký“ příplatek.'; } },
+    ],
+  },
+  {
+    id: 'bank_loan',
+    title: 'Bankovní dům Vorlů',
+    art: '🏦',
+    cooldown: 15,
+    once: false,
+    condition: (s) => s.gold < 900 && s.day >= 4 && !s.flags.loanActive,
+    weight: () => 2,
+    text: () => 'Bankéř Izák Vorel rovná na stole mince. „2 000 zlatých dnes, 2 600 za deset dní. Válka je pro bankéře nejjistější investice.“',
+    options: [
+      { label: 'Přijmout úvěr', hint: '+2000 zl., za 10 dní −2600', apply: (s) => { earn(s, 2000, 'Úvěr Vorlů'); s.flags.loanActive = 1; schedule(s, 10, 'loan_due', { amount: 2600 }); return 'Smlouva podepsána. Vorel se usmívá jako kat.'; } },
+      { label: 'Odmítnout', hint: '—', apply: () => 'Vorel zavřel truhlu. „Ještě se uvidíme.“' },
+    ],
+  },
+  {
+    id: 'spy_apprentice',
+    title: 'Špeh mezi učni',
+    art: '👁',
+    cooldown: 9,
+    condition: (s) => Math.max(s.factions.EMPIRE.suspicion, s.factions.ALLIANCE.suspicion) >= 30,
+    weight: () => 1.4,
+    text: (s) => {
+      const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE';
+      return `Učeň Tobiáš si v noci opisuje knihu zakázek. U jeho slamníku leží pečeť ${FACTION_INFO[f].adj} tajné služby.`;
+    },
+    options: [
+      { label: 'Vyhodit ho', hint: '+5 podezření (zpráva odejde)', apply: (s) => { const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE'; addSusp(s, f, 5); return 'Tobiáš zmizel. Jeho poslední zpráva ale jistě odešla.'; } },
+      { label: 'Krmit ho falešnými knihami', hint: '−12 podezření, po 4 dnech riziko', apply: (s) => { const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE'; addSusp(s, f, -12); schedule(s, 4, 'spy_check', { faction: f }); return 'Druhá účetní kniha je hotová. Tobiáš pilně opisuje lži.'; } },
+      { label: 'Zaplatit mu, ať pracuje pro vás (200 zl.)', hint: 'Zpravodajský střípek', available: (s) => s.gold >= 200, apply: (s) => { pay(s, 200, 'Dvojitý agent'); const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE'; const sh = mutCreateIntel(s, f, 'cipher_wheels'); return sh ? `Tobiáš přinesl klíč šifer: „${sh.text}“` : 'Tobiáš přísahal věrnost. Zatím nic nepřinesl.'; } },
+    ],
+  },
+  {
+    id: 'ceremonial_sword',
+    title: 'Meč pro generála',
+    art: '⚔',
+    cooldown: 30,
+    once: true,
+    condition: (s) => s.factions.EMPIRE.trust >= 60,
+    weight: () => 1.5,
+    text: () => 'Generál Vane si objednává slavnostní meč k výročí bitvy u Černého jezu. „Chci čepel, na kterou se bude dívat císař. Platím ctí, ne zlatem.“',
+    options: [
+      { label: 'Vykovat (8 železa, 4 uhlí)', hint: '+12 důvěry Impéria', available: (s) => s.materials.iron >= 8 && s.materials.coal >= 4, apply: (s) => { addMat(s, 'iron', -8); addMat(s, 'coal', -4); addTrust(s, 'EMPIRE', 12); addTrust(s, 'ALLIANCE', -3); return 'Vane meč políbil. Lyra o tom prý ví — a mračí se.'; } },
+      { label: 'Zdvořile odmítnout', hint: '−4 důvěry Impéria', apply: (s) => { addTrust(s, 'EMPIRE', -4); return '„Chápu. Obchodník je vždy jen obchodník.“'; } },
+    ],
+  },
+  {
+    id: 'refugee_children',
+    title: 'Lyřina prosba',
+    art: '⚓',
+    cooldown: 30,
+    once: true,
+    condition: (s) => s.factions.ALLIANCE.trust >= 55 && s.day >= 8,
+    weight: () => 1.5,
+    text: () => 'Komisařka Lyra přichází bez doprovodu. „Z bažin utíkají sirotci horníků. Potřebuji 6 kusů zateplené výstroje — zadarmo. Jednou to Aliance splatí.“',
+    options: [
+      { label: 'Darovat výstroj (6 kůže, 2 dřevo)', hint: '+12 důvěry Aliance, slib protislužby', available: (s) => s.materials.leather >= 6 && s.materials.wood >= 2, apply: (s) => { addMat(s, 'leather', -6); addMat(s, 'wood', -2); addTrust(s, 'ALLIANCE', 12); s.flags.lyraDebt = 1; return 'Lyra vám stiskla ruku. Poprvé bez rukavice.'; } },
+      { label: 'Nabídnout za poloviční cenu', hint: '+4 důvěry, +150 zl.', apply: (s) => { earn(s, 150, 'Výstroj pro sirotky'); addTrust(s, 'ALLIANCE', 4); return '„Obchodník,“ řekla tiše. Ale zaplatila.'; } },
+      { label: 'Odmítnout', hint: '−6 důvěry Aliance', apply: (s) => { addTrust(s, 'ALLIANCE', -6); return 'Lyra odešla bez rozloučení.'; } },
+    ],
+  },
+  {
+    id: 'border_caravan',
+    title: 'Karavana na hranici',
+    art: '🐂',
+    cooldown: 8,
+    condition: (s) => s.day >= 4,
+    weight: () => 0.9,
+    text: (s) => `Váš povoz s ${s.materials.iron > 10 ? 'železem' : 'dřevem'} zadržela ${pick(s, ['imperiální', 'alianční'])} celní hlídka u brodu. Desátník žádá „poplatek za průjezd válečnou zónou“.`,
+    options: [
+      { label: 'Zaplatit clo (120 zl.)', hint: 'Dostanete 8 železa', available: (s) => s.gold >= 120, apply: (s) => { pay(s, 120, 'Clo'); addMat(s, 'iron', 8); return 'Desátník spočítal mince a zvedl závoru.'; } },
+      { label: 'Objet přes bažiny', hint: '60 %: 8 železa + 4 dřevo / ztráta', apply: (s) => { if (chance(s, 0.6)) { addMat(s, 'iron', 8); addMat(s, 'wood', 4); return 'Povoz se protáhl bažinou i s nákladem dřeva navíc.'; } return 'Povoz zapadl a vozka utekl. Náklad je ztracen.'; } },
+    ],
+  },
+  {
+    id: 'dysentery',
+    title: 'Úplavice v táborech',
+    art: '⚕',
+    cooldown: 10,
+    condition: (s) => s.operation.extraDays > 0 || s.day >= 20,
+    weight: () => 1.2,
+    text: () => 'V zákopech u řeky řádí úplavice. Polní kurýři obou stran klepou na vaše dveře — kdo dostane masti a elixíry dřív?',
+    options: [
+      { label: 'Prodat Impériu (2 masti ze skladu → 2× cena)', hint: '+důvěra, −důvěra Aliance', available: (s) => s.stock.some((l) => l.itemId === 'field_medicine' && l.qty >= 2), apply: (s) => sellMedicine(s, 'EMPIRE') },
+      { label: 'Prodat Alianci (2 masti ze skladu → 2× cena)', hint: '+důvěra, −důvěra Impéria', available: (s) => s.stock.some((l) => l.itemId === 'field_medicine' && l.qty >= 2), apply: (s) => sellMedicine(s, 'ALLIANCE') },
+      { label: 'Poslat recept oběma', hint: '+4 důvěry u obou, spotřebuje až 4 síry', apply: (s) => { addMat(s, 'sulfur', -4); addTrust(s, 'EMPIRE', 4); addTrust(s, 'ALLIANCE', 4); return 'Vaše recepty kolují oběma tábory. Na chvíli jste světec.'; } },
+    ],
+  },
+  {
+    id: 'quality_test',
+    title: 'Zkouška kvality',
+    art: '🔨',
+    cooldown: 7,
+    condition: (s) => s.stats.sabotagedDelivered > 0,
+    weight: (s) => 0.5 + s.stats.sabotagedDelivered * 0.15,
+    text: (s) => {
+      const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE';
+      return `${FACTION_INFO[f].envoy} posílá zbrojmistra se zkušebním lisem. „Náhodný vzorek z vaší příští dodávky. Před svědky.“`;
+    },
+    options: [
+      { label: 'Připravit čistý vzorek (2 železo, 1 uhlí)', hint: '−6 podezření', available: (s) => s.materials.iron >= 2 && s.materials.coal >= 1, apply: (s) => { addMat(s, 'iron', -2); addMat(s, 'coal', -1); const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE'; addSusp(s, f, -6); return 'Vzorek vydržel sto ran. Zbrojmistr odešel spokojen.'; } },
+      { label: 'Nechat náhodu', hint: '50 %: +5 důvěry / +18 podezření', apply: (s) => { const f: Faction = s.factions.EMPIRE.suspicion >= s.factions.ALLIANCE.suspicion ? 'EMPIRE' : 'ALLIANCE'; if (chance(s, 0.5)) { addTrust(s, f, 5); return 'Vzorek byl poctivý. Štěstí přeje odvážným.'; } addSusp(s, f, 18); return 'Lis rozdrtil čepel jako sušenku. Svědci si to zapsali.'; } },
+    ],
+  },
+  {
+    id: 'peace_envoy',
+    title: 'Tajný mírový posel',
+    art: '🕊',
+    cooldown: 12,
+    condition: (s) => s.factions.EMPIRE.treasury < 2500 && s.factions.ALLIANCE.treasury < 2500,
+    weight: () => 2,
+    text: () => 'Starý opat z kláštera u mostu nabízí vaši sklepní síň pro tajné jednání vyjednavačů. „Obě pokladny jsou prázdné. Chybí jen někdo, kdo dá válce poslední postrčení.“',
+    options: [
+      { label: 'Hostit jednání (300 zl.)', hint: 'Obě pokladny −400, +5 důvěry', available: (s) => s.gold >= 300, apply: (s) => { pay(s, 300, 'Tajné jednání'); s.factions.EMPIRE.treasury -= 400; s.factions.ALLIANCE.treasury -= 400; addTrust(s, 'EMPIRE', 5); addTrust(s, 'ALLIANCE', 5); return 'Vyjednavači pili vaše víno a počítali dluhy. Válka zpomaluje.'; } },
+      { label: 'Prodat informace o jednání', hint: '+400 zl., +10 podezření u obou', apply: (s) => { earn(s, 400, 'Informace o jednání'); addSusp(s, 'EMPIRE', 10); addSusp(s, 'ALLIANCE', 10); return 'Jestřábi obou stran vám zaplatili. Mír se oddálil.'; } },
+      { label: 'Odmítnout', hint: '—', apply: () => 'Opat odešel se sklopenou hlavou.' },
+    ],
+  },
+  {
+    id: 'lab_explosion',
+    title: 'Výbuch v laboratoři',
+    art: '💥',
+    cooldown: 12,
+    condition: (s) => s.workshops.ALCHEMY.queue.length > 0 && s.materials.sulfur >= 6,
+    weight: () => 0.8,
+    text: () => 'Z alchymistické dílny se ozval tupý výbuch. Okna jsou vyražená a z díry ve střeše stoupá žlutý dým.',
+    options: [
+      { label: 'Zachránit lidi', hint: '−6 síry, alchymie stojí 1 den, +loajalita', apply: (s) => { addMat(s, 'sulfur', -6); s.workshops.ALCHEMY.blockedUntil = s.day + 1; s.masters.forEach((m) => (m.loyalty = Math.min(100, m.loyalty + 6))); return 'Vynesli jste popáleného učně v náručí. Mistři to neviděli poprvé — ale zapamatovali si to.'; } },
+      { label: 'Zachránit zásoby', hint: 'Síra zachráněna, −10 loajalita', apply: (s) => { s.masters.forEach((m) => (m.loyalty = Math.max(0, m.loyalty - 10))); return 'Síra je v bezpečí. Učeň přišel o ruku.'; } },
+    ],
+  },
+  {
+    id: 'bard_song',
+    title: 'Píseň o Železném pánovi',
+    art: '🎻',
+    cooldown: 20,
+    once: true,
+    condition: (s) => s.day >= 12,
+    weight: () => 0.7,
+    text: () => 'Potulný pěvec Jarmil skládá píseň o „pánovi, co kove oběma stranám“. Ptá se, jakou roli v ní chcete hrát.',
+    options: [
+      { label: 'Patriot Brodu (150 zl.)', hint: '+4 důvěry u obou', available: (s) => s.gold >= 150, apply: (s) => { pay(s, 150, 'Mecenášství'); addTrust(s, 'EMPIRE', 4); addTrust(s, 'ALLIANCE', 4); return 'Píseň se zpívá v obou táborech. Jste hrdina — prozatím.'; } },
+      { label: 'Ať zpívá pravdu', hint: '+6 podezření u obou, +300 zl. (proslulost)', apply: (s) => { earn(s, 300, 'Noví zákazníci'); addSusp(s, 'EMPIRE', 6); addSusp(s, 'ALLIANCE', 6); return 'Pravda prodává. Noví kupci přišli, ale i noví zvědavci.'; } },
+    ],
+  },
+  {
+    id: 'wandering_master',
+    title: 'Potulný mistr',
+    art: '🧳',
+    cooldown: 10,
+    condition: (s) => s.masters.length < 4 && s.day >= 3,
+    weight: () => 1,
+    text: () => 'U brány stojí mistr s rancem nářadí a doporučujícím listem od cechu z dobytého města. Hledá práci a střechu.',
+    options: [
+      { label: 'Přidat do náborového seznamu', hint: 'Nový kandidát s vyšší loajalitou', apply: (s) => { const m = generateMaster(s); m.loyalty = Math.min(100, m.loyalty + 15); s.masterPool.push(m); return `${m.name} čeká v hostinci na vaše rozhodnutí (Správa → Personál).`; } },
+      { label: 'Poslat pryč', hint: '—', apply: () => 'Mistr odešel na jih.' },
+    ],
+  },
+  {
+    id: 'mine_collapse',
+    title: 'Závaly v dolech',
+    art: '⛏',
+    cooldown: 12,
+    condition: (s) => s.operation.nodeId === 1 || s.operation.nodeId === 5,
+    weight: () => 1.5,
+    text: (s) => `Boje u ${s.operation.nodeId === 1 ? 'Železných dolů' : 'Uhelných pánví'} zavalily šachty. Ceny ${s.operation.nodeId === 1 ? 'železa' : 'uhlí'} letí vzhůru a překupníci krouží.`,
+    options: [
+      { label: 'Nakoupit do zásoby', hint: '+10 suroviny za 260 zl.', available: (s) => s.gold >= 260, apply: (s) => { pay(s, 260, 'Spekulativní nákup'); addMat(s, s.operation.nodeId === 1 ? 'iron' : 'coal', 10); return 'Sklad je plný, než ceny vylétly.'; } },
+      { label: 'Spekulovat — prodat své zásoby', hint: 'Prodá 8 ks za 1.6× cenu', available: (s) => s.materials[s.operation.nodeId === 1 ? 'iron' : 'coal'] >= 8, apply: (s) => { const r: Resource = s.operation.nodeId === 1 ? 'iron' : 'coal'; addMat(s, r, -8); const v = Math.round(8 * s.prices[r] * 1.6); earn(s, v, 'Spekulace'); return `Prodáno za ${v} zl. Překupníci vás nenávidí.`; } },
+      { label: 'Vyčkat', hint: '—', apply: () => 'Trh se uklidní. Nebo ne.' },
+    ],
+  },
+];
+
+function sellMedicine(s: GameState, f: Faction): string {
+  const lot = s.stock.find((l) => l.itemId === 'field_medicine' && l.qty >= 2)!;
+  lot.qty -= 2;
+  if (lot.qty <= 0) s.stock = s.stock.filter((l) => l.id !== lot.id);
+  const v = CATALOG.field_medicine.baseSellPrice * 2 * 2;
+  earn(s, v, `Masti → ${FACTION_INFO[f].short}`);
+  s.factions[f].treasury -= v;
+  s.factions[f].troops = Math.min(100, s.factions[f].troops + 4);
+  addTrust(s, f, 6);
+  addTrust(s, enemyOf(f), -4);
+  return `${FACTION_INFO[f].short} zaplatila ${v} zl. Nemocní se zvedají. Druhá strana to nezapomene.`;
+}
+
+// Follow-up (chained) event: inquisitor returns angrier
+EVENTS.push({
+  id: 'inquisitor_return',
+  title: 'Inkvizitor se vrací',
+  art: '⚖',
+  cooldown: 99,
+  condition: (s) => (s.flags.inquisitorReturn ?? 0) > 0,
+  weight: () => 50,
+  text: () => 'Otmar Hlas se vrátil se šesti žoldáky. „Teta se uzdravila? Výborně. Teď mi ukážete všechno.“',
+  options: [
+    { label: 'Podplatit (700 zl.)', hint: '−10 podezření', available: (s) => s.gold >= 700, apply: (s) => { s.flags.inquisitorReturn = 0; pay(s, 700, 'Druhý úplatek'); addSusp(s, 'EMPIRE', -10); return 'Cena mlčení se zdvojnásobila. Ale mlčí.'; } },
+    { label: 'Podrobit se prohlídce', hint: 'Nález sabotáže = +30 podezření', apply: (s) => { s.flags.inquisitorReturn = 0; if (hasSabotagedStock(s)) { addSusp(s, 'EMPIRE', 30); addTrust(s, 'EMPIRE', -10); return 'Našel vadné šarže. Odjel s vaším jménem na seznamu.'; } addTrust(s, 'EMPIRE', 8); addSusp(s, 'EMPIRE', -15); return 'Nic nenašel. Vane se vám omluvil dopisem.'; } },
+  ],
+});
+
+// Chained: Lyra repays her debt when the Alliance is in trouble with you.
+EVENTS.push({
+  id: 'lyra_repays',
+  title: 'Lyra splácí dluh',
+  art: '⚓',
+  cooldown: 99,
+  once: true,
+  condition: (s) => (s.flags.lyraDebt ?? 0) > 0 && s.factions.ALLIANCE.suspicion >= 40,
+  weight: () => 8,
+  text: () => 'Lyra přináší složku spisů. „Naše tajná služba vás sledovala. Tyto papíry se ztratily. Jsme si kvit.“',
+  options: [{ label: 'Přijmout', hint: '−25 podezření Aliance', apply: (s) => { s.flags.lyraDebt = 0; addSusp(s, 'ALLIANCE', -25); return 'Spisy shořely v krbu. Dluh je splacen.'; } }],
+});
+
+export function getEvent(id: string): GameEvent | undefined {
+  return EVENTS.find((e) => e.id === id);
+}
+
+/** Picks an event for today (or null). Mutates rng. */
+export function rollEvent(s: GameState): string | null {
+  if (s.day < 2 || s.lastStand || s.ending) return null;
+  // Chains have priority
+  const forced = EVENTS.filter((e) => e.weight(s) >= 8 && e.condition(s) && !(e.once && s.eventHistory[e.id]));
+  if (forced.length) return forced[0].id;
+  if (!chance(s, 0.42)) return null;
+  const options = EVENTS.filter((e) => {
+    if (e.once && s.eventHistory[e.id]) return false;
+    const last = s.eventHistory[e.id];
+    if (last !== undefined && s.day - last < e.cooldown) return false;
+    return e.condition(s);
+  }).map((e) => ({ item: e.id, weight: e.weight(s) }));
+  if (!options.length) return null;
+  let total = options.reduce((a, b) => a + b.weight, 0);
+  let r = randInt(s, 0, 10000) / 10000 * total;
+  for (const o of options) {
+    r -= o.weight;
+    if (r <= 0) return o.item;
+  }
+  total = 0;
+  return options[options.length - 1].item;
+}

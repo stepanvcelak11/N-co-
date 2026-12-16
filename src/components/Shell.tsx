@@ -1,0 +1,272 @@
+import { useEffect, useState } from 'react';
+import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, WORKSHOP_INFO, lotName } from '../engine/catalog';
+import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
+import { netWorth } from '../engine/simulation';
+import { RESOURCES, WORKSHOPS } from '../engine/types';
+import { useGame, type ViewId } from '../store/gameStore';
+import { Btn, cx, fmt, Panel } from './ui';
+
+export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mute'; className?: string }) {
+  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <svg viewBox="0 0 24 24" className={cx('h-5 w-5 shrink-0', className)} aria-hidden>
+      {id === 'map' && (
+        <g {...p}>
+          <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" />
+          <path d="M9 4v14M15 6v14" />
+          <circle cx="12" cy="11" r="1.6" fill="currentColor" />
+        </g>
+      )}
+      {id === 'workshop' && (
+        <g {...p}>
+          <path d="M3 10h12l-1.5 3H7z" />
+          <path d="M8 13h5l1.5 4h-8z" />
+          <path d="M5 20h12" />
+          <path d="M15 4l5 5M17.5 2.5l-4 4 3 3 4-4" />
+        </g>
+      )}
+      {id === 'diplomacy' && (
+        <g {...p}>
+          <path d="M12 3v18M5 21h14" />
+          <path d="M4 7h16" />
+          <path d="M6 7l-3 7a3 3 0 006 0zM18 7l-3 7a3 3 0 006 0z" />
+        </g>
+      )}
+      {id === 'management' && (
+        <g {...p}>
+          <path d="M5 3h11l3 3v15H5z" />
+          <path d="M8 9h8M8 13h8M8 17h5" />
+        </g>
+      )}
+      {id === 'gear' && (
+        <g {...p}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+        </g>
+      )}
+      {(id === 'sound' || id === 'mute') && (
+        <g {...p}>
+          <path d="M4 9h4l5-4v14l-5-4H4z" />
+          {id === 'sound' ? <path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" /> : <path d="M16 9l5 6M21 9l-5 6" />}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function TopBar() {
+  const game = useGame((s) => s.game);
+  const muted = useGame((s) => s.muted);
+  const toggleMute = useGame((s) => s.toggleMute);
+  const nextDay = useGame((s) => s.nextDay);
+  const setShowSettings = useGame((s) => s.setShowSettings);
+  const w = WEATHER_INFO[game.weather];
+  const wf = WEATHER_INFO[game.weatherForecast];
+  const nw = netWorth(game);
+  const maxSusp = Math.max(game.factions.EMPIRE.suspicion, game.factions.ALLIANCE.suspicion);
+  return (
+    <header className="flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#11141a] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
+      <div className="flex items-baseline gap-1 font-display">
+        <span className="hidden text-sm tracking-wide text-brass desk:inline">Balance of Iron</span>
+        <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title="Den kampaně">
+          Den {Math.min(game.day, game.maxDays)}/{game.maxDays}
+        </span>
+      </div>
+      <div className="flex items-center gap-1 font-mono text-xs tab:text-sm" title="Pokladna manufaktury">
+        <span className="text-brass">◉</span>
+        <span className={cx(game.gold < 300 ? 'text-warn' : 'text-parchment')}>{fmt(game.gold)}</span>
+        <span className="hidden text-ash tab:inline">zl.</span>
+      </div>
+      <div className="hidden items-center gap-1 font-mono text-[11px] text-ash desk:flex" title="Čisté jmění (zlato + dluhopisy + sklad + suroviny)">
+        jmění <span className="text-parchment">{fmt(nw)}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden tab:gap-3">
+        {RESOURCES.map((r) => (
+          <span key={r} className="flex items-center gap-0.5 font-mono text-[10px] tab:text-xs" title={`${RESOURCE_INFO[r].name}: ${game.materials[r]} ks (cena ${game.prices[r]} zl.)`}>
+            <span className="text-ash">{RESOURCE_INFO[r].icon}</span>
+            <span>{game.materials[r]}</span>
+          </span>
+        ))}
+      </div>
+      <div className="hidden items-center gap-1 text-[11px] text-ash tab:flex" title={`${w.name} → zítra ${wf.name}`}>
+        <span className="text-base text-parchment">{w.icon}</span>
+        <span>{w.name}</span>
+        <span className="opacity-60">→ {wf.icon}</span>
+      </div>
+      {maxSusp >= 60 && (
+        <span className="hidden animate-pulse rounded border border-warn/60 px-1 text-[10px] text-warn tab:inline" title="Vysoké podezření">
+          ⚠ {Math.round(maxSusp)}
+        </span>
+      )}
+      <button type="button" onClick={toggleMute} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={muted ? 'Zapnout zvuk' : 'Ztlumit'}>
+        <NavIcon id={muted ? 'mute' : 'sound'} />
+      </button>
+      <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title="Nastavení a uložení">
+        <NavIcon id="gear" />
+      </button>
+      <Btn variant="brass" onClick={nextDay} disabled={!!game.ending} className="!min-h-[30px] whitespace-nowrap tab:!min-h-[34px]">
+        <span className="hidden tab:inline">Ukončit den</span>
+        <span className="tab:hidden">Den ▸</span>
+      </Btn>
+    </header>
+  );
+}
+
+const NAV: { id: ViewId; label: string; sub: string }[] = [
+  { id: 'map', label: 'Mapa', sub: 'Fronta a operace' },
+  { id: 'workshop', label: 'Manufaktura', sub: 'Výroba a sklad' },
+  { id: 'diplomacy', label: 'Audienční síň', sub: 'Zakázky a zprávy' },
+  { id: 'management', label: 'Správa', sub: 'Trh, lidé, kronika' },
+];
+
+export function Rail() {
+  const view = useGame((s) => s.view);
+  const setView = useGame((s) => s.setView);
+  const game = useGame((s) => s.game);
+  const briefingStep = useGame((s) => s.briefingStep);
+  const idle = WORKSHOPS.filter((w) => game.workshops[w].queue.length === 0).length;
+  const express = game.contracts.filter((c) => c.express).length;
+  const offers = game.contracts.length;
+  const unhappy = game.masters.filter((m) => m.loyalty < 35).length;
+  const badge: Record<ViewId, { n: number; color: string } | null> = {
+    map: game.operation.regroupDays === 0 ? { n: game.operation.stageIndex + 1, color: '#b84438' } : null,
+    workshop: idle ? { n: idle, color: '#d97724' } : null,
+    diplomacy: offers ? { n: offers, color: express ? '#d97724' : '#d4a359' } : null,
+    management: unhappy ? { n: unhappy, color: '#b84438' } : null,
+  };
+  const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
+  return (
+    <nav className="flex w-14 shrink-0 flex-col gap-1 border-r border-slate-edge bg-[#11141a] p-1 tab:w-40 tab:p-2 desk:w-48">
+      {NAV.map((n) => {
+        const b = badge[n.id];
+        const active = view === n.id;
+        return (
+          <button
+            type="button"
+            key={n.id}
+            onClick={() => setView(n.id)}
+            className={cx(
+              'relative flex min-h-[44px] items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:justify-start tab:px-2',
+              active ? 'border-brass/50 bg-brass/10 text-brass' : 'border-transparent text-ash hover:bg-slate-raised hover:text-parchment',
+              highlight[briefingStep] === n.id && 'ring-2 ring-brass animate-pulse',
+            )}
+            title={n.label}
+          >
+            <NavIcon id={n.id} />
+            <span className="hidden min-w-0 tab:block">
+              <span className="block truncate text-[12px] leading-tight desk:text-[13px]">{n.label}</span>
+              <span className="block truncate text-[10px] leading-tight text-ash">{n.sub}</span>
+            </span>
+            {b && (
+              <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full px-1 font-mono text-[9px] font-bold text-coal tab:static tab:ml-auto" style={{ background: b.color }}>
+                {b.n}
+              </span>
+            )}
+          </button>
+        );
+      })}
+      <div className="mt-auto hidden rounded border border-slate-edge p-2 text-[10px] leading-snug text-ash tab:block">
+        <div className="font-display text-[11px] text-brass">Železný Brod</div>
+        Manufaktura U Kovadliny
+        <div className="mt-1">Fronta: {NODES[game.operation.nodeId].name}</div>
+      </div>
+    </nav>
+  );
+}
+
+/** Desktop-only right column: production queue + latest frontline report. */
+export function Dashboard() {
+  const game = useGame((s) => s.game);
+  const last = game.reports[game.reports.length - 1];
+  const op = game.operation;
+  return (
+    <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden border-l border-slate-edge bg-[#0f1216] p-2 desk:flex">
+      <Panel title="Výrobní fronta" className="shrink-0">
+        <ul className="space-y-1.5 text-xs">
+          {WORKSHOPS.map((w) => {
+            const q = game.workshops[w].queue;
+            const o = q[0];
+            return (
+              <li key={w} className="flex items-center gap-2">
+                <span className="w-5 text-center text-brass">{WORKSHOP_INFO[w].icon}</span>
+                {o ? (
+                  <span className="min-w-0 flex-1 truncate">
+                    {lotName(o.itemId, o.quality)} ×{o.qty}
+                    {o.sabotage !== 'NONE' && <span className="text-warn"> ⚠</span>}
+                  </span>
+                ) : (
+                  <span className="flex-1 italic text-warn/80">nečinná</span>
+                )}
+                {o && <span className="font-mono text-ash">{o.daysRemaining}d{q.length > 1 ? ` +${q.length - 1}` : ''}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+      <Panel title="Expresní poptávky" className="shrink-0">
+        {game.contracts.filter((c) => c.express).length === 0 ? (
+          <p className="text-[11px] italic text-ash">Fronta zatím nic nežádá.</p>
+        ) : (
+          <ul className="space-y-1 text-[11px]">
+            {game.contracts
+              .filter((c) => c.express)
+              .map((c) => (
+                <li key={c.id} className="flex justify-between gap-2">
+                  <span style={{ color: FACTION_INFO[c.faction].color }}>{FACTION_INFO[c.faction].short}</span>
+                  <span className="flex-1 truncate">{c.qty - c.delivered}× {CATALOG[c.itemId].short}</span>
+                  <span className="font-mono text-brass">{c.pricePerUnit}</span>
+                </li>
+              ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel title="Poslední hlášení" className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
+        <p className="mb-1 text-[11px] text-ash">
+          {NODES[op.nodeId].name} · {op.regroupDays > 0 ? 'přeskupení' : STAGE_INFO[currentStage(op)].name}
+        </p>
+        {last ? (
+          <ul className="space-y-1 text-[11px] leading-snug">
+            {last.lines.slice(0, 7).map((l, i) => (
+              <li key={i} className={cx(l.tone === 'sabotage' ? 'text-warn' : l.tone === 'bad' ? 'text-[#d48a80]' : l.tone === 'good' ? 'text-[#8fd0b4]' : 'text-parchment/85')}>
+                {l.text}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[11px] italic text-ash">Fronta mlčí. Armády se řadí k útoku.</p>
+        )}
+      </Panel>
+    </aside>
+  );
+}
+
+export function OrientationGuard() {
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const check = () => setPortrait(window.innerHeight > window.innerWidth);
+    check();
+    window.addEventListener('resize', check);
+    window.addEventListener('orientationchange', check);
+    return () => {
+      window.removeEventListener('resize', check);
+      window.removeEventListener('orientationchange', check);
+    };
+  }, []);
+  if (!portrait) return null;
+  return (
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-coal p-8 text-center">
+      <svg viewBox="0 0 120 120" className="h-32 w-32" aria-hidden>
+        <g className="origin-center animate-[rotateDevice_2.4s_ease-in-out_infinite]" style={{ transformOrigin: '60px 60px' }}>
+          <rect x="38" y="18" width="44" height="84" rx="7" fill="none" stroke="#d4a359" strokeWidth="3" />
+          <rect x="44" y="28" width="32" height="60" rx="2" fill="#161920" stroke="#2a2f3a" />
+          <circle cx="60" cy="95" r="2.5" fill="#d4a359" />
+          <path d="M50 58h20M55 50h10M53 66h14" stroke="#7a8190" strokeWidth="2.5" />
+        </g>
+        <path d="M100 40a44 44 0 01-8 52" fill="none" stroke="#388265" strokeWidth="2.5" strokeDasharray="4 4" />
+        <path d="M88 88l4 5 5-4" fill="none" stroke="#388265" strokeWidth="2.5" />
+      </svg>
+      <p className="max-w-xs font-display text-lg text-brass">Otočte zařízení na šířku pro vstup do manufaktury</p>
+      <p className="text-xs text-ash">Balance of Iron je navržena jako taktický pracovní stůl na šířku.</p>
+    </div>
+  );
+}

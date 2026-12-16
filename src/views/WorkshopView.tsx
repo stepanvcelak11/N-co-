@@ -1,0 +1,345 @@
+import { useMemo, useState } from 'react';
+import {
+  CATALOG,
+  QUALITY_INFO,
+  RESOURCE_INFO,
+  SABOTAGE_INFO,
+  STAGE_INFO,
+  WEATHER_INFO,
+  WORKSHOP_CAPACITY,
+  WORKSHOP_INFO,
+  contextMultiplier,
+  lotName,
+  materialCostAtPrices,
+  scaledMaterials,
+} from '../engine/catalog';
+import { FACTION_INFO, NODES, enemyOf } from '../engine/campaign';
+import { TRAIT_INFO, todaysStage } from '../engine/economy';
+import { buyMaterial, cancelOrder, capacityOf, enqueueProduction, masterOf, upgradeWorkshop } from '../engine/simulation';
+import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
+import { ITEM_IDS } from '../engine/catalog';
+import { WORKSHOPS } from '../engine/types';
+import { useGame } from '../store/gameStore';
+import { Btn, Empty, Meter, Panel, Seg, Tag, cx, fmt } from '../components/ui';
+
+export const QUALITY_COLOR: Record<Quality, string> = { STANDARD: '#8b909c', MASTERWORK: '#d4a359', SUBSTITUTE: '#9b7b5c' };
+
+export function LotTags({ quality, sabotage }: { quality: Quality; sabotage: Sabotage }) {
+  return (
+    <span className="inline-flex flex-wrap gap-0.5">
+      <Tag color={QUALITY_COLOR[quality]}>{QUALITY_INFO[quality].name}</Tag>
+      {sabotage !== 'NONE' && (
+        <Tag color="#d97724" title={SABOTAGE_INFO[sabotage].desc}>
+          ⚠ {SABOTAGE_INFO[sabotage].name}
+        </Tag>
+      )}
+    </span>
+  );
+}
+
+function effColor(m: number) {
+  return m >= 1.35 ? '#7fd1a8' : m >= 1.05 ? '#d4a359' : m >= 0.8 ? '#8b909c' : '#d48a80';
+}
+
+function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: GameState; selected: boolean; onSelect: () => void }) {
+  const run = useGame((s) => s.run);
+  const w = game.workshops[ws];
+  const m = masterOf(game, ws);
+  const info = WORKSHOP_INFO[ws];
+  const blocked = game.day < w.blockedUntil;
+  return (
+    <div
+      onClick={onSelect}
+      className={cx('cursor-pointer rounded border p-1.5 transition-colors tab:p-2', selected ? 'border-brass/70 bg-brass/5' : 'border-slate-edge bg-slate-raised/40 hover:border-ash/50')}
+    >
+      <div className="flex items-center gap-1.5">
+        <span className="text-base text-brass">{info.icon}</span>
+        <span className="font-display text-xs text-parchment tab:text-sm">{info.name}</span>
+        <Tag color="#8b909c">úr. {w.level} · {WORKSHOP_CAPACITY[w.level]} ks</Tag>
+        {blocked && <Tag color="#b84438">stojí</Tag>}
+        {w.level < 3 && (
+          <Btn
+            small
+            className="ml-auto"
+            onClick={() => run((s) => upgradeWorkshop(s, ws), 'hammer')}
+            disabled={game.gold < info.upgradeCost[w.level]}
+            title={`Rozšířit na úroveň ${w.level + 1}`}
+          >
+            ⇧ {fmt(info.upgradeCost[w.level])}
+          </Btn>
+        )}
+      </div>
+      <div className="mt-0.5 truncate text-[10px] text-ash tab:text-[11px]">
+        {m ? (
+          <>
+            Mistr: <span className="text-parchment">{m.name}</span> · {TRAIT_INFO[m.trait].name} · loaj. <span className={m.loyalty < 35 ? 'text-empire' : ''}>{Math.round(m.loyalty)}</span>
+          </>
+        ) : (
+          <span className="italic">Bez mistra — najměte ve Správě</span>
+        )}
+      </div>
+      <ul className="mt-1 space-y-1">
+        {w.queue.length === 0 && <li className="text-[10px] italic text-warn/80">Nečinná — výhně chladnou.</li>}
+        {w.queue.map((o, i) => (
+          <li key={o.id} className="flex items-center gap-1.5 text-[10px] tab:text-[11px]">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">
+                {i === 0 ? '▶' : '·'} {lotName(o.itemId, o.quality)} ×{o.qty}
+              </span>
+              {i === 0 && <Meter value={o.daysTotal - o.daysRemaining} max={o.daysTotal} color={o.sabotage !== 'NONE' ? '#d97724' : '#d4a359'} thin />}
+            </span>
+            {o.sabotage !== 'NONE' && <span className="text-warn" title={SABOTAGE_INFO[o.sabotage].name}>⚠</span>}
+            <span className="font-mono text-ash">{o.daysRemaining} d</span>
+            <button
+              type="button"
+              className="px-1 text-ash hover:text-empire"
+              title="Zrušit zakázku"
+              onClick={(e) => {
+                e.stopPropagation();
+                run((s) => cancelOrder(s, ws, o.id));
+              }}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function WorkshopView() {
+  const game = useGame((s) => s.game);
+  const run = useGame((s) => s.run);
+  const [ws, setWs] = useState<WorkshopId>('FORGE');
+  const items = ITEM_IDS.filter((id) => CATALOG[id].workshop === ws);
+  const [itemId, setItemId] = useState<ItemId>(items[0]);
+  const [quality, setQuality] = useState<Quality>('STANDARD');
+  const [sabotage, setSabotage] = useState<Sabotage>('NONE');
+  const [target, setTarget] = useState<Faction>('EMPIRE');
+  const [qty, setQty] = useState(1);
+  const [tab, setTab] = useState<'recipe' | 'stock'>('recipe');
+  const cap = capacityOf(game, ws);
+  const current = CATALOG[itemId].workshop === ws ? itemId : items[0];
+  const q = Math.min(qty, cap);
+  const mats = scaledMaterials(current, quality, sabotage, q);
+  const missing = (Object.entries(mats) as [Resource, number][]).filter(([r, n]) => game.materials[r] < n);
+  const missingCost = missing.reduce((s, [r, n]) => s + (n - game.materials[r]) * game.prices[r], 0);
+  const op = game.operation;
+  const stage = todaysStage(game);
+  const node = NODES[op.nodeId];
+  const def = CATALOG[current];
+  const master = masterOf(game, ws);
+  const unitCost = materialCostAtPrices(scaledMaterials(current, quality, 'NONE', 1), game.prices);
+  const unitPrice = def.baseSellPrice * QUALITY_INFO[quality].priceMult;
+  const demand = useMemo(() => {
+    const m: Partial<Record<ItemId, number>> = {};
+    for (const c of game.contracts) m[c.itemId] = (m[c.itemId] ?? 0) + c.qty - c.delivered;
+    return m;
+  }, [game.contracts]);
+  const stockCount = (id: ItemId) => game.stock.filter((l) => l.itemId === id).reduce((a, l) => a + l.qty, 0);
+
+  const buyMissing = () => {
+    let ok = true;
+    for (const [r, n] of missing) {
+      ok = run((s) => buyMaterial(s, r, n - s.materials[r]), 'coins') && ok;
+    }
+    return ok;
+  };
+  const submit = () =>
+    run((s) => enqueueProduction(s, { workshop: ws, itemId: current, quality, sabotage, qty: q, intendedFor: sabotage === 'NONE' ? null : target }), 'hammer');
+
+  return (
+    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
+      <Panel title="Dílny" className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
+        {WORKSHOPS.map((w) => (
+          <WorkshopCard
+            key={w}
+            ws={w}
+            game={game}
+            selected={w === ws}
+            onSelect={() => {
+              setWs(w);
+              setItemId(ITEM_IDS.find((id) => CATALOG[id].workshop === w)!);
+              setTab('recipe');
+            }}
+          />
+        ))}
+      </Panel>
+      <Panel
+        title={tab === 'recipe' ? `Konfigurátor · ${WORKSHOP_INFO[ws].name}` : `Sklad šarží (${game.stock.length})`}
+        right={
+          <Seg
+            className="!w-auto"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'recipe', label: <span className="px-1">Výroba</span> },
+              { value: 'stock', label: <span className="px-1">Sklad {game.stock.length ? `(${game.stock.reduce((a, l) => a + l.qty, 0)})` : ''}</span> },
+            ]}
+          />
+        }
+        className="min-h-0"
+        bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2"
+      >
+        {tab === 'recipe' ? (
+          <div className="space-y-2">
+            <div className="rounded border border-slate-edge bg-[#0f1216] px-2 py-1 text-[10px] text-ash tab:text-[11px]">
+              Dnes: <span className="text-brass">{STAGE_INFO[stage].name}</span> u {node.name} · počasí {WEATHER_INFO[game.weather].name.toLowerCase()} · útočí{' '}
+              <span style={{ color: FACTION_INFO[op.attacker].color }}>{FACTION_INFO[op.attacker].short}</span>
+            </div>
+            <div className="space-y-1">
+              {items.map((id) => {
+                const d = CATALOG[id];
+                const mAtt = contextMultiplier(id, stage, node.terrain, game.weather, 'ATTACK');
+                const mDef = contextMultiplier(id, stage, node.terrain, game.weather, 'DEFENSE');
+                const want = demand[id] ?? 0;
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    onClick={() => setItemId(id)}
+                    className={cx('w-full rounded border p-1.5 text-left transition-colors', current === id ? 'border-brass/70 bg-brass/10' : 'border-slate-edge hover:border-ash/50')}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>{d.icon}</span>
+                      <span className="flex-1 truncate text-[11px] font-semibold tab:text-xs">{d.name}</span>
+                      <span className="font-mono text-[10px] text-ash">
+                        {d.productionDays} d · síla {d.basePower}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
+                      <span style={{ color: effColor(mAtt) }}>útok ×{mAtt.toFixed(2)}</span>
+                      <span style={{ color: effColor(mDef) }}>obrana ×{mDef.toFixed(2)}</span>
+                      <span className="text-ash">· {fmt(d.baseSellPrice)} zl.</span>
+                      {want > 0 && <Tag color="#d4a359">poptávka {want}</Tag>}
+                      {stockCount(id) > 0 && <Tag color="#8b909c">sklad {stockCount(id)}</Tag>}
+                    </div>
+                    {current === id && d.special && <div className="mt-0.5 text-[10px] italic text-[#9fd6bf]">{d.special}</div>}
+                  </button>
+                );
+              })}
+            </div>
+            <div>
+              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Materiálový standard</div>
+              <Seg
+                value={quality}
+                onChange={setQuality}
+                options={[
+                  { value: 'STANDARD', label: 'Standard' },
+                  { value: 'MASTERWORK', label: 'Mistrovská', color: '#d4a359' },
+                  { value: 'SUBSTITUTE', label: 'Náhražka', color: '#c79a6b' },
+                ]}
+              />
+              <p className="mt-0.5 text-[10px] text-ash">
+                {quality === 'MASTERWORK' && '150 % surovin · výkon ×1.35 · cena ×1.4 · +4 důvěry při dodání'}
+                {quality === 'STANDARD' && '100 % surovin · poctivá práce'}
+                {quality === 'SUBSTITUTE' && '60 % surovin · výkon ×0.8 · plná cena · riziko +5 podezření'}
+              </p>
+            </div>
+            <div>
+              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Skrytá sabotáž</div>
+              <Seg
+                value={sabotage}
+                onChange={setSabotage}
+                options={[
+                  { value: 'NONE', label: 'Žádná' },
+                  { value: 'BRITTLE_ALLOY', label: 'Křehká', color: '#d97724' },
+                  { value: 'OFF_BALANCE', label: 'Těžiště', color: '#d97724' },
+                  { value: 'BACKDOOR_FLAW', label: 'Slabina', color: '#d97724' },
+                ]}
+              />
+              {sabotage !== 'NONE' && (
+                <div className="mt-1 space-y-1 rounded border border-warn/40 bg-warn/5 p-1.5 text-[10px] tab:text-[11px]">
+                  <p className="text-[#f0c393]">{SABOTAGE_INFO[sabotage].desc}</p>
+                  <p className="text-ash">
+                    Riziko odhalení: <span className="text-warn">{SABOTAGE_INFO[sabotage].risk}</span>
+                    {master?.trait === 'SILENT' && ' · mistr je mlčenlivý'}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <span className="text-ash">Určeno pro:</span>
+                    <Seg
+                      className="!w-auto flex-1"
+                      value={target}
+                      onChange={setTarget}
+                      options={[
+                        { value: 'EMPIRE', label: 'Impérium', color: '#e07a6e' },
+                        { value: 'ALLIANCE', label: 'Aliance', color: '#5fbf96' },
+                      ]}
+                    />
+                  </div>
+                  {master && master.sympathy === target && <p className="text-empire">⚠ {master.name} sympatizuje s touto stranou: −20 loajality.</p>}
+                  {master && master.sympathy === enemyOf(target) && <p className="text-alliance">{master.name} sabotáž proti {FACTION_INFO[target].short} uvítá.</p>}
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] uppercase tracking-wide text-ash">Kusů</span>
+              <div className="flex items-center rounded border border-slate-edge">
+                <button type="button" className="h-9 w-9 text-lg hover:bg-slate-raised" onClick={() => setQty(Math.max(1, q - 1))}>
+                  −
+                </button>
+                <span className="w-8 text-center font-mono">{q}</span>
+                <button type="button" className="h-9 w-9 text-lg hover:bg-slate-raised" onClick={() => setQty(Math.min(cap, q + 1))}>
+                  +
+                </button>
+              </div>
+              <span className="text-[10px] text-ash">max {cap}</span>
+              <span className="ml-auto text-right text-[10px] text-ash">
+                cena ~{fmt(unitPrice * q)} zl.
+                <br />
+                suroviny ~{fmt(unitCost * q)} zl.
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {(Object.entries(mats) as [Resource, number][]).map(([r, n]) => (
+                <Tag key={r} color={game.materials[r] >= n ? '#8b909c' : '#b84438'}>
+                  {RESOURCE_INFO[r].icon} {RESOURCE_INFO[r].name} {n}/{game.materials[r]}
+                </Tag>
+              ))}
+            </div>
+            <div className="flex gap-1.5">
+              {missing.length > 0 && (
+                <Btn variant="ghost" onClick={buyMissing} disabled={game.gold < missingCost} className="flex-1">
+                  Dokoupit ({fmt(missingCost)} zl.)
+                </Btn>
+              )}
+              <Btn variant={sabotage !== 'NONE' ? 'warn' : 'brass'} className="flex-1" disabled={missing.length > 0 || game.workshops[ws].queue.length >= 3} onClick={submit}>
+                ⚒ Zadat výrobu
+              </Btn>
+            </div>
+            {game.workshops[ws].queue.length >= 3 && <p className="text-[10px] text-warn">Fronta dílny je plná (3 zakázky).</p>}
+          </div>
+        ) : (
+          <StockList game={game} />
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function StockList({ game }: { game: GameState }) {
+  if (!game.stock.length) return <Empty>Sklad je prázdný. Hotové šarže se objeví ráno po dokončení výroby.</Empty>;
+  return (
+    <ul className="space-y-1">
+      {[...game.stock]
+        .sort((a, b) => a.itemId.localeCompare(b.itemId))
+        .map((l) => (
+          <li key={l.id} className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <span>{CATALOG[l.itemId].icon}</span>
+              <span className="flex-1 truncate font-semibold">{lotName(l.itemId, l.quality)}</span>
+              <span className="font-mono">×{l.qty}</span>
+            </div>
+            <div className="mt-0.5 flex items-center gap-1">
+              <span className="font-mono text-[10px] text-ash">#{l.id}</span>
+              <LotTags quality={l.quality} sabotage={l.sabotage} />
+              <span className="ml-auto text-[10px] text-ash">
+                {l.craftedBy ? `${l.craftedBy}, ` : ''}den {l.createdDay}
+              </span>
+            </div>
+          </li>
+        ))}
+    </ul>
+  );
+}

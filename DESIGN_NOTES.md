@@ -1,0 +1,133 @@
+# DESIGN_NOTES.md — Balance of Iron
+
+Zápisník spoluautora: všechny mechaniky, obsah a úpravy balancu, které jdou **nad rámec SPEC.md**,
+nebo které specifikaci zpřesňují tam, kde byla nejednoznačná. Čísla odpovídají konstantám v kódu
+(`BATTLE` v `campaign.ts`, `ECONOMY` v `economy.ts`, `ESPIONAGE` v `espionage.ts`, `VICTORY` v `simulation.ts`).
+
+---
+
+## 1. Jak jsem balancoval: boti a 150 simulovaných kampaní
+
+`src/engine/__tests__/bot.ts` obsahuje skriptované hráče, `npm run balance` spustí 30 seedů × 5 strategií:
+
+| Strategie | Popis | Výsledek (30 seedů) |
+|---|---|---|
+| `idle` | nedělá nic | 30× bankrot (mzdy ~ 100–350 zl./den) |
+| `honest-balanced` | poctivě plní zakázky obou stran | Ø jmění 7 600, 28× přežije, 2× padne hlavní město |
+| `shark` | + prodává zpravodajství, sabotuje vítěze, padělá knihy | Ø jmění 10 600 |
+| `empire-only` | zásobuje jen Impérium | **30× dobytí hlavního města** do ~19. dne |
+| `banker-masterwork` | mistrovská kvalita + dluhopisy | Ø jmění 13 300, 3× Stínový vládce |
+
+Cíle, kterých jsem tím dosáhl:
+- **Nečinnost je smrt** (bankrot), **jednostrannost je smrt** (dobytí hlavního města) — název hry *Balance* je mechanika, ne ozdoba.
+- **Válečný magnát (25 000)** je pro bota nedosažitelný (max ~19 000) → vyžaduje lidský úsudek: expresní zakázky, smlouvání, načasování dluhopisů, mistrovské kusy, intriky.
+- **Architekt míru** se nikdy nestane „sám od sebe“ (viz válečná rezerva níže) — je to vědomá strategie.
+
+### Iterace balancu (co bylo špatně a jak jsem to opravil)
+1. **Lavinový efekt fronty.** První verze: kdo vyhrál první operaci, dobyl hlavní město do 18. dne i při vyváženém zásobování.
+   → Přidány **zásobovací linie** (útočník −12 % za každý uzel nad 2 od vlastního hlavního města, min. ×0.6),
+   **bonus domova** (obránce +10 % za každý uzel blíž než 3 k vlastnímu hlavnímu městu), **domobrana** při přeskupení
+   (ohrožená strana rekrutuje zdarma) a **návrat morálky k 70** mezi operacemi. Vítězná morálka snížena z +10 na +4.
+2. **Propadlé zakázky zabíjely.** Nečinný hráč byl popraven za velezradu do 13. dne, protože každá nabídka při vypršení brala důvěru.
+   → Nová mechanika **podepisování zakázek** (viz 3.1). Trestá se jen nesplnění podepsané smlouvy.
+3. **Pokladny frakcí vyschly do 15. dne** a mír nastával automaticky.
+   → Frakce mají **válečnou rezervu** (1 800 zl., při prohře 700) a běžné zakázky platí jen z přebytku. Expresní zakázky smí sáhnout do rezervy až na 600 zl.
+   Pod 300 zl. je tedy dostane jen hráč: prodejem zpravodajství, mírovým jednáním, odprodejem dluhopisů.
+4. **Hráčská ekonomika byla bez marže** (Ø jmění ~2 000). → Vyšší daňový příjem frakcí (760 + uzly), ceny výrobků +20 %, víc a větší zakázky u bohatých frakcí.
+5. **Důvěra trvale na 100.** → Za dodávku +0,5 (+ mistrovská +4, expres +1,5, dokončení +1) a důvěra nad 60 eroduje o `0,3 + (důvěra − 60) × 0,08` denně. Udržet ≥ 90 u obou (Stínový vládce) vyžaduje mistrovské kusy.
+
+---
+
+## 2. Bitevní model — zpřesnění a rozšíření
+
+- `P = BaseTroops(420) × živá síla % × morálka % × obranný bonus uzlu × domov + Σ položek`, pak násobitele (šifry +15 %, intel +15 %, pontony, mráz, zásobovací linie). Rozdíl × 0,11 + šum ±7 = posun přetahované (max ±42/den).
+- Každý výrobek má kromě `phaseMultipliers` a `weatherMultipliers` i **`terrainMultipliers`** (bažiny, pevnost, průsmyk) a **`roleMultipliers`** (kuše/halapartny +20–30 % v obraně, beranidlo v obraně ×0,4, dýmovnice v útoku ×1,2).
+- **Opotřebení arzenálu:** dodané zbraně nejsou věčné — každý bitevní den se spotřebuje 32 % (oheň a dým 50 %, pontony při Přechodu 55 %, šifry 12 %). Armády proto potřebují průběžné dodávky.
+- **Hlavní města mají 5 fází** (přidána fáze `LAST_STAND` — Poslední bašta) a obranu ×1,4–1,45.
+- **Pontony:** bez nich útočník ve fázi Přechod ×0,5 (dle SPEC) a v Udržení předmostí ×0,8 (posily nemají jak přes vodu).
+- **Mráz i Horský průsmyk** (Železné doly): bez zimní výstroje −15 % síly a vyšší ztráty.
+- **Dýmovnice** ruší obranný bonus nejen v Přístupu, ale i v Průzkumu a Přechodu (vylodění v dýmu).
+- **Pat:** max. 2 opotřebovávací dny; pak iniciativa přejde na stranu s vyšší morálkou a bojuje se o tentýž uzel.
+- **Odražený útok:** obránce převezme iniciativu a zahájí **protiofenzivu na uzel, odkud útok přišel** — fronta se houpe oběma směry.
+- **Počasí jako Markovův řetězec** se setrvačností a postupným příchodem zimy (pravděpodobnost mrazu roste od 18. dne). Zítřejší počasí je vidět dopředu.
+- **Ruka mistra:** šarže si pamatuje, kdo ji vykoval (`craftedBy`) — pro kroniku i forenzní stopy.
+
+## 3. Obchod a ekonomika
+
+### 3.1 Podepisování zakázek (nová mechanika)
+Zakázky jsou nejprve **nabídky**. Hráč je může podepsat (+0,5 důvěry) — pak je musí splnit, jinak
+`−(3 + 1,5 × chybějící kusy)` důvěry (max 9, polovina při částečném plnění). Nepodepsaná nabídka propadne bez sankce.
+První dodávka podepisuje automaticky. Expresní poptávky se nepodepisují a nepenalizují.
+
+### 3.2 Expresní poptávky
+Vypisují se ráno pro **zítřejší** fázi bitvy (lhůta do zítřka) — lze je splnit ze skladu ihned, nebo 1denní výrobou zadanou dnes.
+Vždy jde o 1denní výrobek s nejvyšší užitností pro danou fázi, terén, počasí a roli frakce. Cena ×1,5, ×1,15 navíc, když frakce prohrává.
+
+### 3.3 AI nákupu frakcí
+Užitnost výrobku = průměrný kontextový násobitel přes zbývající fáze operace × síla/cena, se speciálními pravidly
+(útočník před přechodem řeky zoufale chce pontony, v zimě výstroj, zdecimovaná armáda masti).
+**Prohrávající frakce utrácí víc** a dráž; frakce s ohroženým hlavním městem platí +20 %.
+Při podezření > 55 nebo důvěře < 35 inspektoři **odmítají náhražky**.
+
+### 3.4 Válečné dluhopisy
+- Koupě po 1 000 zl. (důvěra ≥ 30): peníze jdou do pokladny frakce, +2,5 důvěry, **kupon 1,2 % denně**.
+- **Prázdná pokladna platí dodávky dluhopisy** místo zlata (Vane: „Platit budeme. Ve jménu koruny, ne v mincích.“).
+- Když frakce nezvládne kupon → **default**, dluhopisy se v čistém jmění počítají za 50 %.
+- Odprodej za 90 % — jediný přímý způsob, jak vysát pokladnu (páka pro Architekta míru). Dluhopisy tak propojují všechny tři vítězné cesty.
+
+### 3.5 Trh
+- Cena dle SPEC + **tlak trhu**: každý kus nad 4 v jednom nákupu zdraží surovinu o 1,2 %; tlak slábne o 45 % denně (proti hromadění).
+- Dřevo dražší při bojích u řeky, kůže v mrazu, síra s počtem alchymistických zakázek.
+- Výkup surovin za 78 %.
+- Odmítnutí cechovní daně = „cizinecká přirážka“ +25 % na 4 dny.
+
+### 3.6 Dílny a mistři
+- **Úrovně dílen** 1–3 (kapacita 2/3/4 ks na zakázku, upgrade 600–1 400 zl.), fronta max. 3 zakázky.
+- Zrušení zakázky vrátí suroviny (rozpracované jen z poloviny).
+- **Povahové rysy mistrů:** Rozvážný (poloviční ztráty loajality), Mlčenlivý (sabotáže z jeho dílny se odhalují o třetinu hůř, podstrčené důkazy selžou méně často), Zázračné ruce (+15 % zrychlení), Hamižný (dražší, ale prémie +22 místo +15), Zapálený (morální tření ×2 v obou směrech).
+- **Morální tření rozšířeno:** sabotáž proti straně, se kterou mistr sympatizuje, −20; neutrální mistr −5; sabotáž proti nepříteli mistrových sympatií **+3** (rád to dělá).
+- Propuštěný nespokojený mistr (loajalita < 40) šíří řeči: +8 podezření u své strany.
+- Nástupné = 3× denní mzda; každých 6 dní přijde do hostince nový uchazeč.
+
+## 4. Špionáž a podezření
+- Zpravodajský střípek vzniká, když frakce objedná **strategický** výrobek (pontony, prak, beranidlo, plát, šifry); hodnota 350–800, platnost 4 dny, max. 3 na frakci.
+- Prodej: kupec zaplatí ze své pokladny, získá +15 % v příští fázi a +3 důvěry; **30 % riziko úniku** (+12 podezření u zrazené strany).
+- Padělatel knih: −20 podezření, cena roste o 150 zl. s každým použitím (padělatelé zdražují).
+- Podstrčené důkazy: 380 zl., −30 podezření a −4 morálky (oběšený důstojník — jméno v hlášení), 25 % riziko prozrazení (+15 podezření, −10 důvěry).
+- **Detekce sabotáží je pravděpodobnostní:** Špatné těžiště 30 %/den (+4), Konstrukční slabina 35 %/den (+10), Náhražky 18 %/den (+5) nebo 10 % při převzetí; Křehká ocel zanechá stopy vždy (+22).
+- **Konstrukční slabina** se nesčítá: jakákoli vadná šarže v bitvě dá protistraně +25 % (jednou).
+- **Odhalení:** při podezření 100 frakce hráče veřejně obviní (−35 důvěry, 6 dní embargo, zrušení zakázek, podezření reset na 70).
+  Pokud jsou embarga **obou** frakcí aktivní současně → **Poslední vzdor**.
+- Podezření přirozeně vyprchává o 1 denně.
+
+## 5. Poslední vzdor (rozpracování 5. konce)
+3 dny obléhání. Útok `150 + 70 × den`; obrana = sklad (kontext `LAST_STAND`, kvalita, ×0,85) + stráže (32) + loajální mistři (≥ 50 loajality, 22).
+Sklad se denně spotřebuje ze 40 %. Hradby mají 100 %, škoda = 55 % převahy útoku.
+**Vlastní sabotáže se obracejí proti vám:** křehké šarže se rozpadají ve vašich rukou, konstrukční slabiny zvyšují útok o 10 %.
+Přežití = `LAST_STAND_SURVIVED` (hořké vítězství), pád = `LAST_STAND_FALLEN`.
+Stráže lze najmout událostmi (žoldnéři, dezertér).
+
+Konec po 45 dnech bez magnátského jmění: **Šedý obchodník** (`SURVIVOR`) — šestý, neutrální epilog.
+
+## 6. Atmosféra a obsah
+- **Reaktivní vyslanci** (`envoys.ts`): 7 nálad (Zuřivost, Podezíravost, Bankrot, Zoufalství, Triumf, Vřelost, Chlad) podle důvěry, podezření, nedávných rozpadů, pokladny a průběhu operace; každá nálada má vlastní repliky Generála Vanea (chladný aristokrat) a Komisařky Lyry (cynická republikánka). **Žárlivost:** když zásobujete hlavně nepřítele, vyslanec to okomentuje a ztrácí důvěru (−1,5/den).
+- **Názvy podle slitiny a kvality:** každý výrobek má 3 jména (např. Brodské tesáky / Damascénské tesáky „Vlnovka“ / Šrotové tesáky).
+- **Specifické popisy selhání** pro každý výrobek v bojovém reportu („nýty na ramenních plátech praskly a kyrysníci zůstali bez ochrany v trhlině hradeb“), vč. čísla šarže.
+- Bojové hlášky pro každou fázi, jména pluků v poznámkách zakázek, jména oběšených důstojníků.
+- **24 událostí** (22 + 2 řetězové): Královský inkvizitor → *Inkvizitor se vrací*; Lyřina prosba → *Lyra splácí dluh*; Vdova z fronty (spouští se jen po skutečném rozpadu křehké šarže a ví, které straně); oheň ve skladu je pravděpodobnější, pokud jste udali pašeráky; Špeh mezi učni s odloženým rizikem prozrazení falešných knih; úvěr Vorlů se splátkou za 10 dní; mírový posel jen když jsou obě pokladny pod 2 500…
+  Každá událost má alespoň jednu vždy dostupnou volbu (ověřeno testem).
+- **Ranní hlášení** po každém dni: bojiště, výroba, obchod, nové poptávky, včerejší bilance.
+- **Kronika** s filtry (Válka, Obchod, Dílna, Intriky, Události) a ukazatele postupu ke všem třem vítězstvím v Rozvaze.
+
+## 7. UI / UX rozhodnutí
+- Desktop: třetí sloupec s výrobní frontou, expresními poptávkami a posledním hlášením (dle SPEC). Audienční síň na desktopu ve 3 sloupcích (Impérium | Zpravodajství | Aliance), na mobilu/tabletu přepínač.
+- Konfigurátor výroby ukazuje účinnost receptu **zvlášť pro útok a obranu** v dnešní fázi, terénu a počasí, poptávku, stav skladu, odhad tržby vs. nákladů a tlačítko „Dokoupit“ chybějící suroviny.
+- Mapa: animované zásobovací trasy od obou hlavních měst k frontě, záře aktivního bojiště, držitel dolů/pánví.
+- Odznaky v railu: číslo bitevního dne, počet nečinných dílen, počet zakázek (oranžově při expresu), nespokojení mistři.
+- Zvuky: kladivo (výroba), mince (prodej/nákup), pergamen (záložky, smlouvy, události), buben + kanonáda (konec dne s bitvou), gong (podezření ≥ 70, poslední vzdor, konec hry), chybový tón.
+- Ikony PWA jsou generovány procedurálně (`npm run icons`, bez závislostí): kovadlina v mosazném ozubeném kole na karmínovo-měděném pozadí.
+
+## 8. Nápady do budoucna
+- Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
+- Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
+- Vícekolové vyjednávání ceny místo jednoho hodu.

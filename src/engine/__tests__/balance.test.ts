@@ -1,0 +1,21 @@
+import { describe, it } from 'vitest';
+import { HONEST, SHARK, EMPIRE_ONLY, IDLE, BANKER, playGame } from './bot';
+import { netWorth } from '../simulation';
+
+describe('balance report', () => {
+  it.skipIf(!process.env.BALANCE)('prints outcomes', () => {
+    for (const strat of [IDLE, HONEST, SHARK, EMPIRE_ONLY, BANKER]) {
+      const rows: string[] = [];
+      const endings: Record<string, number> = {};
+      let nw = 0;
+      const N = 30;
+      for (let seed = 1; seed <= N; seed++) {
+        const s = playGame(seed * 7919, strat);
+        endings[s.ending ?? 'none'] = (endings[s.ending ?? 'none'] ?? 0) + 1;
+        nw += netWorth(s);
+        if (seed <= 3) rows.push(`  seed ${seed}: day ${s.day} ${s.ending} nw=${netWorth(s)} gold=${Math.round(s.gold)} trust E${Math.round(s.factions.EMPIRE.trust)}/A${Math.round(s.factions.ALLIANCE.trust)} susp E${Math.round(s.factions.EMPIRE.suspicion)}/A${Math.round(s.factions.ALLIANCE.suspicion)} treas E${Math.round(s.factions.EMPIRE.treasury)}/A${Math.round(s.factions.ALLIANCE.treasury)} owners ${s.nodeOwner.map((o) => (o ? o[0] : '-')).join('')} op@${s.operation.nodeId} captured=${s.stats.capturedNodes}`);
+      }
+      console.log(`${strat.name}: avgNW=${Math.round(nw / N)} endings=${JSON.stringify(endings)}\n${rows.join('\n')}`);
+    }
+  });
+});

@@ -1,0 +1,275 @@
+// Market prices, faction purchasing AI (contracts), masters pool.
+import { CATALOG, ITEM_IDS, RESOURCE_INFO, contextMultiplier } from './catalog';
+import { CAPITAL, FACTION_INFO, NODES, enemyOf, nextStage, currentStage } from './campaign';
+import { chance, pick, randInt, randRange, type RngHost } from './rng';
+import type { Contract, Faction, GameState, ItemId, Master, MasterTrait, OperationStage, Resource, Role, WorkshopId } from './types';
+import { RESOURCES } from './types';
+
+export const ECONOMY = {
+  startGold: 2600,
+  workshopRent: 45,
+  guardWage: 18,
+  sellBackRatio: 0.78,
+  /** Each unit bought beyond the free threshold pushes the price up. */
+  pressurePerUnit: 0.012,
+  pressureDecay: 0.55,
+  treasuryStart: 7000,
+  treasuryBaseIncome: 760,
+  upkeepBase: 420,
+  upkeepPerTroop: 2.2,
+  upkeepPerDay: 6,
+  bondCoupon: 0.012,
+  bondTranche: 1000,
+  contractBudgetShare: 0.45,
+  reserve: 1800,
+  reserveDesperate: 700,
+  expressReserve: 600,
+};
+
+// ---------------------------------------------------------------- prices
+
+export function computePrice(state: GameState, res: Resource, host: RngHost): number {
+  const base = RESOURCE_INFO[res].basePrice;
+  let nodeMod = 1;
+  const op = state.operation;
+  const battleAt = op.regroupDays > 0 ? -1 : op.nodeId;
+  const holderMod = (nodeId: number) => {
+    const holder = state.nodeOwner[nodeId];
+    if (battleAt === nodeId) return 1.8;
+    if (holder && state.factions[holder].trust > 60) return 0.7;
+    if (holder && state.factions[holder].trust < 25) return 1.15;
+    return 1;
+  };
+  if (res === 'iron') nodeMod = holderMod(1);
+  if (res === 'coal') nodeMod = holderMod(5);
+  if (res === 'wood' && (battleAt === 3 || battleAt === 4)) nodeMod = 1.2;
+  if (res === 'leather' && (state.weather === 'FROST' || state.weatherForecast === 'FROST')) nodeMod = 1.2;
+  if (res === 'sulfur') {
+    const alchemyOrders = state.contracts.filter((c) => CATALOG[c.itemId].workshop === 'ALCHEMY').length;
+    nodeMod = 1 + alchemyOrders * 0.025;
+  }
+  const warDemand = 1 + state.day * 0.0055;
+  const pressure = 1 + (state.flags[`pressure_${res}`] ?? 0) * ECONOMY.pressurePerUnit;
+  const block = state.day < state.marketBlockedUntil ? 1.25 : 1;
+  const fluct = randRange(host, 0.9, 1.15);
+  return Math.max(4, Math.round(base * nodeMod * warDemand * pressure * block * fluct));
+}
+
+export function mutUpdatePrices(state: GameState): void {
+  for (const res of RESOURCES) {
+    const key = `pressure_${res}`;
+    state.flags[key] = Math.max(0, (state.flags[key] ?? 0) * ECONOMY.pressureDecay);
+    state.prices[res] = computePrice(state, res, state);
+    const hist = state.priceHistory[res];
+    hist.push(state.prices[res]);
+    while (hist.length > 12) hist.shift();
+  }
+}
+
+// ---------------------------------------------------------------- AI purchasing
+
+/** How useful an item is for a faction over the given stages (average multiplier). */
+export function itemUtility(state: GameState, faction: Faction, itemId: ItemId, stages: OperationStage[]): number {
+  const op = state.operation;
+  const node = NODES[op.nodeId];
+  const role: Role = op.attacker === faction ? 'ATTACK' : 'DEFENSE';
+  const weather = state.weatherForecast;
+  let u = 0;
+  for (const st of stages) u += contextMultiplier(itemId, st, node.terrain, weather, role);
+  u /= Math.max(1, stages.length);
+  const def = CATALOG[itemId];
+  // Specials: priority needs
+  if (itemId === 'pontoons') {
+    const crossing = role === 'ATTACK' && (node.terrain === 'BRIDGE' || node.terrain === 'SWAMP') && stages.includes('CROSSING');
+    u = crossing ? 3.2 : 0.3;
+  }
+  if (itemId === 'winter_gear') u = weather === 'FROST' || node.terrain === 'MINES' || state.day > 30 ? 2.0 : 0.5;
+  if (itemId === 'field_medicine') u = 1.1 + (100 - state.factions[faction].troops) / 40;
+  if (itemId === 'cipher_wheels') u = 1.6;
+  if (itemId === 'smoke_bombs') u = role === 'ATTACK' && stages.some((s) => s === 'APPROACH' || s === 'CROSSING') ? 1.8 : 0.6;
+  // power per gold — factions prefer value
+  return u * (def.basePower / def.baseSellPrice) * 10;
+}
+
+function remainingStages(state: GameState): OperationStage[] {
+  const op = state.operation;
+  if (op.regroupDays > 0) return op.stages;
+  return op.stages.slice(Math.min(op.stageIndex, op.stages.length - 1));
+}
+
+function contractNote(faction: Faction, itemId: ItemId, express: boolean, state: GameState): string {
+  const node = NODES[state.operation.nodeId];
+  const def = CATALOG[itemId];
+  if (express) {
+    return faction === 'EMPIRE'
+      ? `Rozkaz z fronty u ${node.name}: ${def.short} do zítřka, jinak budou viset kurýři.`
+      : `Telegraf od ${node.name}: ${def.short} potřebujeme do zítřka. Zaplatíme příplatek.`;
+  }
+  const notesE = [
+    `Pro ${pick(state, ['3. kyrysnický pluk', 'Gardu Severní hvězdy', 'Horské myslivce', 'Prapor arcivévody'])}.`,
+    `Zásobování pro operaci u ${node.name}.`,
+    'Inspektor zbrojnice si šarže převezme osobně.',
+  ];
+  const notesA = [
+    `Pro ${pick(state, ['Brodské dobrovolníky', 'Přístavní milici', 'Prapor svobodných horníků', 'Lodní pěchotu'])}.`,
+    `Rada přístavu schválila nákup pro úsek ${node.name}.`,
+    'Platba z válečné sbírky měšťanů.',
+  ];
+  return pick(state, faction === 'EMPIRE' ? notesE : notesA);
+}
+
+export function openValue(state: GameState, faction: Faction): number {
+  return state.contracts
+    .filter((c) => c.faction === faction)
+    .reduce((s, c) => s + (c.qty - c.delivered) * c.pricePerUnit, 0);
+}
+
+/** Creates new faction contracts for the day. Returns created contracts (already pushed to state). */
+export function mutGenerateContracts(state: GameState): Contract[] {
+  const created: Contract[] = [];
+  if (state.lastStand) return created;
+  const op = state.operation;
+  for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) {
+    const fs = state.factions[f];
+    if (fs.exposedUntil >= state.day) continue; // they refuse to deal with a traitor
+    const stages = remainingStages(state);
+    const losing = (op.attacker === f ? op.progress : -op.progress) < -10 || state.nodeOwner.filter((o) => o === f).length < 3;
+    // Factions keep a war chest; only the surplus is spent on regular orders (less when desperate).
+    const reserve = losing ? ECONOMY.reserveDesperate : ECONOMY.reserve;
+    const budget = Math.max(0, (fs.treasury - reserve) * (ECONOMY.contractBudgetShare + (losing ? 0.2 : 0)) - openValue(state, f));
+    const desperation = losing ? 1.15 : 1;
+    const capitalThreat = Math.abs(op.nodeId - CAPITAL[f]) <= 1 && op.attacker !== f ? 1.2 : 1;
+
+    // Regular contracts
+    const regular = state.contracts.filter((c) => c.faction === f && !c.express).length;
+    const rich = budget > 2500;
+    const wanted = regular < 2 ? 2 - regular : regular < (rich ? 5 : 4) && chance(state, rich ? 0.7 : 0.45) ? 1 : 0;
+    let spent = 0;
+    for (let k = 0; k < wanted; k++) {
+      const scored = ITEM_IDS.map((id) => ({ id, u: itemUtility(state, f, id, stages) * randRange(state, 0.7, 1.3) }))
+        .filter((x) => !state.contracts.some((c) => c.faction === f && c.itemId === x.id))
+        .sort((a, b) => b.u - a.u);
+      const top = scored.slice(0, 4);
+      if (!top.length) break;
+      const itemId = pick(state, top).id;
+      const def = CATALOG[itemId];
+      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat);
+      let qty = randInt(state, 2, def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 4 : rich ? 7 : 5);
+      while (qty > 1 && spent + qty * price > budget) qty--;
+      if (spent + qty * price > budget) break;
+      spent += qty * price;
+      const c: Contract = {
+        id: state.nextId++,
+        faction: f,
+        itemId,
+        qty,
+        delivered: 0,
+        pricePerUnit: price,
+        issuedDay: state.day,
+        deadlineDay: state.day + def.productionDays + randInt(state, 2, 4),
+        express: false,
+        haggled: false,
+        accepted: false,
+        minQuality: fs.trust < 35 || fs.suspicion > 55 ? 'STANDARD' : undefined,
+        note: contractNote(f, itemId, false, state),
+      };
+      state.contracts.push(c);
+      created.push(c);
+    }
+
+    // Express order for the next battle phase (+50 %)
+    const willFight = op.regroupDays <= 1;
+    const hasExpress = state.contracts.some((c) => c.faction === f && c.express);
+    if (willFight && !hasExpress) {
+      const st = op.regroupDays > 0 ? op.stages[0] : nextStage(op);
+      const candidates = ITEM_IDS.filter((id) => CATALOG[id].productionDays === 1)
+        .map((id) => ({ id, u: itemUtility(state, f, id, [st]) }))
+        .sort((a, b) => b.u - a.u);
+      const itemId = candidates[0].id;
+      const def = CATALOG[itemId];
+      const price = Math.round(def.baseSellPrice * 1.5 * desperation);
+      const qty = randInt(state, 1, 3);
+      // Express orders are paid from the war chest itself — urgency beats prudence.
+      if (fs.treasury - ECONOMY.expressReserve - openValue(state, f) - spent >= qty * price) {
+        const c: Contract = {
+          id: state.nextId++,
+          faction: f,
+          itemId,
+          qty,
+          delivered: 0,
+          pricePerUnit: price,
+          issuedDay: state.day,
+          deadlineDay: state.day + 1,
+          express: true,
+          haggled: false,
+          accepted: true,
+          note: contractNote(f, itemId, true, state),
+        };
+        state.contracts.push(c);
+        created.push(c);
+      }
+    }
+  }
+  return created;
+}
+
+/** Stage players should optimise for right now (today's battle). */
+export function todaysStage(state: GameState): OperationStage {
+  const op = state.operation;
+  return op.regroupDays > 0 ? op.stages[0] : currentStage(op);
+}
+
+export function factionRole(state: GameState, f: Faction): Role {
+  return state.operation.attacker === f ? 'ATTACK' : 'DEFENSE';
+}
+
+export { enemyOf, FACTION_INFO };
+
+// ---------------------------------------------------------------- masters
+
+const FIRST = ['Hanuš', 'Vojtěch', 'Bořivoj', 'Matylda', 'Dorota', 'Kryštof', 'Eliška', 'Radoslav', 'Jitka', 'Ondřej', 'Wendelin', 'Ludmila', 'Kašpar', 'Marta', 'Jeroným', 'Agáta'];
+const LAST = ['Kladivo', 'z Brodu', 'Rezáč', 'Sirný', 'Tesla', 'Měděnec', 'Uhlíř', 'Vrána', 'Kovandová', 'Pražák', 'Holeček', 'z Přístavu', 'Šmíd', 'Severka'];
+const TRAITS: MasterTrait[] = ['STEADY', 'SILENT', 'PRODIGY', 'GREEDY', 'ZEALOT'];
+export const TRAIT_INFO: Record<MasterTrait, { name: string; desc: string }> = {
+  STEADY: { name: 'Rozvážný', desc: 'Ztráty loajality o polovinu menší.' },
+  SILENT: { name: 'Mlčenlivý', desc: 'Sabotáže z jeho dílny se odhalují o třetinu hůř; podstrčené důkazy méně často selžou.' },
+  PRODIGY: { name: 'Zázračné ruce', desc: '+15 % šance na zkrácení výroby navíc.' },
+  GREEDY: { name: 'Hamižný', desc: 'Vyšší mzda, ale za prémie dá víc loajality.' },
+  ZEALOT: { name: 'Zapálený', desc: 'Morální tření dvojnásobné — v obou směrech.' },
+};
+
+const BIOS: Record<WorkshopId, string[]> = {
+  FORGE: ['Vyučil se u císařských zbrojířů, pak utekl před dluhy.', 'Kalí ocel v moči černého kozla. Prý.', 'Bývalá kovářka loďních řetězů z přístavu.'],
+  CARPENTRY: ['Stavěl katedrální lešení, dokud nespadl z věže.', 'Zná každé vlákno jasanu podle zvuku.', 'Bývalý mistr obléhacích strojů, propuštěn za pití.'],
+  ALCHEMY: ['Má spálené obočí a sbírku zakázaných knih.', 'Studovala v klášteře lékařství, pak síru.', 'Tvrdí, že slyší, kdy směs „chce“ vybuchnout.'],
+  LOGISTICS: ['Bývalý quartýrmistr, který ví, kde se ztrácí zásoby.', 'Zámečnice, která otevřela trezor biskupa.', 'Sedlář ze stepi s talentem na šifry.'],
+};
+
+export function generateMaster(host: RngHost & { nextId: number }, specialty?: WorkshopId): Master {
+  const ws: WorkshopId = specialty ?? pick(host, ['FORGE', 'CARPENTRY', 'ALCHEMY', 'LOGISTICS'] as WorkshopId[]);
+  const trait = pick(host, TRAITS);
+  const sympRoll = randRange(host, 0, 1);
+  const sympathy = sympRoll < 0.35 ? 'EMPIRE' : sympRoll < 0.7 ? 'ALLIANCE' : 'NEUTRAL';
+  const wage = randInt(host, 40, 90) + (trait === 'GREEDY' ? 12 : 0);
+  return {
+    id: `m${host.nextId++}`,
+    name: `${pick(host, FIRST)} ${pick(host, LAST)}`,
+    specialty: ws,
+    speedBonus: Math.round((0.2 + (wage - 40) / 250 + (trait === 'PRODIGY' ? 0.15 : 0)) * 100) / 100,
+    dailyWage: wage,
+    loyalty: randInt(host, 50, 80),
+    sympathy,
+    trait,
+    bio: pick(host, BIOS[ws]),
+  };
+}
+
+export const SYMPATHY_NAME: Record<Faction | 'NEUTRAL', string> = {
+  EMPIRE: 'Impérium',
+  ALLIANCE: 'Aliance',
+  NEUTRAL: 'Neutrální',
+};
+
+export function enemyName(f: Faction): string {
+  return FACTION_INFO[enemyOf(f)].short;
+}

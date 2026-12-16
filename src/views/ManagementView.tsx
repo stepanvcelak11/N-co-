@@ -1,0 +1,281 @@
+import { useState } from 'react';
+import { RESOURCE_INFO, WORKSHOP_INFO } from '../engine/catalog';
+import { FACTION_INFO } from '../engine/campaign';
+import { ECONOMY, SYMPATHY_NAME, TRAIT_INFO } from '../engine/economy';
+import {
+  VICTORY,
+  bondValue,
+  buyMaterial,
+  dailyWages,
+  dismissMaster,
+  hireMaster,
+  materialsValue,
+  netWorth,
+  payBonus,
+  sellMaterial,
+  stockValue,
+  totalBonds,
+} from '../engine/simulation';
+import type { ChronicleKind, GameState, Master } from '../engine/types';
+import { RESOURCES } from '../engine/types';
+import { useGame } from '../store/gameStore';
+import { Btn, Empty, Meter, Panel, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
+
+function Market({ game }: { game: GameState }) {
+  const run = useGame((s) => s.run);
+  return (
+    <Panel title="Komoditní trh" right={game.day < game.marketBlockedUntil ? <Tag color="#d97724">cizinecká přirážka</Tag> : undefined} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
+      <ul className="space-y-1.5">
+        {RESOURCES.map((r) => {
+          const info = RESOURCE_INFO[r];
+          const hist = [...game.priceHistory[r]].slice(-10);
+          const prev = hist[hist.length - 2] ?? info.basePrice;
+          const change = ((game.prices[r] - prev) / prev) * 100;
+          const vsBase = game.prices[r] / info.basePrice;
+          return (
+            <li key={r} className="rounded border border-slate-edge bg-slate-raised/30 p-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="w-4 text-center text-brass">{info.icon}</span>
+                <span className="w-14 text-[11px] font-semibold tab:w-16 tab:text-xs">{info.name}</span>
+                <span className="font-mono text-xs text-parchment tab:text-sm">{game.prices[r]}</span>
+                <span className={cx('font-mono text-[10px]', change > 0 ? 'text-warn' : change < 0 ? 'text-alliance' : 'text-ash')}>
+                  {change > 0 ? '▲' : change < 0 ? '▼' : '•'}
+                  {Math.abs(change).toFixed(0)}%
+                </span>
+                <span className="ml-auto">
+                  <Sparkline data={hist} width={72} height={20} color={vsBase > 1.3 ? '#d97724' : '#d4a359'} />
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-1">
+                <span className="mr-auto text-[10px] text-ash">
+                  sklad <span className="font-mono text-parchment">{game.materials[r]}</span>
+                </span>
+                {[1, 5, 10].map((n) => (
+                  <Btn key={n} small onClick={() => run((s) => buyMaterial(s, r, n), 'coins')} disabled={game.gold < game.prices[r] * n}>
+                    +{n}
+                  </Btn>
+                ))}
+                <Btn small variant="ghost" onClick={() => run((s) => sellMaterial(s, r, Math.min(5, s.materials[r])), 'coins')} disabled={game.materials[r] <= 0} title={`Výkup za ${Math.round(ECONOMY.sellBackRatio * 100)} % ceny`}>
+                  −5
+                </Btn>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-1.5 text-[10px] leading-snug text-ash">
+        Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Výkup za {Math.round(ECONOMY.sellBackRatio * 100)} %.
+      </p>
+    </Panel>
+  );
+}
+
+function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameState }) {
+  const run = useGame((s) => s.run);
+  const sympColor = m.sympathy === 'NEUTRAL' ? '#8b909c' : FACTION_INFO[m.sympathy].color;
+  const slotTaken = !!game.workshops[m.specialty].masterId;
+  return (
+    <li className="rounded border border-slate-edge bg-slate-raised/30 p-1.5 text-[11px]">
+      <div className="flex items-center gap-1">
+        <span className="text-brass">{WORKSHOP_INFO[m.specialty].icon}</span>
+        <span className="flex-1 truncate font-semibold">{m.name}</span>
+        <Tag color={sympColor}>{SYMPATHY_NAME[m.sympathy]}</Tag>
+        <Tag color="#d4a359" title={TRAIT_INFO[m.trait].desc}>
+          {TRAIT_INFO[m.trait].name}
+        </Tag>
+      </div>
+      <p className="mt-0.5 text-[10px] italic text-ash">{m.bio}</p>
+      <div className="mt-1 flex items-center gap-2">
+        <div className="flex-1">
+          <Meter value={m.loyalty} color={m.loyalty < 25 ? '#b84438' : m.loyalty < 45 ? '#d97724' : '#388265'} label="Loajalita" right={Math.round(m.loyalty)} thin />
+        </div>
+        <span className="text-[10px] text-ash">
+          {m.dailyWage} zl./d · zrychlení {Math.round(m.speedBonus * 100)} %
+        </span>
+      </div>
+      <div className="mt-1 flex gap-1">
+        {hired ? (
+          <>
+            <Btn small onClick={() => run((s) => payBonus(s, m.id), 'coins')} disabled={game.gold < 150}>
+              Prémie 150 zl.
+            </Btn>
+            <Btn small variant="danger" onClick={() => run((s) => dismissMaster(s, m.id))}>
+              Propustit
+            </Btn>
+          </>
+        ) : (
+          <Btn small variant="brass" onClick={() => run((s) => hireMaster(s, m.id), 'hammer')} disabled={slotTaken || game.gold < m.dailyWage * 3}>
+            {slotTaken ? `${WORKSHOP_INFO[m.specialty].name} obsazena` : `Najmout (nástupné ${m.dailyWage * 3})`}
+          </Btn>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function Staff({ game }: { game: GameState }) {
+  return (
+    <div className="space-y-2">
+      <div>
+        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Vaši mistři ({game.masters.length}/4)</div>
+        {game.masters.length ? <ul className="space-y-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>Žádní mistři.</Empty>}
+      </div>
+      <div>
+        <div className="mb-1 text-[10px] uppercase tracking-wide text-ash">Hostinec U Rezavé podkovy — uchazeči</div>
+        {game.masterPool.length ? <ul className="space-y-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>Nikdo nečeká.</Empty>}
+      </div>
+      <p className="text-[10px] text-ash">Mistr dává šanci zkrátit výrobu o den. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).</p>
+    </div>
+  );
+}
+
+function Ledger({ game }: { game: GameState }) {
+  const y = game.ledger[game.ledger.length - 1];
+  const t = game.todayLedger;
+  const nw = netWorth(game);
+  const goals = [
+    { name: 'Válečný magnát', desc: `jmění ${fmt(nw)} / ${fmt(VICTORY.tycoonNetWorth)} (po 45. dni)`, v: nw / VICTORY.tycoonNetWorth, color: '#d4a359' },
+    {
+      name: 'Architekt míru',
+      desc: `pokladny ${fmt(game.factions.EMPIRE.treasury)} / ${fmt(game.factions.ALLIANCE.treasury)} < ${VICTORY.peaceTreasury} · fronta u mostu: ${game.operation.nodeId === 3 ? 'ano' : 'ne'}`,
+      v: Math.min(1, (2 * VICTORY.peaceTreasury) / Math.max(1, Math.max(0, game.factions.EMPIRE.treasury) + Math.max(0, game.factions.ALLIANCE.treasury))),
+      color: '#388265',
+    },
+    {
+      name: 'Stínový vládce',
+      desc: `důvěra ${Math.round(game.factions.EMPIRE.trust)}/${Math.round(game.factions.ALLIANCE.trust)} ≥ 90 · dluhopisy ${fmt(totalBonds(game))} / ${fmt(VICTORY.shadowBonds)}`,
+      v: Math.min(1, totalBonds(game) / VICTORY.shadowBonds) * Math.min(1, Math.min(game.factions.EMPIRE.trust, game.factions.ALLIANCE.trust) / 90),
+      color: '#b84438',
+    },
+  ];
+  const Block = ({ title, l }: { title: string; l?: GameState['todayLedger'] }) => (
+    <div className="rounded border border-slate-edge p-1.5">
+      <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wide text-ash">
+        <span>{title}</span>
+        {l && (
+          <span className={cx('font-mono', l.income - l.expenses >= 0 ? 'text-alliance' : 'text-empire')}>
+            {l.income - l.expenses >= 0 ? '+' : ''}
+            {fmt(l.income - l.expenses)}
+          </span>
+        )}
+      </div>
+      {l && l.items.length ? (
+        <ul className="space-y-0.5 text-[10px] tab:text-[11px]">
+          {l.items.map((i, k) => (
+            <li key={k} className="flex justify-between gap-2">
+              <span className="truncate text-parchment/85">{i.label}</span>
+              <span className={cx('font-mono', i.amount >= 0 ? 'text-[#8fd0b4]' : 'text-[#d9a49d]')}>{fmt(i.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[10px] italic text-ash">Bez pohybů.</p>
+      )}
+    </div>
+  );
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-1 text-[10px] tab:text-[11px]">
+        {[
+          ['Zlato', game.gold],
+          ['Dluhopisy', bondValue(game)],
+          ['Sklad (60 %)', stockValue(game)],
+          ['Suroviny', materialsValue(game)],
+        ].map(([k, v]) => (
+          <div key={k as string} className="flex justify-between rounded border border-slate-edge px-1.5 py-1">
+            <span className="text-ash">{k}</span>
+            <span className="font-mono">{fmt(v as number)}</span>
+          </div>
+        ))}
+        <div className="col-span-2 flex justify-between rounded border border-brass/50 bg-brass/5 px-1.5 py-1">
+          <span className="text-brass">Čisté jmění</span>
+          <span className="font-mono text-brass">{fmt(nw)} zl.</span>
+        </div>
+        <div className="col-span-2 flex justify-between px-1.5 text-ash">
+          <span>Denní fixní náklady (mzdy, nájem, stráže)</span>
+          <span className="font-mono text-empire">−{fmt(dailyWages(game))}</span>
+        </div>
+      </div>
+      <div className="space-y-1">
+        {goals.map((g) => (
+          <div key={g.name}>
+            <Meter value={g.v * 100} color={g.color} label={g.name} right={`${Math.round(g.v * 100)} %`} thin />
+            <p className="text-[9px] text-ash tab:text-[10px]">{g.desc}</p>
+          </div>
+        ))}
+      </div>
+      <Block title={`Dnes (${game.day}. den)`} l={t} />
+      <Block title={`Včera (${y?.day ?? '-'}. den)`} l={y} />
+    </div>
+  );
+}
+
+const KINDS: { value: ChronicleKind | 'ALL'; label: string }[] = [
+  { value: 'ALL', label: 'Vše' },
+  { value: 'WAR', label: 'Válka' },
+  { value: 'TRADE', label: 'Obchod' },
+  { value: 'WORKSHOP', label: 'Dílna' },
+  { value: 'INTRIGUE', label: 'Intriky' },
+  { value: 'EVENT', label: 'Události' },
+];
+
+function Chronicle({ game }: { game: GameState }) {
+  const [kind, setKind] = useState<ChronicleKind | 'ALL'>('ALL');
+  const entries = [...game.chronicle].reverse().filter((e) => kind === 'ALL' || e.kind === kind || (kind === 'TRADE' && e.kind === 'FINANCE'));
+  return (
+    <div>
+      <div className="mb-1.5 flex flex-wrap gap-1">
+        {KINDS.map((k) => (
+          <button
+            type="button"
+            key={k.value}
+            onClick={() => setKind(k.value)}
+            className={cx('min-h-[28px] rounded border px-2 text-[10px]', kind === k.value ? 'border-brass/60 bg-brass/10 text-brass' : 'border-slate-edge text-ash')}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+      <ul className="space-y-1">
+        {entries.map((e, i) => (
+          <li key={i} className="flex gap-1.5 text-[10px] leading-snug tab:text-[11px]">
+            <span className="w-7 shrink-0 font-mono text-ash">d{e.day}</span>
+            <span className={cx(e.tone === 'good' ? 'text-[#9fd6bf]' : e.tone === 'bad' ? 'text-[#e0a49b]' : e.tone === 'warn' ? 'text-[#f0b67f]' : 'text-parchment/85')}>{e.text}</span>
+          </li>
+        ))}
+        {!entries.length && <Empty>Kronika mlčí.</Empty>}
+      </ul>
+    </div>
+  );
+}
+
+export function ManagementView() {
+  const game = useGame((s) => s.game);
+  const [tab, setTab] = useState<'staff' | 'ledger' | 'chronicle'>('staff');
+  return (
+    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
+      <Market game={game} />
+      <Panel
+        title={tab === 'staff' ? 'Personál' : tab === 'ledger' ? 'Účetní rozvaha' : 'Kronika války'}
+        className="min-h-0"
+        bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2"
+        right={
+          <Seg
+            className="!w-auto"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'staff', label: <span className="px-1">Lidé</span> },
+              { value: 'ledger', label: <span className="px-1">Rozvaha</span> },
+              { value: 'chronicle', label: <span className="px-1">Kronika</span> },
+            ]}
+          />
+        }
+      >
+        {tab === 'staff' && <Staff game={game} />}
+        {tab === 'ledger' && <Ledger game={game} />}
+        {tab === 'chronicle' && <Chronicle game={game} />}
+      </Panel>
+    </div>
+  );
+}

@@ -1,0 +1,306 @@
+// Balance of Iron — core data model. Pure types, no React / DOM.
+
+export type Faction = 'EMPIRE' | 'ALLIANCE';
+export const FACTIONS: readonly Faction[] = ['EMPIRE', 'ALLIANCE'] as const;
+
+export type Resource = 'iron' | 'coal' | 'wood' | 'sulfur' | 'leather';
+export const RESOURCES: readonly Resource[] = ['iron', 'coal', 'wood', 'sulfur', 'leather'] as const;
+export type Materials = Partial<Record<Resource, number>>;
+
+export type WorkshopId = 'FORGE' | 'CARPENTRY' | 'ALCHEMY' | 'LOGISTICS';
+export const WORKSHOPS: readonly WorkshopId[] = ['FORGE', 'CARPENTRY', 'ALCHEMY', 'LOGISTICS'] as const;
+
+export type ItemId =
+  | 'light_blades'
+  | 'heavy_plate'
+  | 'halberds'
+  | 'heavy_crossbows'
+  | 'siege_ram'
+  | 'trebuchet'
+  | 'greek_fire'
+  | 'field_medicine'
+  | 'smoke_bombs'
+  | 'pontoons'
+  | 'winter_gear'
+  | 'cipher_wheels';
+
+export type Quality = 'STANDARD' | 'MASTERWORK' | 'SUBSTITUTE';
+export type Sabotage = 'NONE' | 'BRITTLE_ALLOY' | 'OFF_BALANCE' | 'BACKDOOR_FLAW';
+
+export type OperationStage =
+  | 'APPROACH'
+  | 'BOMBARDMENT'
+  | 'BREACH'
+  | 'URBAN_MELEE'
+  | 'SCOUTING'
+  | 'CROSSING'
+  | 'HOLD_LINE'
+  | 'AMBUSH'
+  | 'TUNNEL_FIGHT'
+  | 'CONSOLIDATION'
+  | 'LAST_STAND'
+  | 'ATTRITION';
+
+export type Weather = 'CLEAR' | 'RAIN' | 'FOG' | 'FROST' | 'STORM';
+
+export type Terrain = 'CITADEL' | 'MINES' | 'FORTRESS' | 'BRIDGE' | 'SWAMP' | 'COALFIELDS' | 'PORT';
+
+/** Which role a side plays in an operation. Some items shine only on defence. */
+export type Role = 'ATTACK' | 'DEFENSE';
+
+export interface ItemDef {
+  id: ItemId;
+  name: string;
+  short: string;
+  workshop: WorkshopId;
+  productionDays: number;
+  materials: Materials;
+  baseSellPrice: number;
+  basePower: number;
+  phaseMultipliers: Partial<Record<OperationStage, number>>;
+  terrainMultipliers: Partial<Record<Terrain, number>>;
+  weatherMultipliers: Partial<Record<Weather, number>>;
+  roleMultipliers: Partial<Record<Role, number>>;
+  /** Flavor: how a brittle batch of this item dies on the field. */
+  failureText: string;
+  /** Alloy-specific names by quality. */
+  qualityNames: Record<Quality, string>;
+  special?: string;
+  icon: string;
+  /** Items that capture intel when a faction orders them. */
+  strategic?: boolean;
+}
+
+export interface Lot {
+  id: number;
+  itemId: ItemId;
+  quality: Quality;
+  sabotage: Sabotage;
+  qty: number;
+  createdDay: number;
+  /** Workshop master who crafted it (for flavor & forensic tracing). */
+  craftedBy?: string;
+  /** Crafted by a SILENT master: sabotage is harder to detect. */
+  stealth?: boolean;
+}
+
+export interface ArsenalLot extends Lot {
+  /** Floating quantity — battlefield wear is fractional. */
+  fqty: number;
+  owner: Faction;
+  fromPlayer: boolean;
+  /** Days this lot has already been on the field. */
+  battleDays: number;
+  detected: boolean;
+}
+
+export interface ProductionOrder {
+  id: number;
+  itemId: ItemId;
+  quality: Quality;
+  sabotage: Sabotage;
+  qty: number;
+  daysTotal: number;
+  daysRemaining: number;
+  /** Faction the sabotage is meant for (flavor + master loyalty). */
+  intendedFor: Faction | null;
+}
+
+export type MasterTrait = 'STEADY' | 'SILENT' | 'PRODIGY' | 'GREEDY' | 'ZEALOT';
+
+export interface Master {
+  id: string;
+  name: string;
+  specialty: WorkshopId;
+  speedBonus: number;
+  dailyWage: number;
+  loyalty: number;
+  sympathy: Faction | 'NEUTRAL';
+  trait: MasterTrait;
+  bio: string;
+}
+
+export interface Workshop {
+  id: WorkshopId;
+  level: number; // 1..3 → capacity
+  masterId: string | null;
+  queue: ProductionOrder[];
+  blockedUntil: number; // day index; production halts while day < blockedUntil
+}
+
+export interface Contract {
+  id: number;
+  faction: Faction;
+  itemId: ItemId;
+  qty: number;
+  delivered: number;
+  pricePerUnit: number;
+  issuedDay: number;
+  deadlineDay: number;
+  express: boolean;
+  haggled: boolean;
+  /** Signed by the player: only signed contracts are penalised when they lapse. */
+  accepted: boolean;
+  /** Minimum quality demanded (inspectors check on delivery). */
+  minQuality?: Quality;
+  note: string;
+}
+
+export interface IntelShard {
+  id: number;
+  about: Faction;
+  text: string;
+  value: number;
+  expiresDay: number;
+  itemId?: ItemId;
+}
+
+export interface NodeDef {
+  id: number;
+  name: string;
+  terrain: Terrain;
+  x: number;
+  y: number;
+  stages: OperationStage[];
+  defenseBonus: number;
+  /** Daily treasury income for the holder. */
+  income: number;
+  description: string;
+}
+
+export interface FactionState {
+  id: Faction;
+  trust: number;
+  suspicion: number;
+  treasury: number;
+  troops: number;
+  morale: number;
+  intelBonusDays: number;
+  exposedUntil: number; // day until which this faction knows the double-game
+  bondsHeld: number; // face value of this faction's bonds the player holds
+  defaulted: boolean;
+  /** Trace of what the faction bought from the player (for reactions). */
+  recentFailures: number;
+  lastMood: string;
+}
+
+export interface BattleLine {
+  side: Faction | 'NEUTRAL';
+  tone: 'good' | 'bad' | 'neutral' | 'sabotage';
+  text: string;
+}
+
+export interface BattleReport {
+  day: number;
+  nodeId: number;
+  stage: OperationStage;
+  stageIndex: number;
+  stageCount: number;
+  weather: Weather;
+  attacker: Faction;
+  powerAttacker: number;
+  powerDefender: number;
+  progressBefore: number;
+  progressAfter: number;
+  lines: BattleLine[];
+  outcome?: 'CAPTURED' | 'REPELLED' | 'STALEMATE';
+}
+
+export interface Operation {
+  nodeId: number;
+  attacker: Faction;
+  stages: OperationStage[];
+  stageIndex: number; // index of the stage to be fought on the current day
+  progress: number;
+  startedDay: number;
+  extraDays: number;
+  /** Rest day before the operation starts (regroup). */
+  regroupDays: number;
+}
+
+export type EndingId =
+  | 'TYCOON'
+  | 'PEACE'
+  | 'SHADOW'
+  | 'ABYSS_TREASON'
+  | 'ABYSS_BANKRUPT'
+  | 'ABYSS_CAPITAL'
+  | 'LAST_STAND_SURVIVED'
+  | 'LAST_STAND_FALLEN'
+  | 'SURVIVOR';
+
+export type ChronicleKind = 'WAR' | 'TRADE' | 'WORKSHOP' | 'INTRIGUE' | 'EVENT' | 'FINANCE';
+
+export interface ChronicleEntry {
+  day: number;
+  kind: ChronicleKind;
+  text: string;
+  tone?: 'good' | 'bad' | 'neutral' | 'warn';
+}
+
+export interface LedgerDay {
+  day: number;
+  income: number;
+  expenses: number;
+  items: { label: string; amount: number }[];
+}
+
+export interface PendingEffect {
+  day: number;
+  kind: string;
+  data?: Record<string, number | string>;
+}
+
+export interface LastStandState {
+  day: number; // 1..3
+  wallHp: number;
+  log: string[];
+}
+
+export interface GameState {
+  version: number;
+  seed: number;
+  rng: number;
+  day: number; // 1..45
+  maxDays: number;
+  gold: number;
+  materials: Record<Resource, number>;
+  prices: Record<Resource, number>;
+  priceHistory: Record<Resource, number[]>;
+  workshops: Record<WorkshopId, Workshop>;
+  masters: Master[]; // hired
+  masterPool: Master[]; // available for hire
+  stock: Lot[];
+  contracts: Contract[];
+  intel: IntelShard[];
+  factions: Record<Faction, FactionState>;
+  arsenal: ArsenalLot[];
+  nodeOwner: (Faction | null)[];
+  operation: Operation;
+  weather: Weather;
+  weatherForecast: Weather;
+  reports: BattleReport[];
+  chronicle: ChronicleEntry[];
+  ledger: LedgerDay[];
+  todayLedger: LedgerDay;
+  pendingEventId: string | null;
+  eventHistory: Record<string, number>;
+  pendingEffects: PendingEffect[];
+  flags: Record<string, number>;
+  nextId: number;
+  ending: EndingId | null;
+  endingText: string | null;
+  lastStand: LastStandState | null;
+  guards: number;
+  marketBlockedUntil: number;
+  stats: {
+    sabotagedDelivered: number;
+    batchesDelivered: number;
+    brittleShattered: number;
+    intelSold: number;
+    peakGold: number;
+    capturedNodes: number;
+  };
+}
+
+export type ActionResult = { state: GameState; ok: boolean; message: string };

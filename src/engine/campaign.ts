@@ -1,0 +1,503 @@
+// Node map, multi-day operations, weather and the daily battle model.
+// Functions prefixed with `mut` mutate a draft GameState (callers clone first).
+import { CATALOG, contextMultiplier, lotName, QUALITY_INFO, STAGE_INFO, WEATHER_INFO } from './catalog';
+import { chance, nextRandom, pick, randRange, type RngHost } from './rng';
+import type {
+  ArsenalLot,
+  BattleLine,
+  BattleReport,
+  Faction,
+  GameState,
+  NodeDef,
+  Operation,
+  OperationStage,
+  Role,
+  Weather,
+} from './types';
+
+export const NODES: NodeDef[] = [
+  {
+    id: 0,
+    name: 'Severní Citadela',
+    terrain: 'CITADEL',
+    x: 70,
+    y: 120,
+    stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE', 'LAST_STAND'],
+    defenseBonus: 1.45,
+    income: 260,
+    description: 'Hlavní město Severního impéria. Čtyři prstence hradeb a katedrála z čedičové lávy.',
+  },
+  {
+    id: 1,
+    name: 'Železné doly',
+    terrain: 'MINES',
+    x: 210,
+    y: 250,
+    stages: ['AMBUSH', 'TUNNEL_FIGHT', 'CONSOLIDATION'],
+    defenseBonus: 1.12,
+    income: 140,
+    description: 'Horský průsmyk a štoly. Kdo drží doly, určuje cenu železa.',
+  },
+  {
+    id: 2,
+    name: 'Hraniční pevnost',
+    terrain: 'FORTRESS',
+    x: 350,
+    y: 110,
+    stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE'],
+    defenseBonus: 1.3,
+    income: 60,
+    description: 'Hvězdicová pevnost s dělostřeleckými baštami. Brána do impéria.',
+  },
+  {
+    id: 3,
+    name: 'Kamenný most',
+    terrain: 'BRIDGE',
+    x: 500,
+    y: 220,
+    stages: ['SCOUTING', 'CROSSING', 'HOLD_LINE'],
+    defenseBonus: 1.12,
+    income: 80,
+    description: 'Sedm oblouků přes Rudou řeku. Pod mostem leží Železný Brod — vaše město.',
+  },
+  {
+    id: 4,
+    name: 'Šeptající bažiny',
+    terrain: 'SWAMP',
+    x: 650,
+    y: 110,
+    stages: ['SCOUTING', 'CROSSING', 'HOLD_LINE'],
+    defenseBonus: 1.1,
+    income: 40,
+    description: 'Rašeliniště, bludičky a utopené vesnice. Plátová zbroj tu je rakev.',
+  },
+  {
+    id: 5,
+    name: 'Uhelné pánve',
+    terrain: 'COALFIELDS',
+    x: 790,
+    y: 250,
+    stages: ['AMBUSH', 'TUNNEL_FIGHT', 'CONSOLIDATION'],
+    defenseBonus: 1.12,
+    income: 140,
+    description: 'Haldy, koksovny a šachty. Kdo drží pánve, určuje cenu uhlí.',
+  },
+  {
+    id: 6,
+    name: 'Svobodný přístav',
+    terrain: 'PORT',
+    x: 930,
+    y: 120,
+    stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE', 'LAST_STAND'],
+    defenseBonus: 1.4,
+    income: 260,
+    description: 'Hlavní město Svobodné aliance. Doky, burza a řetěz přes ústí zálivu.',
+  },
+];
+
+export const CAPITAL: Record<Faction, number> = { EMPIRE: 0, ALLIANCE: 6 };
+export const FACTION_INFO: Record<Faction, { name: string; short: string; envoy: string; color: string; adj: string }> = {
+  EMPIRE: { name: 'Severní impérium', short: 'Impérium', envoy: 'Generál Vane', color: '#b84438', adj: 'imperiální' },
+  ALLIANCE: { name: 'Svobodná aliance', short: 'Aliance', envoy: 'Komisařka Lyra', color: '#388265', adj: 'alianční' },
+};
+
+export const BATTLE = {
+  /** Base troop strength per faction (fresh army). */
+  baseTroops: 420,
+  /** ΔP → progress conversion factor. */
+  progressPerPower: 0.11,
+  /** Max progress swing per day. */
+  maxSwing: 42,
+  noise: 7,
+  winThreshold: 15,
+  maxExtraDays: 2,
+  arsenalWear: 0.32,
+  backdoorBonus: 0.25,
+  cipherBonus: 0.15,
+  intelBonus: 0.15,
+  pontoonPenalty: 0.5,
+  frostPenalty: 0.85,
+  medicineReduction: 0.45,
+  supplyPenaltyPerNode: 0.12,
+  homeBonusPerNode: 0.1,
+  brittleChance: 0.45,
+  brittleMorale: 18,
+};
+
+export function enemyOf(f: Faction): Faction {
+  return f === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+}
+
+export function stageLabel(op: Operation): string {
+  const stage = currentStage(op);
+  const total = op.stages.length + op.extraDays;
+  return `Den ${Math.min(op.stageIndex + 1, total)}/${total}: ${STAGE_INFO[stage].name}`;
+}
+
+export function currentStage(op: Operation): OperationStage {
+  if (op.stageIndex >= op.stages.length) return 'ATTRITION';
+  return op.stages[op.stageIndex];
+}
+
+/** Stage of the battle that will be fought on the next battle day (for express orders). */
+export function nextStage(op: Operation): OperationStage {
+  if (op.regroupDays > 0) return op.stages[0];
+  const i = op.stageIndex + 1;
+  if (i < op.stages.length) return op.stages[i];
+  return 'ATTRITION';
+}
+
+export function createOperation(nodeId: number, attacker: Faction, day: number, regroupDays = 1): Operation {
+  return {
+    nodeId,
+    attacker,
+    stages: [...NODES[nodeId].stages],
+    stageIndex: 0,
+    progress: 0,
+    startedDay: day,
+    extraDays: 0,
+    regroupDays,
+  };
+}
+
+// ---------------------------------------------------------------- weather
+
+export function rollWeather(host: RngHost, day: number, prev: Weather): Weather {
+  // Autumn sliding into winter: frost likelihood grows over the campaign.
+  const winter = Math.min(1, Math.max(0, (day - 18) / 22));
+  if (chance(host, 0.38)) return prev; // persistence
+  const table: { w: Weather; p: number }[] = [
+    { w: 'CLEAR', p: 0.4 - winter * 0.2 },
+    { w: 'RAIN', p: 0.24 - winter * 0.1 },
+    { w: 'FOG', p: 0.18 },
+    { w: 'FROST', p: 0.06 + winter * 0.36 },
+    { w: 'STORM', p: 0.08 },
+  ];
+  const total = table.reduce((s, t) => s + t.p, 0);
+  let r = nextRandom(host) * total;
+  for (const t of table) {
+    r -= t.p;
+    if (r <= 0) return t.w;
+  }
+  return 'CLEAR';
+}
+
+// ---------------------------------------------------------------- battle
+
+export interface SideCalc {
+  faction: Faction;
+  role: Role;
+  base: number;
+  items: number;
+  multiplier: number;
+  total: number;
+  lines: BattleLine[];
+  backdoor: boolean;
+  shattered: number;
+  hasMedicine: boolean;
+  hasWinterGear: boolean;
+  suspicionGain: number;
+}
+
+function sumQty(lots: ArsenalLot[], owner: Faction, itemId: string, honestOnly = false): number {
+  return lots
+    .filter((l) => l.owner === owner && l.itemId === itemId && (!honestOnly || l.sabotage !== 'BRITTLE_ALLOY'))
+    .reduce((s, l) => s + l.fqty, 0);
+}
+
+/** Computes one side's power for today's battle. Mutates arsenal lots (brittle shatter) and rng. */
+export function computeSide(
+  state: GameState,
+  faction: Faction,
+  role: Role,
+  stage: OperationStage,
+  opposingSmoke: boolean,
+): SideCalc {
+  const node = NODES[state.operation.nodeId];
+  const fs = state.factions[faction];
+  const lines: BattleLine[] = [];
+  let suspicionGain = 0;
+  let multiplierPre = 1;
+  let defenseBonus = role === 'DEFENSE' ? node.defenseBonus : 1;
+  if (role === 'DEFENSE' && opposingSmoke && (stage === 'APPROACH' || stage === 'CROSSING' || stage === 'SCOUTING')) {
+    defenseBonus = 1;
+    lines.push({ side: faction, tone: 'bad', text: `Dýmovnice útočníka zahalily pole — ${FACTION_INFO[faction].short} ztrácí výhodu opevnění.` });
+  }
+  const base = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * defenseBonus;
+  // Rubber band: long supply lines weaken the attacker, home ground steels the defender.
+  const distHome = Math.abs(node.id - CAPITAL[faction]);
+  if (role === 'ATTACK' && distHome > 2) {
+    const supply = Math.max(0.6, 1 - BATTLE.supplyPenaltyPerNode * (distHome - 2));
+    multiplierPre *= supply;
+    lines.push({ side: faction, tone: 'bad', text: `Zásobovací linie se táhnou přes ${distHome} uzly — vozy nestíhají (×${supply.toFixed(2)}).` });
+  }
+  if (role === 'DEFENSE' && distHome < 3) {
+    const home = 1 + BATTLE.homeBonusPerNode * (3 - distHome);
+    multiplierPre *= home;
+    lines.push({ side: faction, tone: 'good', text: `Obránci bojují za vlastní domovy (×${home.toFixed(2)}).` });
+  }
+
+  let items = 0;
+  let backdoor = false;
+  let shattered = 0;
+  const myLots = state.arsenal.filter((l) => l.owner === faction && l.fqty > 0.05);
+  for (const lot of myLots) {
+    const def = CATALOG[lot.itemId];
+    const ctx = contextMultiplier(lot.itemId, stage, node.terrain, state.weather, role);
+    let sabMult = 1;
+    const name = lotName(lot.itemId, lot.quality);
+    const det = lot.stealth ? 0.67 : 1;
+    if (lot.sabotage === 'BRITTLE_ALLOY' && ctx > 0.05) {
+      if (chance(state, BATTLE.brittleChance)) {
+        sabMult = 0;
+        shattered += 1;
+        lines.push({
+          side: faction,
+          tone: 'sabotage',
+          text: `Šarže #${lot.id} ${name} (${Math.round(lot.fqty)} ks): ${def.failureText}. Na troskách zůstaly stopy síry.`,
+        });
+        fs.morale = Math.max(5, fs.morale - BATTLE.brittleMorale);
+        suspicionGain += 22;
+        fs.recentFailures += 1;
+        lot.fqty = 0;
+        lot.detected = true;
+        state.stats.brittleShattered += 1;
+      }
+    } else if (lot.sabotage === 'OFF_BALANCE') {
+      sabMult = 0.75;
+      if (!lot.detected && chance(state, 0.3 * det)) {
+        lot.detected = true;
+        suspicionGain += 4;
+        lines.push({ side: faction, tone: 'sabotage', text: `Zbrojíři si stěžují, že ${name} z šarže #${lot.id} „táhnou doleva“. Zatím to svádějí na nováčky.` });
+      }
+    } else if (lot.sabotage === 'BACKDOOR_FLAW' && ctx > 0.05) {
+      backdoor = true;
+      if (!lot.detected && chance(state, 0.35 * det)) {
+        lot.detected = true;
+        suspicionGain += 10;
+        lines.push({ side: faction, tone: 'sabotage', text: `Nepřítel jako by znal slabinu šarže #${lot.id} (${name}). Polní kaplan mluví o zradě.` });
+      }
+    }
+    if (lot.quality === 'SUBSTITUTE' && !lot.detected && lot.battleDays >= 1 && chance(state, 0.18 * det)) {
+      lot.detected = true;
+      suspicionGain += 5;
+      lines.push({ side: faction, tone: 'sabotage', text: `${name} (šarže #${lot.id}) se opotřebovaly podezřele rychle — náhražkový kov.` });
+    }
+    const p = def.basePower * lot.fqty * ctx * QUALITY_INFO[lot.quality].powerMult * sabMult;
+    items += p;
+  }
+
+  let multiplier = multiplierPre;
+  const ciphers = sumQty(state.arsenal, faction, 'cipher_wheels', true);
+  if (ciphers >= 0.9) {
+    multiplier += BATTLE.cipherBonus;
+    lines.push({ side: faction, tone: 'good', text: `Šifrovací válce drží spojení mezi prapory (+15 % koordinace).` });
+  }
+  if (fs.intelBonusDays > 0) {
+    multiplier += BATTLE.intelBonus;
+    lines.push({ side: faction, tone: 'good', text: `Koupené zpravodajství odhalilo rozestavení nepřítele (+15 %).` });
+  }
+  const hasMedicine = sumQty(state.arsenal, faction, 'field_medicine', true) >= 0.9;
+  const hasWinterGear = sumQty(state.arsenal, faction, 'winter_gear', true) >= 0.9;
+  if (role === 'ATTACK' && (node.terrain === 'BRIDGE' || node.terrain === 'SWAMP')) {
+    const pont = sumQty(state.arsenal, faction, 'pontoons', true);
+    if (stage === 'CROSSING' && pont < 0.9) {
+      multiplier *= BATTLE.pontoonPenalty;
+      lines.push({ side: faction, tone: 'bad', text: `Bez pontonů se útočníci brodí po prsa v proudu (−50 %).` });
+    } else if (stage === 'HOLD_LINE' && pont < 0.9) {
+      multiplier *= 0.8;
+      lines.push({ side: faction, tone: 'bad', text: `Posily nemají přes vodu jak dorazit (−20 %).` });
+    }
+  }
+  if ((state.weather === 'FROST' || node.terrain === 'MINES') && !hasWinterGear) {
+    multiplier *= BATTLE.frostPenalty;
+    lines.push({
+      side: faction,
+      tone: 'bad',
+      text: state.weather === 'FROST' ? `Mráz bere prsty i odvahu — chybí zimní výstroj (−15 %).` : `Ledový vítr v průsmyku vysiluje vojáky bez výstroje (−15 %).`,
+    });
+  }
+
+  return {
+    faction,
+    role,
+    base,
+    items,
+    multiplier,
+    total: (base + items) * multiplier,
+    lines,
+    backdoor,
+    shattered,
+    hasMedicine,
+    hasWinterGear,
+    suspicionGain,
+  };
+}
+
+const stageVictoryLines: Partial<Record<OperationStage, string[]>> = {
+  APPROACH: ['Kolony se probily přes zorané pole až k příkopu.', 'Obránci kropili pole šípy, ale linie postoupila.'],
+  BOMBARDMENT: ['Kameny praků otevřely v bastionu černou díru.', 'Kuše smetly hradbu, obránci se kryjí za cimbuřím.'],
+  BREACH: ['Brána povolila po čtyřicátém úderu beranidla.', 'Obrněnci se natlačili do trhliny v hradbě.'],
+  URBAN_MELEE: ['Ulice hoří, každý dům se dobývá zvlášť.', 'V zádveří kostela se bojovalo nožem a ohněm.'],
+  SCOUTING: ['Hlídky našly brod pod pátým obloukem.', 'Zvědové zmapovali hlídky na protějším břehu.'],
+  CROSSING: ['Pontony se zakously do bahna druhého břehu.', 'Řeka byla rudá, ale předvoj se uchytil.'],
+  HOLD_LINE: ['Lesy pík odrazily tři protiútoky.', 'Předmostí se drží, i když se zákopy plní vodou.'],
+  AMBUSH: ['Kuše ze skal rozprášily zásobovací kolonu.', 'Průsmyk zavalily kameny a nepřítel uvízl.'],
+  TUNNEL_FIGHT: ['V šachtách se bojovalo při světle hořící smoly.', 'Horníci ukázali tajnou chodbu za linii.'],
+  CONSOLIDATION: ['Ženisté vztyčili palisády kolem těžních věží.', 'Poslední ohniska odporu vyhořela.'],
+  LAST_STAND: ['Poslední prstenec hradeb se otřásá.', 'Gardisté bojují na schodech paláce.'],
+  ATTRITION: ['Zákopy se plní blátem a mrtvými. Nikdo neustoupil.', 'Hlad a úplavice zabíjejí víc než meče.'],
+};
+
+/** Resolves today's battle day of the current operation. Mutates state. Returns the report. */
+export function mutResolveBattleDay(state: GameState): BattleReport {
+  const op = state.operation;
+  const stage = currentStage(op);
+  const node = NODES[op.nodeId];
+  const att = op.attacker;
+  const def = enemyOf(att);
+  const smokeAtt = sumQty(state.arsenal, att, 'smoke_bombs', true) >= 0.9;
+
+  const A = computeSide(state, att, 'ATTACK', stage, false);
+  const D = computeSide(state, def, 'DEFENSE', stage, smokeAtt);
+  let pAtt = A.total;
+  let pDef = D.total;
+  const lines: BattleLine[] = [];
+  if (A.backdoor) {
+    pDef *= 1 + BATTLE.backdoorBonus;
+    lines.push({ side: def, tone: 'sabotage', text: `${FACTION_INFO[def].short} využívá konstrukční slabinu nepřátelské výzbroje (+25 % síly).` });
+  }
+  if (D.backdoor) {
+    pAtt *= 1 + BATTLE.backdoorBonus;
+    lines.push({ side: att, tone: 'sabotage', text: `${FACTION_INFO[att].short} útočí přesně tam, kde má obránce vadnou výzbroj (+25 % síly).` });
+  }
+
+  const before = op.progress;
+  const delta = pAtt - pDef;
+  let swing = delta * BATTLE.progressPerPower + randRange(state, -BATTLE.noise, BATTLE.noise);
+  swing = Math.max(-BATTLE.maxSwing, Math.min(BATTLE.maxSwing, swing));
+  op.progress = Math.max(-100, Math.min(100, op.progress + swing));
+
+  // Losses: loser bleeds more; medicine softens it; frost hurts the unequipped.
+  const attWon = swing > 0;
+  const lossFor = (side: SideCalc, won: boolean) => {
+    let troopLoss = won ? 2.5 : 4 + Math.min(4, Math.abs(swing) / 10);
+    let moraleLoss = won ? -2 : 5 + Math.min(5, Math.abs(swing) / 8);
+    if ((state.weather === 'FROST' || node.terrain === 'MINES') && !side.hasWinterGear) {
+      troopLoss += 1.5;
+      moraleLoss += 1.5;
+    }
+    if (side.hasMedicine) {
+      troopLoss *= 1 - BATTLE.medicineReduction;
+      if (moraleLoss > 0) moraleLoss *= 1 - BATTLE.medicineReduction;
+    }
+    const fs = state.factions[side.faction];
+    fs.troops = Math.max(20, fs.troops - troopLoss);
+    fs.morale = Math.max(5, Math.min(100, fs.morale - moraleLoss));
+    return { troopLoss, moraleLoss };
+  };
+  const la = lossFor(A, attWon);
+  const ld = lossFor(D, !attWon);
+
+  const flavour = pick(state, stageVictoryLines[stage] ?? ['Boj pokračuje.']);
+  lines.unshift({
+    side: attWon ? att : def,
+    tone: 'neutral',
+    text: `${STAGE_INFO[stage].name} u ${node.name} (${WEATHER_INFO[state.weather].name.toLowerCase()}): ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} získává navrch (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`,
+  });
+  lines.push(...A.lines, ...D.lines);
+  if (A.hasMedicine) lines.push({ side: att, tone: 'good', text: `Polní masti zachránily mnoho raněných (ztráty −45 %).` });
+  if (D.hasMedicine) lines.push({ side: def, tone: 'good', text: `Ranhojiči obránců mají dost mastí (ztráty −45 %).` });
+  lines.push({
+    side: 'NEUTRAL',
+    tone: 'neutral',
+    text: `Ztráty: ${FACTION_INFO[att].short} −${la.troopLoss.toFixed(1)} % vojska, ${FACTION_INFO[def].short} −${ld.troopLoss.toFixed(1)} % vojska.`,
+  });
+
+  // Suspicion from sabotage evidence lands on the faction that suffered it.
+  state.factions[att].suspicion = Math.min(100, state.factions[att].suspicion + A.suspicionGain);
+  state.factions[def].suspicion = Math.min(100, state.factions[def].suspicion + D.suspicionGain);
+
+  // Intel bonus lasts one battle phase.
+  for (const f of [att, def]) if (state.factions[f].intelBonusDays > 0) state.factions[f].intelBonusDays -= 1;
+
+  // Wear and tear: arsenals are consumed by fighting.
+  for (const lot of state.arsenal) {
+    if (lot.owner !== att && lot.owner !== def) continue;
+    let wear = BATTLE.arsenalWear;
+    if (lot.itemId === 'pontoons' && stage === 'CROSSING') wear = 0.55;
+    if (lot.itemId === 'smoke_bombs' || lot.itemId === 'greek_fire') wear = 0.5;
+    if (lot.itemId === 'cipher_wheels') wear = 0.12;
+    if (lot.itemId === 'winter_gear') wear = 0.15;
+    lot.fqty *= 1 - wear;
+    lot.battleDays += 1;
+  }
+  state.arsenal = state.arsenal.filter((l) => l.fqty > 0.15);
+
+  return {
+    day: state.day,
+    nodeId: op.nodeId,
+    stage,
+    stageIndex: op.stageIndex,
+    stageCount: op.stages.length + op.extraDays,
+    weather: state.weather,
+    attacker: att,
+    powerAttacker: Math.round(pAtt),
+    powerDefender: Math.round(pDef),
+    progressBefore: Math.round(before),
+    progressAfter: Math.round(op.progress),
+    lines,
+  };
+}
+
+export type OperationOutcome = 'CAPTURED' | 'REPELLED' | 'STALEMATE' | null;
+
+/**
+ * Advances the operation after a battle day. Returns the outcome if the operation ended.
+ * Moves the front and starts a new operation (with a regroup day).
+ */
+export function mutAdvanceOperation(state: GameState): { outcome: OperationOutcome; capitalFallen: Faction | null } {
+  const op = state.operation;
+  op.stageIndex += 1;
+  const totalDays = op.stages.length + op.extraDays;
+  if (op.stageIndex < totalDays) return { outcome: null, capitalFallen: null };
+
+  const att = op.attacker;
+  const def = enemyOf(att);
+  let outcome: OperationOutcome;
+  if (op.progress > BATTLE.winThreshold) outcome = 'CAPTURED';
+  else if (op.progress < -BATTLE.winThreshold) outcome = 'REPELLED';
+  else if (op.extraDays < BATTLE.maxExtraDays) {
+    op.extraDays += 1;
+    return { outcome: null, capitalFallen: null };
+  } else outcome = 'STALEMATE';
+
+  let capitalFallen: Faction | null = null;
+  const dir = att === 'EMPIRE' ? 1 : -1;
+  if (outcome === 'CAPTURED') {
+    state.nodeOwner[op.nodeId] = att;
+    state.stats.capturedNodes += 1;
+    if (op.nodeId === CAPITAL[def]) {
+      capitalFallen = def;
+    } else {
+      const next = op.nodeId + dir;
+      state.operation = createOperation(next, att, state.day + 1);
+    }
+    // Victors gain morale, losers lose
+    state.factions[att].morale = Math.min(100, state.factions[att].morale + 4);
+    state.factions[def].morale = Math.max(5, state.factions[def].morale - 8);
+  } else if (outcome === 'REPELLED') {
+    state.nodeOwner[op.nodeId] = def;
+    const counter = op.nodeId - dir;
+    state.factions[def].morale = Math.min(100, state.factions[def].morale + 8);
+    state.factions[att].morale = Math.max(5, state.factions[att].morale - 6);
+    state.operation = createOperation(counter, def, state.day + 1);
+  } else {
+    // Stalemate: the line holds; whoever has better morale takes the initiative,
+    // and the next operation is fought on the same node.
+    const nextAtt = state.factions.EMPIRE.morale >= state.factions.ALLIANCE.morale ? 'EMPIRE' : 'ALLIANCE';
+    const target = state.nodeOwner[op.nodeId] === nextAtt ? op.nodeId + (nextAtt === 'EMPIRE' ? 1 : -1) : op.nodeId;
+    state.operation = createOperation(target, nextAtt, state.day + 1, 2);
+  }
+  return { outcome, capitalFallen };
+}
