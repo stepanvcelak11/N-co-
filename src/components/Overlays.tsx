@@ -13,6 +13,7 @@ import { Btn, Modal, cx, fmt } from './ui';
 import { Medallion, TownScene } from '../art/scenes';
 import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
 import { STATUS } from '../theme';
+import { ledgerLook } from './ledgerIcon';
 import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
 import type { ChronicleKind } from '../engine/types';
@@ -135,8 +136,11 @@ export function DayReportModal() {
               </div>
               <ul className="mt-1 space-y-0.5 text-[10px]">
                 {[...ledger.items].sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount)).slice(0, 3).map((it, i) => (
-                  <li key={i} className="flex justify-between gap-2">
-                    <span className="truncate text-parchment/80">{it.label}</span>
+                  <li key={i} className="flex items-center gap-1.5">
+                    <span className="w-4 shrink-0 text-center" style={{ color: ledgerLook(it.label, it.amount).color }} aria-hidden>
+                      {ledgerLook(it.label, it.amount).icon}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-parchment/80">{it.label}</span>
                     <span className={cx('font-mono', it.amount >= 0 ? 'text-[#4cc38a]' : 'text-[#e5584a]')}>
                       {it.amount >= 0 ? '+' : '−'}
                       {fmt(Math.abs(it.amount))}

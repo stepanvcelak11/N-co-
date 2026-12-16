@@ -23,6 +23,7 @@ import { MasterAvatar } from '../art/portraits';
 import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
+import { ledgerLook } from '../components/ledgerIcon';
 
 function Market({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
@@ -283,6 +284,54 @@ function GoalCard({ g }: { g: Goal }) {
   );
 }
 
+/** One day's money movements: icon per kind, amount bar relative to the day's biggest item. */
+function DayBlock({ title, l }: { title: string; l?: GameState['todayLedger'] }) {
+  const net = l ? l.income - l.expenses : 0;
+  const max = l ? Math.max(1, ...l.items.map((i) => Math.abs(i.amount))) : 1;
+  return (
+    <div className="rounded border border-slate-edge p-1.5">
+      <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-ash">
+        <span className="flex-1">{title}</span>
+        {l && l.items.length > 0 && (
+          <>
+            <span className="font-mono normal-case text-[#4cc38a]">+{fmt(l.income)}</span>
+            <span className="font-mono normal-case text-[#e5584a]">−{fmt(l.expenses)}</span>
+            <Pill kind={net >= 0 ? 'good' : 'bad'} solid>
+              {net >= 0 ? '+' : ''}
+              {fmt(net)}
+            </Pill>
+          </>
+        )}
+      </div>
+      {l && l.items.length ? (
+        <ul className="space-y-0.5 text-[10px] tab:text-[11px]">
+          {l.items.map((i, k) => {
+            const look = ledgerLook(i.label, i.amount);
+            const pos = i.amount >= 0;
+            return (
+              <li key={k} className="flex items-center gap-1.5">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded text-[11px]" style={{ background: `${look.color}22`, color: look.color }} aria-hidden>
+                  {look.icon}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-parchment/90">{i.label}</span>
+                <span className="hidden h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[#0a0c0f] sm:block">
+                  <span className="block h-full rounded-full" style={{ width: `${(Math.abs(i.amount) / max) * 100}%`, background: pos ? '#4cc38a' : '#e5584a', marginLeft: pos ? 0 : 'auto' }} />
+                </span>
+                <span className={cx('w-14 shrink-0 text-right font-mono', pos ? 'text-[#8fd0b4]' : 'text-[#e99a90]')}>
+                  {pos ? '+' : ''}
+                  {fmt(i.amount)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-[10px] italic text-ash">Bez pohybů.</p>
+      )}
+    </div>
+  );
+}
+
 function Ledger({ game }: { game: GameState }) {
   const y = game.ledger[game.ledger.length - 1];
   const t = game.todayLedger;
@@ -321,31 +370,6 @@ function Ledger({ game }: { game: GameState }) {
       ],
     },
   ];
-  const Block = ({ title, l }: { title: string; l?: GameState['todayLedger'] }) => (
-    <div className="rounded border border-slate-edge p-1.5">
-      <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wide text-ash">
-        <span>{title}</span>
-        {l && (
-          <span className={cx('font-mono', l.income - l.expenses >= 0 ? 'text-alliance' : 'text-empire')}>
-            {l.income - l.expenses >= 0 ? '+' : ''}
-            {fmt(l.income - l.expenses)}
-          </span>
-        )}
-      </div>
-      {l && l.items.length ? (
-        <ul className="space-y-0.5 text-[10px] tab:text-[11px]">
-          {l.items.map((i, k) => (
-            <li key={k} className="flex justify-between gap-2">
-              <span className="truncate text-parchment/85">{i.label}</span>
-              <span className={cx('font-mono', i.amount >= 0 ? 'text-[#8fd0b4]' : 'text-[#d9a49d]')}>{fmt(i.amount)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-[10px] italic text-ash">Bez pohybů.</p>
-      )}
-    </div>
-  );
   const comp = [
     { k: 'Zlato', v: Math.max(0, game.gold), c: '#d4a359' },
     { k: 'Dluhopisy', v: bondValue(game), c: '#8f7bb8' },
@@ -395,8 +419,8 @@ function Ledger({ game }: { game: GameState }) {
           ))}
         </div>
       </div>
-      <Block title={`Dnes (${game.day}. den)`} l={t} />
-      <Block title={`Včera (${y?.day ?? '-'}. den)`} l={y} />
+      <DayBlock title={`Dnes (${game.day}. den)`} l={t} />
+      <DayBlock title={`Včera (${y?.day ?? '-'}. den)`} l={y} />
     </div>
   );
 }
