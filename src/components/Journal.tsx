@@ -85,7 +85,7 @@ export function JournalModal() {
               <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">Čeká na vás</h3>
               <Lines lines={todo} empty="Nic naléhavého. Můžete klidně ukončit den." />
               <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">Válka</h3>
-              <StrengthBar game={game} note={t.text} />
+              <StrengthBar game={game} note={t.threatened ? t.text : ""} />
             </section>
             <section>
               <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">Rozběhnuté</h3>
@@ -235,7 +235,7 @@ function StrengthBar({ game, note }: { game: GameState; note: string }) {
         <span className="absolute inset-y-0 left-1/2 w-0.5 bg-parchment/80" />
       </div>
       <p className={cx('mt-1 font-semibold', ratio >= 1.5 ? 'text-[#f3c0b8]' : ratio >= 1.12 ? 'text-[#f5cf9f]' : 'text-[#a9e0cf]')}>{verdict}</p>
-      <p className="text-ash">Fronta: {note}</p>
+      {note && <p className="font-semibold text-[#f0a33c]">⚠ {note}</p>}
     </div>
   );
 }
