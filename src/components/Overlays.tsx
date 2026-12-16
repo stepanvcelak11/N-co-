@@ -350,7 +350,18 @@ export function SettingsModal() {
           <Btn variant="brass" onClick={() => downloadSave(exportSave(game), `balance-of-iron-den${game.day}.json`)}>
             ⤓ Exportovat pozici
           </Btn>
+          <Btn
+            onClick={() => {
+              navigator.clipboard
+                ?.writeText(exportSave(game))
+                .then(() => setErr('Pozice zkopírována do schránky.'))
+                .catch(() => setErr('Schránka není dostupná — použijte export do souboru.'));
+            }}
+          >
+            ⧉ Kopírovat pozici
+          </Btn>
           <Btn onClick={() => fileRef.current?.click()}>⤒ Importovat pozici</Btn>
+
           <input
             ref={fileRef}
             type="file"
