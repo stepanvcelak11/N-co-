@@ -9,6 +9,7 @@ import { ItemIcon } from './icons';
 export const CHART: Record<Faction, string> = { EMPIRE: '#cf4f3c', ALLIANCE: '#24a89a' };
 export const CHART_TROOPS: Record<Faction, string> = { EMPIRE: '#7d3a31', ALLIANCE: '#1f6660' };
 const fmt = (n: number) => Math.round(n).toLocaleString('cs-CZ');
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 function partLabel(p: ForcePart): string {
   if (p.kind === 'TROOPS') return 'Vojsko, morálka a opevnění';
@@ -110,51 +111,71 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
 }
 
 /** Daily income (up) vs expenses (down), last N days, with hover readout. */
-export function LedgerChart({ ledger, days = 14, height = 90 }: { ledger: LedgerDay[]; days?: number; height?: number }) {
+export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: LedgerDay[]; days?: number; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const data = ledger.slice(-days);
   if (!data.length) return <p className="text-[11px] italic text-ash">Účetní kniha je zatím prázdná.</p>;
   const max = Math.max(1, ...data.map((d) => Math.max(d.income, d.expenses)));
-  const W = 300;
+  const W = 560;
+  const PAD = 30; // room for the axis labels on the left
   const mid = height / 2;
-  const bw = W / data.length;
+  // Fixed slots so a young ledger does not draw a few huge bars; newest day on the right.
+  const slots = Math.max(days, data.length);
+  const bw = (W - PAD) / slots;
+  const off = slots - data.length;
   const h = hover !== null ? data[hover] : data[data.length - 1];
+  const net = h.income - h.expenses;
+  const y = (v: number) => mid - (v / max) * (mid - 6);
+  const netPts = data.map((d, i) => `${PAD + (off + i) * bw + bw / 2},${y(d.income - d.expenses)}`).join(' ');
+  const short = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`);
   return (
     <div>
-      <div className="mb-1 flex items-baseline gap-2 text-[10px] text-ash">
-        <span>{h.day}. den</span>
-        <span className="font-mono text-parchment">+{fmt(h.income)}</span>
-        <span className="font-mono text-parchment">−{fmt(h.expenses)}</span>
-        <span className={h.income - h.expenses >= 0 ? 'font-mono text-[#7fd1c6]' : 'font-mono text-[#f0a69c]'}>
-          = {h.income - h.expenses >= 0 ? '+' : ''}
-          {fmt(h.income - h.expenses)} zl.
+      <div className="mb-1 flex flex-wrap items-baseline gap-2 text-[10px] text-ash">
+        <span className="rounded-full bg-slate-raised px-1.5 font-semibold text-parchment">{h.day}. den</span>
+        <span className="font-mono text-[#4cc38a]">+{fmt(h.income)}</span>
+        <span className="font-mono text-[#e5584a]">−{fmt(h.expenses)}</span>
+        <span className={cx('rounded px-1 font-mono font-semibold', net >= 0 ? 'bg-[#4cc38a22] text-[#4cc38a]' : 'bg-[#e5584a22] text-[#f0a69c]')}>
+          = {net >= 0 ? '+' : ''}
+          {fmt(net)} zl.
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${height}`} className="w-full" style={{ height }} onMouseLeave={() => setHover(null)}>
-        <line x1="0" x2={W} y1={mid} y2={mid} stroke="#2a2f3a" />
+      <svg viewBox={`0 0 ${W} ${height}`} className="h-auto w-full" onMouseLeave={() => setHover(null)}>
+        <rect x={PAD} y="0" width={W - PAD} height={mid} fill="#4cc38a" opacity="0.04" />
+        <rect x={PAD} y={mid} width={W - PAD} height={mid} fill="#e5584a" opacity="0.04" />
+        <text x={PAD - 3} y="9" textAnchor="end" fontSize="10" fill="#4cc38a">+{short(max)}</text>
+        <text x={PAD - 3} y={mid + 3} textAnchor="end" fontSize="10" fill="#8b909c">0</text>
+        <text x={PAD - 3} y={height - 2} textAnchor="end" fontSize="10" fill="#e5584a">−{short(max)}</text>
         {data.map((d, i) => {
-          const x = i * bw + 2;
-          const w = Math.max(2, bw - 4);
-          const hi = (d.income / max) * (mid - 4);
-          const he = (d.expenses / max) * (mid - 4);
+          const x = PAD + (off + i) * bw + 1.5;
+          const w = Math.max(2, bw - 3);
+          const hi = (d.income / max) * (mid - 6);
+          const he = (d.expenses / max) * (mid - 6);
           const dim = hover !== null && hover !== i;
           return (
-            <g key={d.day} opacity={dim ? 0.45 : 1}>
-              {hi > 0 && <rect x={x} y={mid - hi - 1} width={w} height={hi} rx="2" fill="#24a89a" />}
-              {he > 0 && <rect x={x} y={mid + 1} width={w} height={he} rx="2" fill="#cf4f3c" />}
-              <rect x={i * bw} y="0" width={bw} height={height} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
+            <g key={d.day} opacity={dim ? 0.4 : 1}>
+              {hi > 0 && <rect x={x} y={mid - hi} width={w} height={hi} rx="1.5" fill="#4cc38a" />}
+              {he > 0 && <rect x={x} y={mid} width={w} height={he} rx="1.5" fill="#e5584a" />}
+              <rect x={PAD + (off + i) * bw} y="0" width={bw} height={height} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
             </g>
           );
         })}
+        <line x1={PAD} x2={W} y1={mid} y2={mid} stroke="#8b909c" strokeWidth="1" />
+        {data.length > 1 && <polyline points={netPts} fill="none" stroke="#f2c14e" strokeWidth="1.5" strokeLinejoin="round" pointerEvents="none" />}
+        {data.map((d, i) => (
+          <circle key={d.day} cx={PAD + (off + i) * bw + bw / 2} cy={y(d.income - d.expenses)} r={hover === i ? 3 : 2} fill="#f2c14e" stroke="#0d0f12" strokeWidth="0.8" pointerEvents="none" />
+        ))}
       </svg>
       <div className="flex justify-between text-[9px] text-ash">
         <span>{data[0].day}. den</span>
         <span className="flex gap-2">
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-sm bg-[#24a89a]" /> příjmy
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#4cc38a]" /> příjmy
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-sm bg-[#cf4f3c]" /> výdaje
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#e5584a]" /> výdaje
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="inline-block h-0.5 w-3 bg-[#f2c14e]" /> zisk dne
           </span>
         </span>
         <span>{data[data.length - 1].day}. den</span>
