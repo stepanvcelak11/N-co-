@@ -254,6 +254,7 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 12. **Konec hry:** graf pokladny přes celou válku (zpětně dopočítaný z účetní knihy, vyznačené maximum), pruh fronty po uzlech v barvách frakcí, poměr vyhraných bitev a barevné dlaždice statistik s ikonami (šedé, když je hodnota nulová). Celý pětidenní průvodce znovu prošel E2E testem na třech velikostech obrazovky.
 13. **Pult zpravodajství na počítači:** tři stejně široké sloupce; nadpisy sekcí se nelámou a nápověda je pod nimi celá (dřív useknutá). Tlačítka mají akci vlevo a cenu s mincí vpravo, čísla účinku jsou v nápovědě sekce.
 14. **Personál:** přehled obsazení dílen (čtyři dlaždice v barvách dílen s portrétem mistra a pruhem loajality, prázdné místo čárkovaně), karty mistrů s proužkem a odznakem dílny, štítky sympatie v barvě frakce, mzda a zrychlení jako štítky a červené varování „hrozí útěk“ pod 25 loajality.
+15. **Přístupnost:** výrazný zlatý fokus pro ovládání klávesnicí na všech ovládacích prvcích, aria popisky u tlačítek jen s ikonou, `aria-current` v navigaci, `aria-pressed` u přepínačů, modální okna jako `role=dialog`. Při systémovém „omezit pohyb“ se animace vypnou. Tlačítka s cenou (Noční návštěva, prodej zpráv) mají jednotný tvar akce vlevo, mince s cenou vpravo.
 
 ## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.

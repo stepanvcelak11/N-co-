@@ -201,7 +201,7 @@ function RivalBox({ game }: { game: GameState }) {
         onClick={() => run(sabotageRival, 'hammer')}
         title={`${Math.round(RIVAL.sabotageSuccess * 100)} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`}
       >
-        {cooldown > 0 ? `Noční návštěva za ${cooldown} d` : `Noční návštěva u Grimmů · ${RIVAL.sabotageCost} zl.`}
+        {cooldown > 0 ? `🌙 Noční návštěva za ${cooldown} d` : <CostLabel label="🌙 Noční návštěva u Grimmů" cost={RIVAL.sabotageCost} />}
       </Btn>
     </div>
   );
@@ -228,7 +228,7 @@ function IntelDesk({ game }: { game: GameState }) {
                     <Tag color={FACTION_INFO[i.about].color}>o {FACTION_INFO[i.about].short}</Tag>
                     <span className="text-[10px] text-ash">platí do {i.expiresDay}. dne</span>
                     <Btn small className="ml-auto" variant={buyer === 'EMPIRE' ? 'empire' : 'alliance'} disabled={isExposed(game, buyer)} onClick={() => run((s) => sellIntel(s, i.id), 'coins')}>
-                      Prodat {FACTION_INFO[buyer].short} · {fmt(i.value)}
+                      <CostLabel label={`Prodat → ${FACTION_INFO[buyer].short}`} cost={i.value} />
                     </Btn>
                   </div>
                 </li>
@@ -348,7 +348,7 @@ function SectionHead({ icon, color, title, hint }: { icon: string; color: string
 /** Button label with the action on the left and its price on the right. */
 function CostLabel({ label, cost }: { label: string; cost: number }) {
   return (
-    <span className="flex w-full items-center justify-between gap-1 whitespace-nowrap">
+    <span className="flex w-full items-center justify-between gap-2 whitespace-nowrap">
       <span className="truncate">{label}</span>
       <span className="flex shrink-0 items-center gap-0.5 font-mono">
         <Coin size={10} />

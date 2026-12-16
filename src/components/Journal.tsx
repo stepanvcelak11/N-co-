@@ -63,7 +63,7 @@ export function JournalModal() {
       <div className="flex items-center gap-2 border-b border-slate-edge px-3 py-2">
         <span className="text-lg">📖</span>
         <h2 className="flex-1 font-display text-base tracking-wide text-brass tab:text-lg">Zápisník · den {Math.min(game.day, game.maxDays)}</h2>
-        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setOpen(false)} title="Zavřít (J)">
+        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setOpen(false)} title="Zavřít (J)" aria-label="Zavřít (J)">
           ✕
         </button>
       </div>
@@ -134,12 +134,12 @@ export function JournalModal() {
               <ul className="flex flex-col gap-1">
                 {[...notes].sort((a, b) => Number(a.done) - Number(b.done) || b.id - a.id).map((n) => (
                   <li key={n.id} className="flex items-center gap-2 rounded border border-slate-edge bg-coal/40 px-2 py-1">
-                    <button type="button" onClick={() => toggleNote(n.id)} className={cx('grid h-7 w-7 shrink-0 place-items-center rounded border', n.done ? 'border-alliance bg-alliance/30 text-parchment' : 'border-slate-edge text-ash')} title="Hotovo">
+                    <button type="button" onClick={() => toggleNote(n.id)} className={cx('grid h-7 w-7 shrink-0 place-items-center rounded border', n.done ? 'border-alliance bg-alliance/30 text-parchment' : 'border-slate-edge text-ash')} title="Hotovo" aria-label="Hotovo">
                       {n.done ? '✓' : ''}
                     </button>
                     <span className={cx('flex-1 text-xs tab:text-sm', n.done && 'text-ash line-through')}>{n.text}</span>
                     <span className="text-[10px] text-ash">den {n.day}</span>
-                    <button type="button" onClick={() => removeNote(n.id)} className="grid h-7 w-7 place-items-center text-ash hover:text-empire" title="Smazat">
+                    <button type="button" onClick={() => removeNote(n.id)} className="grid h-7 w-7 place-items-center text-ash hover:text-empire" title="Smazat" aria-label="Smazat">
                       🗑
                     </button>
                   </li>
@@ -198,7 +198,7 @@ export function JournalButton() {
   const n = dayChecklist(game).length + (game.notes ?? []).filter((x) => !x.done).length;
   return (
     <span data-tut="journal" className="inline-flex">
-      <button type="button" onClick={() => setOpen(true)} className="relative grid h-8 min-w-[32px] place-items-center rounded px-1 text-ash hover:text-parchment tab:gap-1 tab:px-2" title="Zápisník: přehled, plán, historie (J)">
+      <button type="button" onClick={() => setOpen(true)} className="relative grid h-8 min-w-[32px] place-items-center rounded px-1 text-ash hover:text-parchment tab:gap-1 tab:px-2" title="Zápisník: přehled, plán, historie (J)" aria-label="Zápisník: přehled, plán, historie (J)">
         <span className="flex items-center gap-1">
           <span>📖</span>
           <span className="hidden text-xs desk:inline">Zápisník</span>

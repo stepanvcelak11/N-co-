@@ -105,7 +105,7 @@ export function Coach() {
             ))}
           </div>
         </div>
-        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setMin(true)} title="Sbalit">
+        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setMin(true)} title="Sbalit" aria-label="Sbalit">
           ▾
         </button>
       </div>
@@ -128,7 +128,7 @@ export function Coach() {
         >
           {cur.done ? 'Přeskočit' : step === COACH.length - 1 ? 'Rozumím' : 'Pokračovat'}
         </button>
-        <button type="button" className="min-h-[34px] rounded px-1.5 text-[11px] text-ash hover:text-empire" title="Ukončit průvodce" onClick={() => setStep(COACH.length)}>
+        <button type="button" className="min-h-[34px] rounded px-1.5 text-[11px] text-ash hover:text-empire" title="Ukončit průvodce" aria-label="Ukončit průvodce" onClick={() => setStep(COACH.length)}>
           ✕
         </button>
       </div>

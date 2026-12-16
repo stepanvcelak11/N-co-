@@ -118,10 +118,10 @@ export function TopBar() {
         </span>
       )}
       <JournalButton />
-      <button type="button" onClick={toggleMute} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={muted ? 'Zapnout zvuk' : 'Ztlumit'}>
+      <button type="button" onClick={toggleMute} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={muted ? 'Zapnout zvuk' : 'Ztlumit'} aria-label={muted ? 'Zapnout zvuk' : 'Ztlumit'}>
         <NavIcon id={muted ? 'mute' : 'sound'} />
       </button>
-      <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title="Nastavení a uložení">
+      <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title="Nastavení a uložení" aria-label="Nastavení a uložení">
         <NavIcon id="gear" />
       </button>
       <span data-tut="end-day" className="inline-flex">
@@ -199,6 +199,8 @@ export function Rail() {
             type="button"
             key={n.id}
             data-tut={`nav-${n.id}`}
+            aria-current={active ? 'page' : undefined}
+            aria-label={n.label}
             onClick={() => setView(n.id)}
             className={cx(
               'relative flex min-h-[44px] items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:justify-start tab:px-2',

@@ -83,10 +83,11 @@ export function Tag({ children, color = '#8b909c', title }: { children: ReactNod
 export function Seg<T extends string>({ value, options, onChange, className }: { value: T; options: { value: T; label: ReactNode; color?: string }[]; onChange: (v: T) => void; className?: string }) {
   const section = useAccent() ?? '#d4a359';
   return (
-    <div className={cx('flex w-full overflow-hidden rounded border border-slate-edge', className)}>
+    <div role="group" className={cx('flex w-full overflow-hidden rounded border border-slate-edge', className)}>
       {options.map((o) => (
         <button
           type="button"
+          aria-pressed={value === o.value}
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cx('min-h-[34px] flex-1 whitespace-nowrap border-r border-slate-edge px-1.5 text-[10px] last:border-r-0 tab:text-xs', value === o.value ? 'bg-slate-raised font-semibold' : 'text-ash hover:bg-slate-raised/60')}
@@ -125,6 +126,8 @@ export function Modal({ children, onClose, wide, z = 'z-40' }: { children: React
   return (
     <div className={cx('fixed inset-0 flex items-center justify-center bg-black/70 p-2 tab:p-6', z)} onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
         className={cx('flex max-h-full w-full flex-col overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl shadow-black', wide ? 'max-w-4xl' : 'max-w-2xl')}
         onClick={(e) => e.stopPropagation()}
       >
