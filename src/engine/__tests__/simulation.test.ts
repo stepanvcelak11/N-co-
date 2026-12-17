@@ -23,7 +23,7 @@ import { BALANCER, BANKER, EMPIRE_ONLY, HONEST, IDLE, SHARK, playGame } from './
 // ------------------------------------------------------------ helpers
 
 function fresh(seed = 12345): GameState {
-  const s = createInitialState(seed);
+  const s = createInitialState(seed, 'MASTER', { allTech: true });
   s.pendingEventId = null;
   return s;
 }

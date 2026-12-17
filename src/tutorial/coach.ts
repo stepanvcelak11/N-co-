@@ -178,6 +178,17 @@ export const COACH: CoachStep[] = [
     target: (c) => (c.view === 'management' ? 'staff' : 'nav-management'),
     done: (c) => c.game.masters.length >= 2,
   },
+  {
+    id: 'research',
+    day: 3,
+    title: 'Rýsovna: nové recepty',
+    text: (c) =>
+      c.view === 'workshop'
+        ? 'Zatím umíte jen čepele a halapartny. Další zbraně se vyvíjejí v záložce 🔬 Vývoj a první recept dílny ji otevře. Vývoj stojí zlato a pár dní a běží vedle výroby. Spusťte jeden vývoj, třeba Masti, které otevřou Alchymii.'
+        : 'Zatím umíte jen dvě zbraně. Otevřete Manufakturu. V záložce 🔬 Vývoj (Rýsovna) se vyvíjejí nové recepty a s nimi i další dílny.',
+    target: (c) => (c.view === 'workshop' ? 'tech-tab' : 'nav-workshop'),
+    done: (c) => !c.game.tech || !!c.game.tech.researching || c.game.tech.known.length > 2,
+  },
   endDay(3),
   // ───────────── Den 4: stinné páky
   {
@@ -195,6 +206,15 @@ export const COACH: CoachStep[] = [
     text: () =>
       'V Audienční síni na Pultu zpravodajství prodáváte zachycené zprávy, kupujete válečné dluhopisy a můžete v noci navštívit konkurenční Grimmovu slévárnu. To vše jsou další páky, kterými nakláníte válku.',
     target: (c) => (c.view === 'diplomacy' ? 'intel' : 'nav-diplomacy'),
+  },
+  {
+    id: 'labourer',
+    day: 4,
+    title: 'Nádeník nakupuje za vás',
+    text: () =>
+      'Nebaví vás každý den kupovat suroviny? Ve Správě nahoře v Trhu najměte nádeníka. U každé suroviny mu nastavíte, kolik chcete mít ve skladu (✨ Navrhnout cíle to udělá za vás), a on každé ráno dokoupí rozdíl. Rezerva hlídá, aby neutratil poslední zlaťáky.',
+    target: (c) => (c.view === 'management' ? 'labourer' : 'nav-management'),
+    done: (c) => !c.game.labourer || c.game.labourer.hired,
   },
   {
     id: 'second',

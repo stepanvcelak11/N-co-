@@ -21,6 +21,8 @@ import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopI
 import { ITEM_IDS } from '../engine/catalog';
 import { WORKSHOPS } from '../engine/types';
 import { useGame } from '../store/gameStore';
+import { isKnown, techState, workshopOpen } from '../engine/tech';
+import { TechTree } from '../components/TechTree';
 import { ItemIcon, ResourceIcon, WorkshopIcon, Coin } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { Ring } from '../art/charts';
@@ -103,6 +105,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
   const info = WORKSHOP_INFO[ws];
   const blocked = game.day < w.blockedUntil;
   const wc = WORKSHOP_COLOR[ws];
+  const open = workshopOpen(game, ws);
   return (
     <div
       onClick={onSelect}
@@ -110,7 +113,9 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
       style={{ boxShadow: `inset 3px 0 0 ${wc}`, ...(selected ? { borderColor: `${wc}b0`, background: `${wc}14` } : {}) }}
     >
       <div className="flex items-center gap-2">
-        <Hearth ws={ws} active={w.queue.length > 0} blocked={blocked} />
+        <div className={cx(!open && 'opacity-60 grayscale')}>
+          <Hearth ws={ws} active={w.queue.length > 0} blocked={blocked} />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="font-display text-xs font-semibold tab:text-sm" style={{ color: wc }}>{info.name}</span>
@@ -120,6 +125,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
               ))}
             </span>
             {blocked && <Tag color="#b84438">stojí</Tag>}
+            {!open && <Tag color="#8b909c">🔒 zavřeno</Tag>}
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ash tab:text-[11px]">
             {m ? (
@@ -139,7 +145,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
             )}
           </div>
         </div>
-        {w.level < 3 && (
+        {open && w.level < 3 && (
           <Btn
             small
             className="ml-auto"
@@ -152,9 +158,14 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
         )}
       </div>
       <ul className="mt-1 space-y-1">
-        {w.queue.length === 0 && (
+        {w.queue.length === 0 && open && (
           <li>
             <Pill kind="warn">💤 Nečinná · zadejte výrobu</Pill>
+          </li>
+        )}
+        {!open && (
+          <li>
+            <Pill kind="muted">🔬 Otevře se prvním receptem z Rýsovny</Pill>
           </li>
         )}
         {w.queue.map((o, i) => (
@@ -196,12 +207,13 @@ export function WorkshopView() {
   const run = useGame((s) => s.run);
   const [ws, setWs] = useState<WorkshopId>('FORGE');
   const items = ITEM_IDS.filter((id) => CATALOG[id].workshop === ws);
-  const [itemId, setItemId] = useState<ItemId>(items[0]);
+  const knownHere = items.filter((id) => isKnown(game, id));
+  const [itemId, setItemId] = useState<ItemId>(knownHere[0] ?? items[0]);
   const [quality, setQuality] = useState<Quality>('STANDARD');
   const [sabotage, setSabotage] = useState<Sabotage>('NONE');
   const [target, setTarget] = useState<Faction>('EMPIRE');
   const [qty, setQty] = useState(1);
-  const [tab, setTab] = useState<'recipe' | 'stock'>('recipe');
+  const [tab, setTab] = useState<'recipe' | 'stock' | 'tech'>('recipe');
   const draft = useGame((s) => s.draft);
   const setDraft = useGame((s) => s.setDraft);
   useEffect(() => {
@@ -215,7 +227,9 @@ export function WorkshopView() {
     setDraft(null);
   }, [draft, setDraft]);
   const cap = capacityOf(game, ws);
-  const current = CATALOG[itemId].workshop === ws ? itemId : items[0];
+  const current = CATALOG[itemId].workshop === ws && isKnown(game, itemId) ? itemId : (knownHere[0] ?? items[0]);
+  const wsOpen = knownHere.length > 0;
+  const research = game.tech?.researching;
   const q = Math.min(qty, cap);
   const mats = scaledMaterials(current, quality, sabotage, q);
   const missing = (Object.entries(mats) as [Resource, number][]).filter(([r, n]) => game.materials[r] < n);
@@ -255,14 +269,14 @@ export function WorkshopView() {
             selected={w === ws}
             onSelect={() => {
               setWs(w);
-              setItemId(ITEM_IDS.find((id) => CATALOG[id].workshop === w)!);
-              setTab('recipe');
+              setItemId(ITEM_IDS.find((id) => CATALOG[id].workshop === w && isKnown(game, id)) ?? ITEM_IDS.find((id) => CATALOG[id].workshop === w)!);
+              setTab(workshopOpen(game, w) ? 'recipe' : 'tech');
             }}
           />
         ))}
       </Panel>
       <Panel
-        title={tab === 'recipe' ? `Konfigurátor · ${WORKSHOP_INFO[ws].name}` : `Sklad šarží (${game.stock.length})`}
+        title={tab === 'recipe' ? `Konfigurátor · ${WORKSHOP_INFO[ws].name}` : tab === 'tech' ? 'Rýsovna · vývoj receptů' : `Sklad šarží (${game.stock.length})`}
         right={
           <Seg
             className="!w-auto"
@@ -271,13 +285,44 @@ export function WorkshopView() {
             options={[
               { value: 'recipe', label: <span className="px-1">Výroba</span> },
               { value: 'stock', label: <span className="px-1">Sklad {game.stock.length ? `(${game.stock.reduce((a, l) => a + l.qty, 0)})` : ''}</span> },
+              ...(game.tech
+                ? [
+                    {
+                      value: 'tech' as const,
+                      label: (
+                        <span className="px-1" data-tut="tech-tab">
+                          🔬 Vývoj{research ? ` ${research.daysLeft}d` : ''}
+                          {!research && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: '#f2c14e' }} />}
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         }
         className="min-h-0"
         bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2"
       >
-        {tab === 'recipe' ? (
+        {tab === 'tech' ? (
+          <TechTree
+            game={game}
+            onOpen={(w) => {
+              setWs(w);
+              setItemId(ITEM_IDS.find((id) => CATALOG[id].workshop === w && isKnown(game, id))!);
+              setTab('recipe');
+            }}
+          />
+        ) : tab === 'recipe' && !wsOpen ? (
+          <div className="space-y-2 py-4 text-center">
+            <WorkshopIcon id={ws} size={48} className="mx-auto opacity-50 grayscale" />
+            <p className="text-xs text-parchment">{WORKSHOP_INFO[ws].name} je zatím zavřená.</p>
+            <p className="text-[11px] text-ash">Otevře se, jakmile v Rýsovně vyvinete její první recept.</p>
+            <Btn variant="brass" onClick={() => setTab('tech')}>
+              🔬 Do Rýsovny
+            </Btn>
+          </div>
+        ) : tab === 'recipe' ? (
           <div className="space-y-2">
             <div className="rounded border border-slate-edge bg-[#0f1216] px-2 py-1 text-[10px] text-ash tab:text-[11px]">
               Dnes: <span className="text-brass">{STAGE_INFO[stage].name}</span> u {node.name} · počasí {WEATHER_INFO[game.weather].name.toLowerCase()} · útočí{' '}
@@ -286,6 +331,24 @@ export function WorkshopView() {
             <div className="space-y-1">
               {items.map((id) => {
                 const d = CATALOG[id];
+                if (!isKnown(game, id)) {
+                  const st = techState(game, id);
+                  return (
+                    <button
+                      type="button"
+                      key={id}
+                      onClick={() => setTab('tech')}
+                      className="flex w-full items-center gap-2 rounded border border-dashed border-slate-edge p-1.5 text-left opacity-60 hover:opacity-90"
+                      title="Recept zatím neznáte — vyviňte ho v Rýsovně"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216] grayscale">
+                        <ItemIcon id={id} size={22} />
+                      </span>
+                      <span className="flex-1 truncate text-[11px]">{d.name}</span>
+                      <Pill kind={st === 'researching' ? 'info' : 'muted'}>{st === 'researching' ? '🔬 ve vývoji' : st === 'available' ? '🔬 lze vyvinout' : '🔒 zamčeno'}</Pill>
+                    </button>
+                  );
+                }
                 const mAtt = contextMultiplier(id, stage, node.terrain, game.weather, 'ATTACK');
                 const mDef = contextMultiplier(id, stage, node.terrain, game.weather, 'DEFENSE');
                 const want = demand[id] ?? 0;

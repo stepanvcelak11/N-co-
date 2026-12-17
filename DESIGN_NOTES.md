@@ -269,7 +269,28 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 27. **Briefing v barvách sekcí:** každý krok má okraj, ikonu a nadpis v barvě sekce, kterou vysvětluje (mapa modrá, manufaktura oranžová, audienční síň fialová, správa zelená); čísla „3/6“ nahradil pruh kroků obarvených podle sekcí.
 28. **Rada na titulní obrazovce:** 12 strategických rad s ikonou a barvou tématu; náhodná při startu, klepnutím další.
 
-## 13. Nápady do budoucna
+## 13. Rýsovna (strom receptů) a nádeník (7. iterace)
+Nápad hráče: začátek je zbytečně složitý (12 výrobků, 4 dílny, 5 surovin od prvního dne). Hra teď začíná jednoduše a složitost se přidává postupně, jak hráč roste.
+
+**Rýsovna – strom vývoje** (`src/engine/tech.ts`)
+- Start: umíte jen **Lehké čepele** a **Halapartny** (obojí Kovárna, 1 den, jen železo/uhlí/dřevo). Ostatní tři dílny jsou zavřené a otevře je až jejich první vyvinutý recept.
+- Strom má 4 patra: *Základ → I. Řemeslo → II. Mistrovství → III. Válečné stroje*. V I. patře jsou levné „vstupenky“ do každé dílny: Plát (350 zl./2 d, vyžaduje Halapartny), Kuše (300/2, Čepele), Masti (250/2) a Výstroj (250/2). V II. patře jsou Beranidlo, Řecký oheň, Dýmovnice a Pontony (450–550 zl., 2–3 dny). Ve III. patře jsou Prak (900/4) a Šifrovací kola (650/3, vyžadují Pontony **i** Dýmovnice).
+- Najednou běží vždy jen jeden vývoj, souběžně s výrobou. **Mistr v dané dílně zkrátí vývoj o den**, takže najímání mistrů má nový smysl. Ve zkušební hře je vývoj o polovinu kratší a o 40 % levnější.
+- **Frakce objednávají jen to, co umíte.** Na začátku tedy chodí jen zakázky na čepele a halapartny (a expresní zakázky jen z jednodenních známých receptů). Nový recept tak rozšíří i nabídku zakázek, takže vývoj je investice s jasnou návratností. Celý strom stojí 4 700 zl. (průměrně 470 zl. za recept, tedy zhruba jedna dobrá zakázka).
+- Proč jsou nejsilnější specialisté (Prak ×2,0 v Ostřelování, Beranidlo ×1,8 v Průlomu, Řecký oheň ×1,7 v Boji ve hradbách) hluboko ve stromu: hráč, který je umí hned, vychýlí válku příliš snadno. Teď si je musí „zasloužit“.
+- **Staré uložené hry** nemají pole `tech` a znají všechno. Rozehraná hra se nerozbije.
+- UI: Manufaktura › záložka **🔬 Vývoj**. Uzly jsou obarvené podle dílny a mají stav (✓ umíte / 🔬 ve vývoji / lze vyvinout / 🔒), štítek „🔓 otevře dílnu“, fáze, kde se zbraň hodí, a splněné/chybějící požadavky. V seznamu receptů jsou neznámé výrobky šedé s 🔒; zavřená dílna má výzvu „Do Rýsovny“. Rádce i Zápisník hlásí „Rýsovna stojí“ a průběh vývoje.
+
+**Nádeník** – automatický nákup surovin
+- Najmete ho ve Správě › Trh za **12 zl./den** (připočítává se ke mzdám). U každé suroviny nastavíte cílový sklad (🧺 −/+) a nádeník **každé ráno dokoupí rozdíl** za ranní ceny. Nakupuje přes stejný mechanismus jako hráč, takže velké dávky zvedají cenu.
+- **Rezerva** (výchozí 300 zl.): pod tuto hranici nesáhne, takže automat hráče nepošle do bankrotu. **„Jen levně“**: vynechá surovinu, která je o víc než 15 % dražší než základní cena (dobré při embargu nebo ztrátě dolů).
+- **✨ Navrhnout cíle**: jedna plná dávka nejnáročnějšího známého receptu pro každou otevřenou dílnu (podle kapacity dílny). Vyvinete-li nový recept, stačí znovu kliknout.
+- Ranní nákup se píše do kroniky a do rozvahy (🧺 „Nádeník: …“). Karta ukazuje poslední nákup i co vynechal a proč.
+- Mzda 12 zl. je záměrně nízká. Nádeník nešetří peníze, ale klikání. Jeho „cenou“ je, že nekupuje chytře (nečeká na propad cen), takže pozorný hráč na ruční spekulaci pořád vydělá víc.
+
+**Testy:** 11 nových (`tech.test.ts`): startovní recepty, úplnost stromu, zákaz výroby neznámého receptu, průběh a dokončení vývoje včetně otevření dílny, zkrácení mistrem, zakázky jen na známé výrobky, migrace starých her, nákup do cíle, rezerva, „jen levně“ a návrh cílů. Boti v balančních testech teď sami vyvíjejí nejlevnější dostupný recept, když mají zlato navíc. Balanc (např. „jednostranné zásobování dobude hlavní město“) drží. Průvodce má dva nové kroky (3. den Rýsovna, 4. den Nádeník).
+
+## 14. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

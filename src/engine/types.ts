@@ -274,6 +274,17 @@ export interface LastStandState {
   log: string[];
 }
 
+export interface Labourer {
+  hired: boolean;
+  /** Keep at least this much of each resource in stock. */
+  targets: Record<Resource, number>;
+  /** Never spend below this much gold. */
+  reserve: number;
+  /** Skip resources priced well above their base price. */
+  cheapOnly: boolean;
+  last: { day: number; bought: { res: Resource; qty: number; cost: number }[]; skipped: string[] } | null;
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -304,6 +315,10 @@ export interface GameState {
   eventHistory: Record<string, number>;
   pendingEffects: PendingEffect[];
   flags: Record<string, number>;
+  /** Know-how tree. Missing in old saves = everything known. */
+  tech?: { known: ItemId[]; researching: { item: ItemId; daysLeft: number; daysTotal: number } | null };
+  /** Day labourer who restocks materials every morning. */
+  labourer?: Labourer;
   /** Player's own plan / notes (Zápisník). Pure UI data, the engine never reads it. */
   notes?: PlanNote[];
   nextId: number;

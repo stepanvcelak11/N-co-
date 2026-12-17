@@ -13,7 +13,7 @@ describe('journal overview', () => {
   });
 
   it('lists production with days remaining and signed contracts with deadlines', () => {
-    let s = createInitialState(7);
+    let s = createInitialState(7, 'MASTER', { allTech: true });
     s = enqueueProduction(s, { workshop: 'FORGE', itemId: 'heavy_plate', quality: 'STANDARD', sabotage: 'NONE', qty: 1, intendedFor: null }).state;
     const offer = s.contracts.find((c) => !c.express)!;
     s = acceptContract(s, offer.id).state;

@@ -5,6 +5,7 @@ import { dailyWages } from './simulation';
 import type { Faction, GameState } from './types';
 import { WORKSHOPS } from './types';
 import { WORKSHOP_INFO } from './catalog';
+import { TECH, techState, workshopOpen } from './tech';
 
 export interface WarTension {
   /** −1 = Alliance dominates, +1 = Empire dominates. */
@@ -71,8 +72,10 @@ export function dayChecklist(s: GameState): CheckItem[] {
   }
   const expressReady = s.contracts.filter((c) => c.express && s.stock.some((l) => l.itemId === c.itemId));
   for (const c of expressReady) out.push({ level: 'warn', text: `Expres pro ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].short}) můžete splnit ze skladu za +50 %.` });
-  const idle = WORKSHOPS.filter((w) => s.workshops[w].queue.length === 0 && s.day >= s.workshops[w].blockedUntil);
+  const idle = WORKSHOPS.filter((w) => workshopOpen(s, w) && s.workshops[w].queue.length === 0 && s.day >= s.workshops[w].blockedUntil);
   if (idle.length) out.push({ level: 'warn', text: `Nečinné dílny: ${idle.map((w) => WORKSHOP_INFO[w].name).join(', ')}.` });
+  if (s.tech && !s.tech.researching && TECH.some((n) => techState(s, n.item) === 'available') && s.day >= 3)
+    out.push({ level: 'warn', text: 'Rýsovna stojí — v Dílně › Vývoj můžete vyvinout nový recept.' });
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) {
     if (s.factions[f].suspicion >= 85) out.push({ level: 'danger', text: `Podezření ${FACTION_INFO[f].short} ${Math.round(s.factions[f].suspicion)} % — při 100 vás veřejně obviní.` });
   }

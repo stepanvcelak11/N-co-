@@ -32,6 +32,12 @@ export function overviewLines(g: GameState): { todo: Line[]; running: Line[] } {
         tone: 'info',
       });
   }
+  const r = g.tech?.researching;
+  if (r) running.push({ icon: '🔬', text: `Rýsovna vyvíjí: ${CATALOG[r.item].name} — hotovo za ${r.daysLeft} ${r.daysLeft === 1 ? 'den' : r.daysLeft < 5 ? 'dny' : 'dní'}.`, tone: 'info' });
+  if (g.labourer?.hired) {
+    const want = Object.entries(g.labourer.targets).filter(([, q]) => q > 0).length;
+    running.push({ icon: '🛒', text: want ? `Nádeník každé ráno doplňuje ${want} ${want === 1 ? 'surovinu' : want < 5 ? 'suroviny' : 'surovin'} (rezerva ${fmt(g.labourer.reserve)} zl.).` : 'Nádeník je najatý, ale nemá seznam — nastavte cíle v Trhu.', tone: want ? 'info' : 'warn' });
+  }
   for (const c of g.contracts.filter((x) => x.accepted && !x.express)) {
     const left = c.deadlineDay - g.day;
     running.push({

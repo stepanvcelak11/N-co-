@@ -1,0 +1,165 @@
+// Rýsovna — the recipe tree. Rows are tiers, every node is a recipe coloured by
+// its workshop; requirement chips show what has to be developed first.
+import { CATALOG, STAGE_INFO, WORKSHOP_INFO } from '../engine/catalog';
+import { startResearch } from '../engine/simulation';
+import { TECH, TECH_BY_ITEM, isKnown, researchCost, researchDays, techState, workshopOpen, type TechState } from '../engine/tech';
+import type { GameState, ItemId, OperationStage, WorkshopId } from '../engine/types';
+import { ItemIcon, Coin } from '../art/icons';
+import { Ring } from '../art/charts';
+import { useGame } from '../store/gameStore';
+import { STATUS, WORKSHOP_COLOR } from '../theme';
+import { Btn, Pill, cx, fmt } from './ui';
+
+const TIER_NAME = ['Základ', 'I. Řemeslo', 'II. Mistrovství', 'III. Válečné stroje'];
+const STATE_LOOK: Record<TechState, { label: string; color: string }> = {
+  known: { label: '✓ Umíte', color: STATUS.good },
+  researching: { label: '🔬 Ve vývoji', color: STATUS.info },
+  available: { label: 'Lze vyvinout', color: '#f2c14e' },
+  locked: { label: '🔒 Zamčeno', color: STATUS.muted },
+};
+
+const dayWord = (n: number) => (n === 1 ? 'den' : n < 5 ? 'dny' : 'dní');
+
+function bestStages(id: ItemId): string[] {
+  return (Object.entries(CATALOG[id].phaseMultipliers) as [OperationStage, number][])
+    .filter(([, m]) => m >= 1.2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([st]) => STAGE_INFO[st].name);
+}
+
+function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: WorkshopId) => void }) {
+  const run = useGame((s) => s.run);
+  const node = TECH_BY_ITEM[id];
+  const def = CATALOG[id];
+  const st = techState(game, id);
+  const look = STATE_LOOK[st];
+  const wc = WORKSHOP_COLOR[def.workshop];
+  const cost = researchCost(game, id);
+  const days = researchDays(game, id);
+  const busy = !!game.tech?.researching;
+  const opensWorkshop = st !== 'known' && !workshopOpen(game, def.workshop);
+  const r = game.tech?.researching;
+  const best = bestStages(id);
+  return (
+    <div
+      className={cx('flex flex-col rounded border p-1.5 text-[10px] tab:text-[11px]', st === 'locked' && 'opacity-55')}
+      style={{
+        borderColor: st === 'researching' ? `${STATUS.info}aa` : st === 'available' ? `${wc}88` : '#2e3442',
+        background: st === 'known' ? `${wc}12` : st === 'researching' ? `${STATUS.info}14` : '#12151b',
+        boxShadow: `inset 3px 0 0 ${wc}`,
+      }}
+    >
+      <div className="flex items-center gap-1.5">
+        {st === 'researching' && r ? (
+          <Ring value={r.daysTotal - r.daysLeft} max={r.daysTotal} size={34} color={STATUS.info}>
+            <ItemIcon id={id} size={18} />
+          </Ring>
+        ) : (
+          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216]', st === 'locked' && 'grayscale')}>
+            <ItemIcon id={id} size={24} />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold text-parchment" title={def.name}>
+            {def.short}
+          </div>
+          <div className="truncate" style={{ color: wc }}>
+            {WORKSHOP_INFO[def.workshop].name}
+          </div>
+        </div>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-1">
+        <Pill color={look.color}>{st === 'researching' && r ? `🔬 ${r.daysLeft} ${dayWord(r.daysLeft)}` : look.label}</Pill>
+        {opensWorkshop && <Pill color={wc}>🔓 otevře dílnu</Pill>}
+      </div>
+      {best.length > 0 && <div className="mt-0.5 truncate text-ash" title="Kde se nejvíc hodí">⚔ {best.join(', ')}</div>}
+      {node.requires.length > 0 && st !== 'known' && (
+        <div className="mt-0.5 flex flex-wrap gap-0.5">
+          {node.requires.map((req) => (
+            <span key={req} className="rounded px-1" style={isKnown(game, req) ? { color: STATUS.good, background: `${STATUS.good}1a` } : { color: '#f0a69c', background: '#e5584a1a' }}>
+              {isKnown(game, req) ? '✓' : '✗'} {CATALOG[req].short}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="mt-auto pt-1">
+        {st === 'available' && (
+          <Btn
+            small
+            variant="brass"
+            className="w-full"
+            disabled={busy || game.gold < cost}
+            title={busy ? 'Rýsovna už na něčem pracuje' : `Vyvinout za ${cost} zl. a ${days} ${dayWord(days)}`}
+            onClick={() => run((s) => startResearch(s, id), 'hammer')}
+          >
+            <span className="flex w-full items-center justify-between gap-1">
+              <span>🔬 Vyvinout</span>
+              <span className="flex items-center gap-0.5 font-mono">
+                <Coin size={10} />
+                {fmt(cost)} · {days} d
+              </span>
+            </span>
+          </Btn>
+        )}
+        {st === 'known' && (
+          <button type="button" className="w-full rounded py-0.5 text-[10px] text-ash hover:text-parchment" onClick={() => onOpen(def.workshop)}>
+            ⚒ Vyrábět →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: WorkshopId) => void }) {
+  if (!game.tech) {
+    return <p className="py-3 text-center text-[11px] italic text-ash">Tato rozehraná hra pochází ze starší verze — všechny recepty už znáte.</p>;
+  }
+  const r = game.tech.researching;
+  const known = game.tech.known.length;
+  const total = TECH.length;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 rounded border border-slate-edge bg-[#0f1216] p-1.5 text-[10px] text-ash tab:text-[11px]">
+        <Ring value={known} max={total} size={38} color="#f2c14e">
+          <span className="font-mono text-[10px] text-parchment">
+            {known}/{total}
+          </span>
+        </Ring>
+        <div className="min-w-0 flex-1">
+          {r ? (
+            <p>
+              Rýsovna vyvíjí <span className="font-semibold text-parchment">{CATALOG[r.item].name}</span> — hotovo za{' '}
+              <span style={{ color: STATUS.info }}>
+                {r.daysLeft} {dayWord(r.daysLeft)}
+              </span>
+              .
+            </p>
+          ) : (
+            <p>
+              <span className="font-semibold" style={{ color: '#f2c14e' }}>
+                Rýsovna stojí.
+              </span>{' '}
+              Vyberte další recept.
+            </p>
+          )}
+          <p className="opacity-80">Vývoj běží souběžně s výrobou, vždy jen jeden. Mistr v dané dílně ho zkrátí o den.</p>
+        </div>
+      </div>
+      {[0, 1, 2, 3].map((tier) => (
+        <div key={tier}>
+          <div className="mb-0.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-ash">
+            <span>{TIER_NAME[tier]}</span>
+            <span className="h-px flex-1 bg-slate-edge" />
+          </div>
+          <div className="grid grid-cols-2 gap-1 desk:grid-cols-4">
+            {TECH.filter((n) => n.tier === tier).map((n) => (
+              <Node key={n.item} id={n.item} game={game} onOpen={onOpen} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

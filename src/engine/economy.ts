@@ -1,5 +1,6 @@
 // Market prices, faction purchasing AI (contracts), masters pool.
-import { CATALOG, ITEM_IDS, RESOURCE_INFO, contextMultiplier } from './catalog';
+import { CATALOG, RESOURCE_INFO, contextMultiplier } from './catalog';
+import { knownItems } from './tech';
 import { CAPITAL, FACTION_INFO, NODES, enemyOf, nextStage, currentStage } from './campaign';
 import { chance, pick, randInt, randRange, type RngHost } from './rng';
 import { diff } from './difficulty';
@@ -148,7 +149,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
     const wanted = regular < 2 ? 2 - regular : regular < (rich ? 5 : 4) && chance(state, rich ? 0.7 : 0.45) ? 1 : 0;
     let spent = 0;
     for (let k = 0; k < wanted; k++) {
-      const scored = ITEM_IDS.map((id) => ({ id, u: itemUtility(state, f, id, stages) * randRange(state, 0.7, 1.3) }))
+      const scored = knownItems(state).map((id) => ({ id, u: itemUtility(state, f, id, stages) * randRange(state, 0.7, 1.3) }))
         .filter((x) => !state.contracts.some((c) => c.faction === f && c.itemId === x.id))
         .sort((a, b) => b.u - a.u);
       const top = scored.slice(0, 4);
@@ -184,7 +185,9 @@ export function mutGenerateContracts(state: GameState): Contract[] {
     const hasExpress = state.contracts.some((c) => c.faction === f && c.express);
     if (willFight && !hasExpress) {
       const st = op.regroupDays > 0 ? op.stages[0] : nextStage(op);
-      const candidates = ITEM_IDS.filter((id) => CATALOG[id].productionDays === 1)
+      const known = knownItems(state);
+      const fast = known.filter((id) => CATALOG[id].productionDays === 1);
+      const candidates = (fast.length ? fast : known)
         .map((id) => ({ id, u: itemUtility(state, f, id, [st]) }))
         .sort((a, b) => b.u - a.u);
       const itemId = candidates[0].id;

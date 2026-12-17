@@ -5,7 +5,11 @@ import {
   VICTORY,
   bondValue,
   buyMaterial,
+  capacityOf,
+  configureLabourer,
   dailyWages,
+  dismissLabourer,
+  hireLabourer,
   dismissMaster,
   hireMaster,
   materialsValue,
@@ -24,11 +28,101 @@ import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
+import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets } from '../engine/tech';
+
+function Stepper({ value, onChange, step = 1, min = 0, max = 99, label, color }: { value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; label: string; color?: string }) {
+  return (
+    <span className="inline-flex items-center rounded border border-slate-edge" aria-label={label}>
+      <button type="button" aria-label={`${label} −${step}`} className="h-7 w-7 text-sm hover:bg-slate-raised disabled:opacity-30" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>
+        −
+      </button>
+      <span className="min-w-[2.2rem] text-center font-mono text-[11px] font-semibold" style={{ color: color ?? '#e8dcc0' }}>
+        {fmt(value)}
+      </span>
+      <button type="button" aria-label={`${label} +${step}`} className="h-7 w-7 text-sm hover:bg-slate-raised disabled:opacity-30" disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>
+        +
+      </button>
+    </span>
+  );
+}
+
+/** Nádeník: hire once, set target stocks, and he restocks every morning. */
+function LabourerCard({ game }: { game: GameState }) {
+  const run = useGame((s) => s.run);
+  const l = game.labourer;
+  if (!l) return null;
+  const accent = '#9fb4c8';
+  if (!l.hired) {
+    return (
+      <div data-tut="labourer" className="mb-1.5 flex items-center gap-2 rounded border border-dashed p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: `${accent}66`, background: `${accent}0d` }}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded text-xl" style={{ background: `${accent}22` }} aria-hidden>
+          🧺
+        </span>
+        <div className="min-w-0 flex-1 text-ash">
+          <div className="font-semibold text-parchment">Nádeník Vojta</div>
+          Každé ráno dokoupí suroviny podle vašeho seznamu. Nemusíte to řešit sami.
+        </div>
+        <Btn small variant="alliance" onClick={() => run((s) => hireLabourer(s), 'coins')} title={`Mzda ${LABOURER_WAGE} zl. denně`}>
+          Najmout · {LABOURER_WAGE}/den
+        </Btn>
+      </div>
+    );
+  }
+  const set = (patch: Parameters<typeof configureLabourer>[1]) => run((s) => configureLabourer(s, patch));
+  const suggest = () => set({ targets: suggestTargets(game, (ws) => capacityOf(game, ws)) });
+  const last = l.last;
+  const spent = last ? last.bought.reduce((a, b) => a + b.cost, 0) : 0;
+  return (
+    <div data-tut="labourer" className="mb-1.5 space-y-1 rounded border p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: `${accent}66`, background: `${accent}0d`, boxShadow: `inset 3px 0 0 ${accent}` }}>
+      <div className="flex items-center gap-1.5">
+        <span className="text-base" aria-hidden>
+          🧺
+        </span>
+        <span className="font-semibold text-parchment">Nádeník Vojta</span>
+        <Pill kind="muted">{LABOURER_WAGE} zl./den</Pill>
+        <button type="button" className="ml-auto px-1 text-ash hover:text-empire" onClick={() => run((s) => dismissLabourer(s))} title="Propustit nádeníka">
+          Propustit
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-ash" title="Pod tuto částku nádeník nenakupuje">
+          Rezerva
+        </span>
+        <Stepper label="Rezerva" value={l.reserve} step={100} max={20000} onChange={(v) => set({ reserve: v })} color="#f2c14e" />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={l.cheapOnly}
+          onClick={() => set({ cheapOnly: !l.cheapOnly })}
+          className="flex items-center gap-1 rounded border border-slate-edge px-1.5 py-1 hover:border-brass/50"
+          title={`Vynechá surovinu, která je o víc než ${Math.round((CHEAP_LIMIT - 1) * 100)} % dražší než obvykle`}
+        >
+          <span className={cx('relative h-4 w-7 shrink-0 rounded-full transition-colors', l.cheapOnly ? 'bg-[#4cc38a]' : 'bg-[#3a3f4b]')}>
+            <span className={cx('absolute top-0.5 h-3 w-3 rounded-full bg-parchment transition-[left]', l.cheapOnly ? 'left-[14px]' : 'left-0.5')} />
+          </span>
+          jen levně
+        </button>
+        <Btn small onClick={suggest} title="Cíle podle receptů, které umíte: jedna plná dávka pro každou otevřenou dílnu">
+          ✨ Navrhnout cíle
+        </Btn>
+      </div>
+      <p className="text-ash">Cíl skladu nastavíte u každé suroviny níže (🧺). Ráno dokoupí rozdíl.</p>
+      {last && (
+        <p className={cx('rounded bg-[#0f1216] px-1.5 py-1', last.bought.length ? 'text-parchment' : 'text-ash')}>
+          <span className="text-ash">Den {last.day}: </span>
+          {last.bought.length ? last.bought.map((b) => `${RESOURCE_INFO[b.res].name} ×${b.qty}`).join(', ') + ` za ${fmt(spent)} zl.` : 'nic nekupoval.'}
+          {last.skipped.length > 0 && <span style={{ color: STATUS.warn }}> Vynechal: {last.skipped.join(', ')}.</span>}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Market({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   return (
     <Panel icon="⚖️" title="Komoditní trh" right={game.day < game.marketBlockedUntil ? <Tag color="#d97724">cizinecká přirážka</Tag> : undefined} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
+      <LabourerCard game={game} />
       <ul data-tut="market" className="space-y-1.5">
         {RESOURCES.map((r) => {
           const info = RESOURCE_INFO[r];
@@ -67,6 +161,17 @@ function Market({ game }: { game: GameState }) {
                   </span>
                   <span className="font-mono font-semibold text-parchment">{game.materials[r]}</span>
                 </span>
+                {game.labourer?.hired && (
+                  <span className="mr-1 flex items-center gap-0.5" title={`Nádeník drží ve skladu aspoň tolik ${info.name.toLowerCase()}`}>
+                    <span aria-hidden>🧺</span>
+                    <Stepper
+                      label={`Cíl ${info.name}`}
+                      value={game.labourer.targets[r]}
+                      onChange={(v) => run((s) => configureLabourer(s, { targets: { [r]: v } }))}
+                      color={game.labourer.targets[r] > 0 ? RESOURCE_COLOR[r] : '#8b909c'}
+                    />
+                  </span>
+                )}
                 {[1, 5, 10].map((n) => (
                   <Btn key={n} small variant="alliance" onClick={() => run((s) => buyMaterial(s, r, n), 'coins')} disabled={game.gold < game.prices[r] * n} title={`Koupit ${n} ks za ~${fmt(game.prices[r] * n)} zl.`}>
                     +{n}

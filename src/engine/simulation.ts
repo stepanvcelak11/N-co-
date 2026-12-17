@@ -47,6 +47,7 @@ import type {
   FactionState,
   GameState,
   ItemId,
+  Labourer,
   Lot,
   Quality,
   Resource,
@@ -54,6 +55,7 @@ import type {
   WorkshopId,
 } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
+import { LABOURER_WAGE, STARTING_TECH, TECH_BY_ITEM, isKnown, mutLabourerShop, newLabourer, researchCost, researchDays, techState } from './tech';
 
 export const SAVE_VERSION = 2;
 
@@ -117,7 +119,7 @@ function makeFaction(id: Faction): FactionState {
 
 export const TRIAL_DAYS = 15;
 
-export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean } = {}): GameState {
+export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean } = {}): GameState {
   if (opts.tutorial) difficulty = 'APPRENTICE';
   const startGold = DIFFICULTY[difficulty].startGold;
   const s: GameState = {
@@ -164,6 +166,8 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
     marketBlockedUntil: 0,
     difficulty,
     rival: initialRival(),
+    tech: opts.allTech ? undefined : { known: [...STARTING_TECH], researching: null },
+    labourer: newLabourer(),
     stats: { sabotagedDelivered: 0, batchesDelivered: 0, brittleShattered: 0, intelSold: 0, peakGold: startGold, capturedNodes: 0, confiscated: 0, blackMarketSales: 0 },
   };
   // Initiative of the first offensive is random
@@ -236,7 +240,7 @@ export function totalBonds(s: GameState): number {
 }
 
 export function dailyWages(s: GameState): number {
-  return Math.round(s.masters.reduce((a, m) => a + m.dailyWage, 0) * diff(s).wageMult) + ECONOMY.workshopRent + s.guards * ECONOMY.guardWage;
+  return Math.round(s.masters.reduce((a, m) => a + m.dailyWage, 0) * diff(s).wageMult) + ECONOMY.workshopRent + s.guards * ECONOMY.guardWage + (s.labourer?.hired ? LABOURER_WAGE : 0);
 }
 
 export function factionIncome(s: GameState, f: Faction): number {
@@ -280,6 +284,69 @@ export function sellMaterial(state: GameState, res: Resource, qty: number): Acti
   });
 }
 
+// ---------------------------------------------------------------- research & labourer
+
+export function startResearch(state: GameState, itemId: ItemId): ActionResult {
+  return act(state, (d) => {
+    if (!d.tech) throw new Error('Všechny recepty už znáte.');
+    const st = techState(d, itemId);
+    if (st === 'known') throw new Error('Tento recept už znáte.');
+    if (d.tech.researching) throw new Error(`Rýsovna už pracuje na: ${CATALOG[d.tech.researching.item].name}.`);
+    if (st === 'locked') {
+      const miss = TECH_BY_ITEM[itemId].requires.filter((r) => !isKnown(d, r)).map((r) => CATALOG[r].short);
+      throw new Error(`Nejprve vyviňte: ${miss.join(', ')}.`);
+    }
+    const cost = researchCost(d, itemId);
+    if (d.gold < cost) throw new Error(`Vývoj stojí ${cost} zl.`);
+    const days = researchDays(d, itemId);
+    d.gold -= cost;
+    d.todayLedger.expenses += cost;
+    d.todayLedger.items.push({ label: `Vývoj: ${CATALOG[itemId].short}`, amount: -cost });
+    d.tech.researching = { item: itemId, daysLeft: days, daysTotal: days };
+    return `Rýsovna začíná vyvíjet: ${CATALOG[itemId].name} (${days} ${days === 1 ? 'den' : days < 5 ? 'dny' : 'dní'}).`;
+  });
+}
+
+function progressResearch(s: GameState) {
+  const r = s.tech?.researching;
+  if (!r) return;
+  r.daysLeft -= 1;
+  if (r.daysLeft > 0) return;
+  s.tech!.known.push(r.item);
+  s.tech!.researching = null;
+  const ws = CATALOG[r.item].workshop;
+  const first = s.tech!.known.filter((id) => CATALOG[id].workshop === ws).length === 1;
+  chron(s, 'WORKSHOP', `Rýsovna dokončila vývoj: ${CATALOG[r.item].name}.${first ? ` Otevírá se ${WORKSHOP_INFO[ws].name}!` : ''}`, 'good');
+}
+
+export function hireLabourer(state: GameState): ActionResult {
+  return act(state, (d) => {
+    d.labourer = d.labourer ?? newLabourer();
+    if (d.labourer.hired) throw new Error('Nádeníka už máte.');
+    d.labourer.hired = true;
+    return `Nádeník Vojta nastoupil (${LABOURER_WAGE} zl./den). Každé ráno doplní suroviny podle vašeho seznamu.`;
+  });
+}
+
+export function dismissLabourer(state: GameState): ActionResult {
+  return act(state, (d) => {
+    if (!d.labourer?.hired) throw new Error('Žádného nádeníka nemáte.');
+    d.labourer.hired = false;
+    return 'Nádeník propuštěn. Suroviny si zase nakupujete sami.';
+  });
+}
+
+export function configureLabourer(state: GameState, patch: Partial<Pick<Labourer, 'reserve' | 'cheapOnly'>> & { targets?: Partial<Labourer['targets']> }): ActionResult {
+  return act(state, (d) => {
+    d.labourer = d.labourer ?? newLabourer();
+    if (patch.targets) d.labourer.targets = { ...d.labourer.targets, ...patch.targets };
+    if (patch.reserve !== undefined) d.labourer.reserve = Math.max(0, Math.round(patch.reserve));
+    if (patch.cheapOnly !== undefined) d.labourer.cheapOnly = patch.cheapOnly;
+    for (const r of RESOURCES) d.labourer.targets[r] = Math.max(0, Math.min(99, Math.round(d.labourer.targets[r] ?? 0)));
+    return '';
+  });
+}
+
 // ---------------------------------------------------------------- production
 
 export interface ProductionRequest {
@@ -295,6 +362,7 @@ export function enqueueProduction(state: GameState, req: ProductionRequest): Act
   return act(state, (d) => {
     const def = CATALOG[req.itemId];
     if (def.workshop !== req.workshop) throw new Error('Tento výrobek patří do jiné dílny.');
+    if (!isKnown(d, req.itemId)) throw new Error(`${def.name}: recept zatím neznáte — vyviňte ho v Rýsovně.`);
     const cap = capacityOf(d, req.workshop);
     if (req.qty < 1 || req.qty > cap) throw new Error(`Dílna zvládne ${cap} ks na zakázku.`);
     if (d.workshops[req.workshop].queue.length >= 3) throw new Error('Fronta dílny je plná (max. 3 zakázky).');
@@ -916,6 +984,7 @@ export function endDay(state: GameState): ActionResult {
   s.day += 1;
   s.todayLedger = newLedger(s.day);
   produce(s);
+  progressResearch(s);
   expireContracts(s);
   for (const m of mutRivalDay(s)) chron(s, 'TRADE', m, 'warn');
   if (!s.lastStand) factionFinances(s);
@@ -926,6 +995,10 @@ export function endDay(state: GameState): ActionResult {
   s.weatherForecast = rollWeather(s, s.day + 1, s.weather);
   mutUpdatePrices(s);
   applyPendingEffects(s);
+  if (!s.ending) {
+    const shop = mutLabourerShop(s);
+    if (shop) chron(s, 'TRADE', shop, 'neutral');
+  }
   if (!s.ending && s.day <= s.maxDays) {
     const created = mutGenerateContracts(s);
     harvestIntel(s, created.map((c) => ({ f: c.faction, item: c.itemId })));
@@ -984,6 +1057,7 @@ export function migrateSave(st: GameState): GameState {
   const s = st as GameState & Partial<Pick<GameState, 'difficulty' | 'rival'>>;
   if (!s.difficulty) s.difficulty = 'MASTER';
   if (!s.rival) s.rival = initialRival();
+  if (!s.labourer) s.labourer = newLabourer();
   s.stats = Object.assign({ confiscated: 0, blackMarketSales: 0 }, s.stats);
   s.version = SAVE_VERSION;
   return s;

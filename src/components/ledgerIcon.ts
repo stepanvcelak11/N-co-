@@ -12,6 +12,8 @@ const RULES: [RegExp, string, string][] = [
   [/^Aliance:/, '📦', CHART.ALLIANCE],
   [/^Mzdy/, '👷', '#f08a3c'],
   [/^Nákup:|Spekulativní nákup|Palivo/, '🛒', '#9fb4c8'],
+  [/^Nádeník/, '🧺', '#9fb4c8'],
+  [/^Vývoj/, '🔬', '#5aa9e6'],
   [/^Prodej|Spekulace/, '💰', '#f2c14e'],
   [/[Dd]luhopis|^Kupon/, '📜', '#f2c14e'],
   [/^Nástupné|^Prémie|^Protinabídka|stávky|Žoldnéř/, '🤝', '#56c28a'],

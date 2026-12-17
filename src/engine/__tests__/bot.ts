@@ -14,11 +14,13 @@ import {
   hireMaster,
   resolveEvent,
   sellIntel,
+  startResearch,
   upgradeWorkshop,
 } from '../simulation';
 import type { DifficultyId, Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../types';
 import { WORKSHOPS } from '../types';
 import { warTension } from '../advisor';
+import { TECH, researchCost, techState } from '../tech';
 
 export interface BotStrategy {
   name: string;
@@ -134,6 +136,14 @@ export function botTurn(state: GameState, baseStrat: BotStrategy): GameState {
         s = r.state;
         break;
       }
+    }
+  }
+  // Research: always keep the Rýsovna busy with the cheapest open recipe once the till allows it.
+  if (s.tech && !s.tech.researching) {
+    const next = TECH.filter((n) => techState(s, n.item) === 'available').sort((a, b) => researchCost(s, a.item) - researchCost(s, b.item))[0];
+    if (next && s.gold > researchCost(s, next.item) + 700) {
+      const r = startResearch(s, next.item);
+      if (r.ok) s = r.state;
     }
   }
   // Deliveries (express first)
