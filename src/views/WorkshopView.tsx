@@ -28,6 +28,7 @@ import { MasterAvatar } from '../art/portraits';
 import { Ring } from '../art/charts';
 import { Btn, Empty, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
 import { RESOURCE_COLOR, ROLE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
+import { L, GOLD, days } from '../i18n';
 
 /** Glowing hearth behind the workshop icon: hot when working, ash-grey when idle.
  *  Deliberately static: any continuous animation here (CSS or SMIL) made some Android
@@ -81,7 +82,7 @@ function EffBar({ label, m, role }: { label: string; m: number; role: 'ATTACK' |
   const pct = Math.min(100, (m / 2) * 100);
   const rc = ROLE_COLOR[role];
   return (
-    <div className="flex items-center gap-1 text-[9px]" style={{ color: rc }} title={`${label} ×${m.toFixed(2)} pro dnešní fázi`}>
+    <div className="flex items-center gap-1 text-[9px]" style={{ color: rc }} title={L(`${label} ×${m.toFixed(2)} pro dnešní fázi`, `${label} ×${m.toFixed(2)} for today's phase`)}>
       <span className="w-12 shrink-0 whitespace-nowrap font-semibold">{role === 'ATTACK' ? '⚔' : '🛡'} {label}</span>
       <span className="relative h-2 flex-1 overflow-hidden rounded-full" style={{ background: `${rc}22` }}>
         <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: rc, opacity: m >= 1.05 ? 1 : m >= 0.8 ? 0.7 : 0.45 }} />
@@ -119,13 +120,13 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="font-display text-xs font-semibold tab:text-sm" style={{ color: wc }}>{info.name}</span>
-            <span className="flex gap-0.5" title={`Úroveň ${w.level} · ${WORKSHOP_CAPACITY[w.level]} ks najednou`}>
+            <span className="flex gap-0.5" title={L(`Úroveň ${w.level} · ${WORKSHOP_CAPACITY[w.level]} ks najednou`, `Level ${w.level} · ${WORKSHOP_CAPACITY[w.level]} pcs at once`)}>
               {[1, 2, 3].map((l) => (
                 <span key={l} className="h-2 w-2 rotate-45 border" style={l <= w.level ? { borderColor: wc, background: wc } : { borderColor: '#2e3442' }} />
               ))}
             </span>
-            {blocked && <Tag color="#b84438">stojí</Tag>}
-            {!open && <Tag color="#8b909c">🔒 zavřeno</Tag>}
+            {blocked && <Tag color="#b84438">{L('stojí', "idle")}</Tag>}
+            {!open && <Tag color="#8b909c">{L('🔒 zavřeno', "🔒 closed")}</Tag>}
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ash tab:text-[11px]">
             {m ? (
@@ -134,14 +135,14 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
                 <span className="truncate">
                   <span className="text-parchment">{m.name}</span> · {TRAIT_INFO[m.trait].name}
                 </span>
-                <span className="ml-auto flex items-center gap-1" title="Loajalita">
+                <span className="ml-auto flex items-center gap-1" title={L("Loajalita", "Loyalty")}>
                   <span className="relative h-1.5 w-10 overflow-hidden rounded-full bg-slate-edge">
                     <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${m.loyalty}%`, background: m.loyalty < 35 ? '#cf4f3c' : m.loyalty < 55 ? '#d97724' : '#24a89a' }} />
                   </span>
                 </span>
               </>
             ) : (
-              <span className="italic">Bez mistra — najměte ve Správě</span>
+              <span className="italic">{L('Bez mistra — najměte ve Správě', "No master — hire one in Management")}</span>
             )}
           </div>
         </div>
@@ -151,7 +152,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
             className="ml-auto"
             onClick={() => run((s) => upgradeWorkshop(s, ws), 'hammer')}
             disabled={game.gold < info.upgradeCost[w.level]}
-            title={`Rozšířit na úroveň ${w.level + 1}`}
+            title={L(`Rozšířit na úroveň ${w.level + 1}`, `Expand to level ${w.level + 1}`)}
           >
             ⇧ {fmt(info.upgradeCost[w.level])}
           </Btn>
@@ -160,12 +161,12 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
       <ul className="mt-1 space-y-1">
         {w.queue.length === 0 && open && (
           <li>
-            <Pill kind="warn">💤 Nečinná · zadejte výrobu</Pill>
+            <Pill kind="warn">{L('💤 Nečinná · zadejte výrobu', "💤 Idle · start production")}</Pill>
           </li>
         )}
         {!open && (
           <li>
-            <Pill kind="muted">🔬 Otevře se prvním receptem z Rýsovny</Pill>
+            <Pill kind="muted">{L('🔬 Otevře se prvním receptem z Rýsovny', "🔬 Opens with its first recipe from the drafting room")}</Pill>
           </li>
         )}
         {w.queue.map((o, i) => (
@@ -183,11 +184,11 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
               {lotName(o.itemId, o.quality)} <span className="font-mono text-ash">×{o.qty}</span>
             </span>
             {o.sabotage !== 'NONE' && <span className="text-warn" title={SABOTAGE_INFO[o.sabotage].name}>⚠</span>}
-            <Pill kind={o.daysRemaining <= 1 ? 'good' : 'info'} title="Zbývá dní">⧗ {o.daysRemaining} d</Pill>
+            <Pill kind={o.daysRemaining <= 1 ? 'good' : 'info'} title={L("Zbývá dní", "Days left")}>⧗ {o.daysRemaining} d</Pill>
             <button
               type="button"
               className="px-1 text-ash hover:text-empire"
-              title="Zrušit zakázku"
+              title={L("Zrušit zakázku", "Cancel order")}
               onClick={(e) => {
                 e.stopPropagation();
                 run((s) => cancelOrder(s, ws, o.id));
@@ -263,7 +264,7 @@ export function WorkshopView() {
 
   return (
     <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
-      <Panel icon="⚒️" title="Dílny" className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
+      <Panel icon="⚒️" title={L("Dílny", "Workshops")} className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
         {WORKSHOPS.map((w) => (
           <WorkshopCard
             key={w}
@@ -279,22 +280,22 @@ export function WorkshopView() {
         ))}
       </Panel>
       <Panel
-        title={tab === 'recipe' ? `Konfigurátor · ${WORKSHOP_INFO[ws].name}` : tab === 'tech' ? 'Rýsovna · vývoj receptů' : `Sklad šarží (${game.stock.length})`}
+        title={tab === 'recipe' ? L(`Konfigurátor · ${WORKSHOP_INFO[ws].name}`, `Configurator · ${WORKSHOP_INFO[ws].name}`) : tab === 'tech' ? L('Rýsovna · vývoj receptů', "Drafting room · recipe research") : L(`Sklad šarží (${game.stock.length})`, `Batch stock (${game.stock.length})`)}
         right={
           <Seg
             className="!w-auto"
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'recipe', label: <span className="px-1">Výroba</span> },
-              { value: 'stock', label: <span className="px-1">Sklad {game.stock.length ? `(${game.stock.reduce((a, l) => a + l.qty, 0)})` : ''}</span> },
+              { value: 'recipe', label: <span className="px-1">{L('Výroba', "Production")}</span> },
+              { value: 'stock', label: <span className="px-1">{L('Sklad ', "Stock ")} {game.stock.length ? `(${game.stock.reduce((a, l) => a + l.qty, 0)})` : ''}</span> },
               ...(game.tech
                 ? [
                     {
                       value: 'tech' as const,
                       label: (
                         <span className="px-1" data-tut="tech-tab">
-                          🔬 Vývoj{research ? ` ${research.daysLeft}d` : ''}
+                          {L('🔬 Vývoj', "🔬 Research")}{research ? ` ${research.daysLeft}d` : ''}
                           {!research && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: '#f2c14e' }} />}
                         </span>
                       ),
@@ -319,16 +320,16 @@ export function WorkshopView() {
         ) : tab === 'recipe' && !wsOpen ? (
           <div className="space-y-2 py-4 text-center">
             <WorkshopIcon id={ws} size={48} className="mx-auto opacity-50 grayscale" />
-            <p className="text-xs text-parchment">{WORKSHOP_INFO[ws].name} je zatím zavřená.</p>
-            <p className="text-[11px] text-ash">Otevře se, jakmile v Rýsovně vyvinete její první recept.</p>
+            <p className="text-xs text-parchment">{L(`${WORKSHOP_INFO[ws].name} je zatím zavřená.`, `The ${WORKSHOP_INFO[ws].name} is closed for now.`)}</p>
+            <p className="text-[11px] text-ash">{L('Otevře se, jakmile v Rýsovně vyvinete její první recept.', "It opens as soon as you develop its first recipe in the drafting room.")}</p>
             <Btn variant="brass" onClick={() => setTab('tech')}>
-              🔬 Do Rýsovny
+              {L('🔬 Do Rýsovny', "🔬 To the drafting room")}
             </Btn>
           </div>
         ) : tab === 'recipe' ? (
           <div className="space-y-2">
             <div className="rounded border border-slate-edge bg-[#0f1216] px-2 py-1 text-[10px] text-ash tab:text-[11px]">
-              Dnes: <span className="text-brass">{STAGE_INFO[stage].name}</span> u {node.name} · počasí {WEATHER_INFO[game.weather].name.toLowerCase()} · útočí{' '}
+              {L('Dnes', 'Today')}: <span className="text-brass">{STAGE_INFO[stage].name}</span> {L('u', 'at')} {node.name} · {L('počasí', 'weather')} {WEATHER_INFO[game.weather].name.toLowerCase()} · {L('útočí', 'attacking')}{' '}
               <span style={{ color: FACTION_INFO[op.attacker].color }}>{FACTION_INFO[op.attacker].short}</span>
             </div>
             <div className="space-y-1">
@@ -342,13 +343,13 @@ export function WorkshopView() {
                       key={id}
                       onClick={() => setTab('tech')}
                       className="flex w-full items-center gap-2 rounded border border-dashed border-slate-edge p-1.5 text-left opacity-60 hover:opacity-90"
-                      title="Recept zatím neznáte — vyviňte ho v Rýsovně"
+                      title={L("Recept zatím neznáte — vyviňte ho v Rýsovně", "You don't know the recipe yet — develop it in the drafting room")}
                     >
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216] grayscale">
                         <ItemIcon id={id} size={22} />
                       </span>
                       <span className="flex-1 truncate text-[11px]">{d.name}</span>
-                      <Pill kind={st === 'researching' ? 'info' : 'muted'}>{st === 'researching' ? '🔬 ve vývoji' : st === 'available' ? '🔬 lze vyvinout' : '🔒 zamčeno'}</Pill>
+                      <Pill kind={st === 'researching' ? 'info' : 'muted'}>{st === 'researching' ? L('🔬 ve vývoji', "🔬 researching") : st === 'available' ? '🔬 lze vyvinout' : L('🔒 zamčeno', "🔒 locked")}</Pill>
                     </button>
                   );
                 }
@@ -375,14 +376,14 @@ export function WorkshopView() {
                           </span>
                         </div>
                         <div className="mt-1 grid grid-cols-2 gap-x-2">
-                          <EffBar label="útok" m={mAtt} role="ATTACK" />
-                          <EffBar label="obrana" m={mDef} role="DEFENSE" />
+                          <EffBar label={L("útok", "attack")} m={mAtt} role="ATTACK" />
+                          <EffBar label={L('obrana', 'defence')} m={mDef} role="DEFENSE" />
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-ash">
-                          <span title="Dny výroby">⧗ {d.productionDays} d</span>
-                          <span title="Základní síla">⚔ {d.basePower}</span>
-                          {want > 0 && <Pill kind="good" solid>★ poptávka {want}</Pill>}
-                          {stockCount(id) > 0 && <Tag color="#8b909c">sklad {stockCount(id)}</Tag>}
+                          <span title={L("Dny výroby", "Production days")}>⧗ {d.productionDays} d</span>
+                          <span title={L("Základní síla", "Base strength")}>⚔ {d.basePower}</span>
+                          {want > 0 && <Pill kind="good" solid>{L('★ poptávka ', "★ in demand ")} {want}</Pill>}
+                          {stockCount(id) > 0 && <Tag color="#8b909c">{L('sklad ', "stock ")} {stockCount(id)}</Tag>}
                         </div>
                       </div>
                     </div>
@@ -392,31 +393,31 @@ export function WorkshopView() {
               })}
             </div>
             <div>
-              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Materiálový standard</div>
+              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">{L('Materiálový standard', "Material standard")}</div>
               <Seg
                 value={quality}
                 onChange={setQuality}
                 options={[
                   { value: 'STANDARD', label: '● Standard', color: '#9fb4c8' },
-                  { value: 'MASTERWORK', label: '★ Mistrovská', color: '#f2c14e' },
-                  { value: 'SUBSTITUTE', label: '▼ Náhražka', color: '#c79a6b' },
+                  { value: 'MASTERWORK', label: L('★ Mistrovská', "★ Masterwork"), color: '#f2c14e' },
+                  { value: 'SUBSTITUTE', label: L('▼ Náhražka', "▼ Substitute"), color: '#c79a6b' },
                 ]}
               />
               <p className="mt-0.5 text-[10px] text-ash">
-                {quality === 'MASTERWORK' && '150 % surovin · výkon ×1.35 · cena ×1.4 · +4 důvěry při dodání'}
-                {quality === 'STANDARD' && '100 % surovin · poctivá práce'}
-                {quality === 'SUBSTITUTE' && '60 % surovin · výkon ×0.8 · plná cena · riziko +5 podezření'}
+                {quality === 'MASTERWORK' && L('150 % surovin · výkon ×1.35 · cena ×1.4 · +4 důvěry při dodání', "150 % materials · power ×1.35 · price ×1.4 · +4 trust on delivery")}
+                {quality === 'STANDARD' && L('100 % surovin · poctivá práce', "100 % materials · honest work")}
+                {quality === 'SUBSTITUTE' && L('60 % surovin · výkon ×0.8 · plná cena · riziko +5 podezření', "60 % materials · power ×0.8 · full price · risk +5 suspicion")}
               </p>
             </div>
             <div data-tut="sabotage">
-              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Skrytá sabotáž</div>
+              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">{L('Skrytá sabotáž', "Hidden sabotage")}</div>
               <Seg
                 value={sabotage}
                 onChange={setSabotage}
                 options={[
-                  { value: 'NONE', label: '✓ Žádná', color: STATUS.good },
-                  { value: 'BRITTLE_ALLOY', label: '⚠ Křehká', color: STATUS.warn },
-                  { value: 'OFF_BALANCE', label: '⚠ Těžiště', color: STATUS.warn },
+                  { value: 'NONE', label: L('✓ Žádná', "✓ None"), color: STATUS.good },
+                  { value: 'BRITTLE_ALLOY', label: L('⚠ Křehká', "⚠ Brittle"), color: STATUS.warn },
+                  { value: 'OFF_BALANCE', label: L('⚠ Těžiště', "⚠ Balance"), color: STATUS.warn },
                   { value: 'BACKDOOR_FLAW', label: '☠ Slabina', color: STATUS.bad },
                 ]}
               />
@@ -424,28 +425,28 @@ export function WorkshopView() {
                 <div className="mt-1 space-y-1 rounded border border-warn/40 bg-warn/5 p-1.5 text-[10px] tab:text-[11px]">
                   <p className="text-[#f0c393]">{SABOTAGE_INFO[sabotage].desc}</p>
                   <p className="text-ash">
-                    Riziko odhalení: <span className="text-warn">{SABOTAGE_INFO[sabotage].risk}</span>
-                    {master?.trait === 'SILENT' && ' · mistr je mlčenlivý'}
+                    {L('Riziko odhalení: ', "Detection risk: ")} <span className="text-warn">{SABOTAGE_INFO[sabotage].risk}</span>
+                    {master?.trait === 'SILENT' && L(' · mistr je mlčenlivý', "· the master is discreet")}
                   </p>
                   <div className="flex items-center gap-1">
-                    <span className="text-ash">Určeno pro:</span>
+                    <span className="text-ash">{L('Určeno pro:', "Intended for:")}</span>
                     <Seg
                       className="!w-auto flex-1"
                       value={target}
                       onChange={setTarget}
                       options={[
-                        { value: 'EMPIRE', label: 'Impérium', color: '#e07a6e' },
-                        { value: 'ALLIANCE', label: 'Aliance', color: '#5fbf96' },
+                        { value: 'EMPIRE', label: L('Impérium', "Empire"), color: '#e07a6e' },
+                        { value: 'ALLIANCE', label: L('Aliance', "Alliance"), color: '#5fbf96' },
                       ]}
                     />
                   </div>
-                  {master && master.sympathy === target && <p className="text-empire">⚠ {master.name} sympatizuje s touto stranou: −20 loajality.</p>}
-                  {master && master.sympathy === enemyOf(target) && <p className="text-alliance">{master.name} sabotáž proti {FACTION_INFO[target].short} uvítá.</p>}
+                  {master && master.sympathy === target && <p className="text-empire">⚠ {master.name} {L('sympatizuje s touto stranou: −20 loajality.', 'sympathises with this side: −20 loyalty.')}</p>}
+                  {master && master.sympathy === enemyOf(target) && <p className="text-alliance">{L(`${master.name} sabotáž proti ${FACTION_INFO[target].short} uvítá.`, `${master.name} will welcome sabotage against ${FACTION_INFO[target].short}.`)}</p>}
                 </div>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase tracking-wide text-ash">Kusů</span>
+              <span className="text-[10px] uppercase tracking-wide text-ash">{L('Kusů', "Pieces")}</span>
               <div className="flex items-center rounded border border-slate-edge">
                 <button type="button" className="h-9 w-9 text-lg hover:bg-slate-raised" onClick={() => setQty(Math.max(1, q - 1))}>
                   −
@@ -456,29 +457,29 @@ export function WorkshopView() {
                 </button>
               </div>
               <span className="text-[10px] leading-tight text-ash">
-                dávka {cap} ks
+                {L('dávka', 'batch')} {cap} {L('ks', 'pcs')}
                 <br />
-                max {maxQty}
+                {L('max', 'max')} {maxQty}
               </span>
               <span className="ml-auto text-right text-[10px] text-ash">
-                cena ~{fmt(unitPrice * q)} zl.
+                {L('cena', 'price')} ~{fmt(unitPrice * q)} {GOLD}
                 <br />
-                suroviny ~{fmt(unitCost * q)} zl.
+                {L('suroviny', 'materials')} ~{fmt(unitCost * q)} {GOLD}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1 rounded border border-slate-edge bg-[#0f1216] px-1.5 py-1 text-[10px] text-ash tab:text-[11px]" data-tut="batches">
               {Array.from({ length: plan.batches }, (_, i) => (
-                <span key={i} className="rounded px-1 font-mono" style={{ background: `${WORKSHOP_COLOR[ws]}26`, color: WORKSHOP_COLOR[ws] }} title={`Dávka ${i + 1}`}>
-                  ⚒ {Math.min(cap, q - i * cap)} ks
+                <span key={i} className="rounded px-1 font-mono" style={{ background: `${WORKSHOP_COLOR[ws]}26`, color: WORKSHOP_COLOR[ws] }} title={L(`Dávka ${i + 1}`, `Batch ${i + 1}`)}>
+                  ⚒ {Math.min(cap, q - i * cap)} {L('ks', 'pcs')}
                 </span>
               ))}
               <span>
-                {plan.batches > 1 ? `${plan.batches} dávky za sebou` : '1 dávka'}
-                {plan.busy > 0 ? ` (+ ${plan.busy} d fronta)` : ''} · hotovo za{' '}
+                {plan.batches > 1 ? L(`${plan.batches} dávky za sebou`, `${plan.batches} batches in a row`) : L('1 dávka', '1 batch')}
+                {plan.busy > 0 ? L(` (+ ${plan.busy} d fronta)`, ` (+ ${plan.busy} d queue)`) : ''} · {L('hotovo za', 'ready in')}{' '}
                 <span className="font-semibold text-parchment">
-                  {doneIn} {doneIn === 1 ? 'den' : doneIn < 5 ? 'dny' : 'dní'}
+                  {days(doneIn)}
                 </span>{' '}
-                (ráno {plan.finishDay}. dne)
+                {L(`(ráno ${plan.finishDay}. dne)`, `(morning of day ${plan.finishDay})`)}
               </span>
             </div>
             <div className="flex flex-wrap gap-1">
@@ -487,7 +488,7 @@ export function WorkshopView() {
                   key={r}
                   className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
                   style={game.materials[r] >= n ? { background: `${RESOURCE_COLOR[r]}1f`, color: RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}55` } : { background: '#e5584a26', color: '#f0a69c', boxShadow: 'inset 0 0 0 1px #e5584a' }}
-                  title={`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`}
+                  title={L(`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`, `${RESOURCE_INFO[r].name}: need ${n}, in stock ${game.materials[r]}`)}
                 >
                   <ResourceIcon id={r} size={20} />
                   <span>{RESOURCE_INFO[r].name}</span>
@@ -502,14 +503,14 @@ export function WorkshopView() {
             <div data-tut="produce" className="flex gap-1.5">
               {missing.length > 0 && (
                 <Btn variant="ghost" onClick={buyMissing} disabled={game.gold < missingCost} className="flex-1">
-                  Dokoupit ({fmt(missingCost)} zl.)
+                  {L('Dokoupit', 'Buy missing')} ({fmt(missingCost)} {GOLD})
                 </Btn>
               )}
               <Btn variant={sabotage !== 'NONE' ? 'warn' : 'brass'} className="flex-1" disabled={missing.length > 0 || !plan.fits} onClick={submit}>
-                ⚒ Zadat výrobu{q > cap ? ` (${plan.batches} dávky)` : ''}
+                {L('⚒ Zadat výrobu', "⚒ Start production")}{q > cap ? L(` (${plan.batches} dávky)`, ` (${plan.batches} batches)`) : ''}
               </Btn>
             </div>
-            {game.workshops[ws].queue.length >= 3 && <p className="text-[10px] text-warn">Fronta dílny je plná (3 zakázky).</p>}
+            {game.workshops[ws].queue.length >= 3 && <p className="text-[10px] text-warn">{L('Fronta dílny je plná (3 zakázky).', 'The workshop queue is full (3 orders).')}</p>}
           </div>
         ) : (
           <StockList game={game} />
@@ -523,7 +524,7 @@ function StockList({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const [fence, setFence] = useState<number | null>(null);
   const bmClosed = !!game.flags.smugglerEnemy || !!game.lastStand;
-  if (!game.stock.length) return <Empty>Sklad je prázdný. Hotové šarže se objeví ráno po dokončení výroby.</Empty>;
+  if (!game.stock.length) return <Empty>{L('Sklad je prázdný. Hotové šarže se objeví ráno po dokončení výroby.', "The stock is empty. Finished batches appear the morning after production completes.")}</Empty>;
   return (
     <ul className="space-y-1">
       {[...game.stock]
@@ -543,13 +544,13 @@ function StockList({ game }: { game: GameState }) {
             </div>
             {(() => {
               const for_ = game.contracts.filter((c) => c.itemId === l.itemId && (c.accepted || c.express) && c.delivered < c.qty);
-              if (!for_.length) return <div className="mt-0.5 text-[10px] text-ash/70">Žádná podepsaná zakázka na tento výrobek.</div>;
+              if (!for_.length) return <div className="mt-0.5 text-[10px] text-ash/70">{L('Žádná podepsaná zakázka na tento výrobek.', "No signed order for this product.")}</div>;
               return (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {for_.map((c) => (
                     <Pill key={c.id} color={c.faction === 'EMPIRE' ? '#cf4f3c' : '#24a89a'}>
                       📦 {c.express ? '⚡ ' : ''}
-                      {FACTION_INFO[c.faction].short} · {c.qty - c.delivered} ks
+                      {FACTION_INFO[c.faction].short} · {c.qty - c.delivered} {L('ks', 'pcs')}
                     </Pill>
                   ))}
                 </div>
@@ -559,16 +560,16 @@ function StockList({ game }: { game: GameState }) {
               <span className="font-mono text-[10px] text-ash">#{l.id}</span>
               <LotTags quality={l.quality} sabotage={l.sabotage} />
               <span className="ml-auto text-[10px] text-ash">
-                {l.craftedBy ? `${l.craftedBy}, ` : ''}den {l.createdDay}
+                {l.craftedBy ? `${l.craftedBy}, ` : ''}{L('den', 'day')} {l.createdDay}
               </span>
             </div>
             {!bmClosed && (
               <div className="mt-1 flex items-center justify-end gap-1">
                 {fence === l.id ? (
                   <>
-                    <span className="text-[10px] text-ash">Šklíba nabízí {fmt(blackMarketQuote(game, l))} zl., +2 podezření u obou…</span>
+                    <span className="text-[10px] text-ash">{L(`Šklíba nabízí ${fmt(blackMarketQuote(game, l))} zl., +2 podezření u obou…`, `Šklíba offers ${fmt(blackMarketQuote(game, l))} g, +2 suspicion with both…`)}</span>
                     <Btn small onClick={() => setFence(null)}>
-                      Ne
+                      {L('Ne', "No")}
                     </Btn>
                     <Btn
                       small
@@ -578,12 +579,12 @@ function StockList({ game }: { game: GameState }) {
                         run((s) => sellToBlackMarket(s, l.id), 'coins');
                       }}
                     >
-                      Prodat
+                      {L('Prodat', "Sell")}
                     </Btn>
                   </>
                 ) : (
-                  <Btn small onClick={() => setFence(l.id)} title="Pašerák Šklíba vezme celou šarži za ~60 % ceny. Zboží skončí v arzenálu náhodné armády.">
-                    🕯 Černý trh · {fmt(blackMarketQuote(game, l))}
+                  <Btn small onClick={() => setFence(l.id)} title={L("Pašerák Šklíba vezme celou šarži za ~60 % ceny. Zboží skončí v arzenálu náhodné armády.", "Šklíba the smuggler takes the whole batch for ~60 % of the price. The goods end up in a random army's arsenal.")}>
+                    🕯 {L('Černý trh', 'Black market')} · {fmt(blackMarketQuote(game, l))}
                   </Btn>
                 )}
               </div>
