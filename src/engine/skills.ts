@@ -20,7 +20,7 @@ export type ModKey =
   | 'bmPrice' | 'bmSusp' | 'bmSat' | 'cheat' | 'smuggle' | 'matPrice'
   | 'coupon' | 'bondBonus' | 'insure' | 'bet' | 'interest' | 'interestCap'
   | 'trustGain' | 'trustKeep' | 'privTrust' | 'haggle' | 'express' | 'contractPay' | 'deadline'
-  | 'siteOut' | 'siteCost' | 'siteMult' | 'siteNoHalt' | 'siteUpkeep' | 'wages' | 'sellBack' | 'upgradeCost'
+  | 'siteOut' | 'siteCost' | 'siteMult' | 'siteNoHalt' | 'siteStore' | 'siteUpkeep' | 'wages' | 'sellBack' | 'upgradeCost'
   | 'resDays' | 'resCost' | 'subPass' | 'mwPrice' | 'mwTrust'
   | 'townDemand' | 'townPrice' | 'townAll' | 'townRep' | 'honestRep';
 
@@ -191,26 +191,26 @@ const DEFS: Record<PathId, Def[]> = {
     ['C', '🏦', L('Rodinná banka', 'Family bank'), L('Úrok z pokladny +1,5 % (strop +90), kupony +25 %', 'Treasury interest +1.5 % (cap +90), coupons +25 %'), W.morn, '', { interest: 0.015, interestCap: 90, coupon: 0.25 }],
   ],
   DIPLOMAT: [
-    ['R', '🍞', L('Vlídné slovo', 'Kind word'), L('Důvěra z dodávek +20 %', 'Trust from deliveries +20 %'), W.del, '', { trustGain: 0.2 }],
+    ['R', '🍞', L('Vlídné slovo', 'Kind word'), L('Důvěra z dodávek +20 % a zakázky +5 %', 'Trust from deliveries +20 % and contracts +5 %'), W.del, '', { trustGain: 0.2, contractPay: 0.05 }],
     ['A1', '🕊', L('Dlouhá paměť', 'Long memory'), L('Vysoká důvěra se ztrácí poloviční rychlostí', 'High trust fades half as fast'), W.night, '', { trustKeep: 0.5 }],
     ['A2', '🎖', L('Přítel štábu', 'Friend of the staff'), L('Důvěra z dodávek o dalších 30 %', 'Trust from deliveries another 30 %'), W.del, '', { trustGain: 0.3 }],
     ['A3', '👑', L('Prostředník', 'Go-between'), L('Výsada vítěze už od důvěry 30 místo 45', "The winner's privilege from trust 30 instead of 45"), L('Mapa › výsada', 'Map › privilege'), '', { privTrust: 15 }],
     ['B1', '🎯', L('Smlouvání', 'Bargaining'), L('Smlouvání má o 15 % větší šanci', 'Haggling has 15 % better odds'), W.aud, '', { haggle: 0.15 }],
     ['B2', '📯', L('Expresní kurýr', 'Express courier'), L('Expresní zakázky platí o 20 % víc', 'Express contracts pay 20 % more'), W.del, '', { express: 0.2 }],
-    ['B3', '🪶', L('Dvorní dodavatel', 'Court supplier'), L('Všechny zakázky platí o 10 % víc', 'Every contract pays 10 % more'), W.del, '', { contractPay: 0.1 }],
+    ['B3', '🪶', L('Dvorní dodavatel', 'Court supplier'), L('Všechny zakázky platí o 15 % víc', 'Every contract pays 15 % more'), W.del, '', { contractPay: 0.15 }],
     ['M', '⏳', L('Odklad termínu', 'Extension'), L('Nové zakázky mají o den delší termín', 'New contracts get one more day'), W.aud, '', { deadline: 1 }],
-    ['C', '🤝', L('Velvyslanec', 'Ambassador'), L('Zakázky +10 %, důvěra +20 %, smlouvání +10 %', 'Contracts +10 %, trust +20 %, haggling +10 %'), L('Všude', 'Everywhere'), '', { contractPay: 0.1, trustGain: 0.2, haggle: 0.1 }],
+    ['C', '🤝', L('Velvyslanec', 'Ambassador'), L('Zakázky +15 %, důvěra +20 %, smlouvání +10 %', 'Contracts +15 %, trust +20 %, haggling +10 %'), L('Všude', 'Everywhere'), '', { contractPay: 0.15, trustGain: 0.2, haggle: 0.1 }],
   ],
   INDUSTRY: [
-    ['R', '⛏', L('Bohatší žíly', 'Richer veins'), L('Každý vlastní zdroj +1 kus denně', 'Every own site +1 pc a day'), W.sites, '', { siteOut: 1 }],
+    ['R', '⛏', L('Bohatší žíly', 'Richer veins'), L('Vlastní zdroje dávají o 10 % víc a mají o 50 % větší sklad', 'Own sites yield 10 % more and store 50 % more'), W.sites, '', { siteMult: 0.1, siteStore: 0.5 }],
     ['A1', '🏗', L('Levná stavba', 'Cheap building'), L('Stavba a rozšíření zdrojů o 30 % levnější', 'Building and expanding sites 30 % cheaper'), W.sites, '', { siteCost: 0.3 }],
-    ['A2', '⚒', L('Hlubší štoly', 'Deeper shafts'), L('Zdroje dávají o 25 % víc', 'Sites yield 25 % more'), W.morn, '', { siteMult: 0.25 }],
+    ['A2', '⚒', L('Hlubší štoly', 'Deeper shafts'), L('Zdroje dávají o 10 % víc', 'Sites yield 10 % more'), W.morn, '', { siteMult: 0.1 }],
     ['A3', '🏭', L('Nezastavitelné doly', 'Unstoppable mines'), L('Zdroje jedou i při boji poblíž', 'Sites run even with fighting nearby'), W.morn, '', { siteNoHalt: 1 }],
-    ['B1', '🔧', L('Úsporný provoz', 'Lean running'), L('Údržba zdrojů o polovinu nižší', 'Site upkeep halved'), L('Každý večer', 'Every evening'), '', { siteUpkeep: 0.5 }],
-    ['B2', '👷', L('Levné nájmy', 'Cheap rent'), L('Tovaryši a nájem dílen o 25 % levnější', 'Journeymen and rent 25 % cheaper'), L('Každý večer', 'Every evening'), '', { wages: 0.25 }],
+    ['B1', '🔧', L('Úsporný provoz', 'Lean running'), L('Údržba zdrojů o 25 % nižší', 'Site upkeep 25 % lower'), L('Každý večer', 'Every evening'), '', { siteUpkeep: 0.25 }],
+    ['B2', '👷', L('Levné nájmy', 'Cheap rent'), L('Tovaryši a nájem dílen o 20 % levnější', 'Journeymen and rent 20 % cheaper'), L('Každý večer', 'Every evening'), '', { wages: 0.2 }],
     ['B3', '💰', L('Výkup přebytků', 'Surplus buy-back'), L('Prodej surovin o 25 % výhodnější', 'Selling materials pays 25 % more'), W.market, '', { sellBack: 0.25 }],
     ['M', '🏚', L('Rozšířené dílny', 'Bigger workshops'), L('Rozšíření dílen o 30 % levnější', 'Workshop expansions 30 % cheaper'), W.ws, '', { upgradeCost: 0.3 }],
-    ['C', '🏰', L('Průmyslový magnát', 'Industrial magnate'), L('Zdroje +1 a ×1,25, mzdy −15 %', 'Sites +1 and ×1.25, wages −15 %'), L('Všude', 'Everywhere'), '', { siteOut: 1, siteMult: 0.25, wages: 0.15 }],
+    ['C', '🏰', L('Průmyslový magnát', 'Industrial magnate'), L('Mzdy −10 %, údržba zdrojů −15 %, sklad zdrojů ×2', 'Wages −10 %, site upkeep −15 %, site storage ×2'), L('Všude', 'Everywhere'), '', { wages: 0.1, siteUpkeep: 0.15, siteStore: 1 }],
   ],
   INVENTOR: [
     ['R', '🔍', L('Rýsovací prkno', 'Drawing board'), L('Vývoj receptů o den kratší', 'Recipe research a day shorter'), W.draft, '', { resDays: 1 }],
@@ -264,8 +264,8 @@ export const SKILL_DAYS = [0, 1, 2, 2, 3, 4];
 export const FOCUS_COST = [0, 400, 800];
 /** Nodes you must know (beyond focus roots) before the 2nd and 3rd focus open. */
 export const FOCUS_NEED = [0, 3, 6];
-/** Every node you already know makes the next one 8 % dearer. */
-export const COST_GROWTH = 0.08;
+/** Every node you already know makes the next one 5 % dearer. */
+export const COST_GROWTH = 0.05;
 export const MAX_FOCUS = 3;
 /** Skill points: a few at the start, one more every other day — about a third of the tree per war. */
 export const POINTS = { start: 2, every: 2 };
@@ -342,7 +342,7 @@ export const COMBOS: Combo[] = [
   { id: 'SHADOW_SHOP', paths: ['ARMS', 'SABOTEUR'], icon: '🎭', name: L('Dílna stínů', 'Shadow workshop'), effect: L('Sabotáž se odhalí o 15 % méně, +1 ks do dávky', 'Sabotage caught 15 % less, +1 pc per batch'), mods: { detect: 0.15, batch: 1 } },
   { id: 'NIGHT_GUILD', paths: ['SMUGGLER', 'SABOTEUR'], icon: '🌑', name: L('Noční cech', 'Night guild'), effect: L('Podezření −1 denně, černý trh +10 %', 'Suspicion −1 a day, black market +10 %'), mods: { suspDecay: 1, bmPrice: 0.1 } },
   { id: 'WAR_CREDIT', paths: ['BANKER', 'DIPLOMAT'], icon: '📜', name: L('Válečný úvěr', 'War credit'), effect: L('Kupony +25 %, důvěra z dodávek +15 %', 'Coupons +25 %, delivery trust +15 %'), mods: { coupon: 0.25, trustGain: 0.15 } },
-  { id: 'OWN_FOUNDRY', paths: ['INDUSTRY', 'ARMS'], icon: '🏭', name: L('Vlastní huť', 'Own foundry'), effect: L('Každý zdroj +1 denně, o 10 % méně surovin', 'Every site +1 a day, 10 % fewer materials'), mods: { siteOut: 1, matSave: 0.1 } },
+  { id: 'OWN_FOUNDRY', paths: ['INDUSTRY', 'ARMS'], icon: '🏭', name: L('Vlastní huť', 'Own foundry'), effect: L('O 15 % méně surovin na dávku, zdroje ×1,1', '15 % fewer materials per batch, sites ×1.1'), mods: { matSave: 0.15, siteMult: 0.1 } },
   { id: 'TEST_BENCH', paths: ['INVENTOR', 'ARMS'], icon: '🔬', name: L('Experimentální dílna', 'Test bench'), effect: L('Šance na mistrovskou dávku +10 %, vývoj −15 %', 'Masterwork chance +10 %, research −15 %'), mods: { mwChance: 0.1, resCost: 0.15 } },
   { id: 'DOUBLE_COUNTER', paths: ['MERCHANT', 'SMUGGLER'], icon: '⚖', name: L('Dvojí pult', 'Double counter'), effect: L('Šizení se odhalí o 25 % méně, město +10 %', 'Cheating caught 25 % less, town +10 %'), mods: { cheat: 0.25, townPrice: 0.1 } },
   { id: 'COURT_ENGINEER', paths: ['DIPLOMAT', 'INVENTOR'], icon: '🎖', name: L('Dvorní inženýr', 'Court engineer'), effect: L('Mistrovské dodávky +1 důvěry, zakázky +5 %', 'Masterwork deliveries +1 trust, contracts +5 %'), mods: { mwTrust: 1, contractPay: 0.05 } },

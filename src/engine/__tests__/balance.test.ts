@@ -1,21 +1,23 @@
 import { describe, it } from 'vitest';
-import { HONEST, SHARK, EMPIRE_ONLY, IDLE, BANKER, BALANCER, BALANCER_SHARK, playGame } from './bot';
+import { HONEST, SHARK, EMPIRE_ONLY, IDLE, BANKER, BALANCER, BALANCER_SHARK, SKILLED_ARMS, SKILLED_DIPLO, SKILLED_SHADOW, SKILLED_INDUSTRY, playGame } from './bot';
 import { netWorth } from '../simulation';
 
 describe('balance report', () => {
   it.skipIf(!process.env.BALANCE)('prints outcomes', () => {
-    for (const strat of [IDLE, HONEST, SHARK, EMPIRE_ONLY, BANKER, BALANCER, BALANCER_SHARK]) {
+    for (const strat of (process.env.ONLY === 'skilled' ? [BALANCER, BALANCER_SHARK, SKILLED_ARMS, SKILLED_DIPLO, SKILLED_SHADOW, SKILLED_INDUSTRY] : [IDLE, HONEST, SHARK, EMPIRE_ONLY, BANKER, BALANCER, BALANCER_SHARK, SKILLED_ARMS, SKILLED_DIPLO, SKILLED_SHADOW, SKILLED_INDUSTRY])) {
       const rows: string[] = [];
       const endings: Record<string, number> = {};
       let nw = 0;
+      let known = 0;
       const N = 30;
       for (let seed = 1; seed <= N; seed++) {
         const s = playGame(seed * 7919, strat);
         endings[s.ending ?? 'none'] = (endings[s.ending ?? 'none'] ?? 0) + 1;
         nw += netWorth(s);
-        if (seed <= 3) rows.push(`  seed ${seed}: day ${s.day} ${s.ending} nw=${netWorth(s)} gold=${Math.round(s.gold)} trust E${Math.round(s.factions.EMPIRE.trust)}/A${Math.round(s.factions.ALLIANCE.trust)} susp E${Math.round(s.factions.EMPIRE.suspicion)}/A${Math.round(s.factions.ALLIANCE.suspicion)} treas E${Math.round(s.factions.EMPIRE.treasury)}/A${Math.round(s.factions.ALLIANCE.treasury)} owners ${s.nodeOwner.map((o) => (o ? o[0] : '-')).join('')} op@${s.operation.nodeId} captured=${s.stats.capturedNodes}`);
+        known += s.skills?.known.length ?? 0;
+        if (seed <= 3 && process.env.ROWS) rows.push(`  seed ${seed}: day ${s.day} ${s.ending} nw=${netWorth(s)} gold=${Math.round(s.gold)} trust E${Math.round(s.factions.EMPIRE.trust)}/A${Math.round(s.factions.ALLIANCE.trust)} susp E${Math.round(s.factions.EMPIRE.suspicion)}/A${Math.round(s.factions.ALLIANCE.suspicion)} treas E${Math.round(s.factions.EMPIRE.treasury)}/A${Math.round(s.factions.ALLIANCE.treasury)} owners ${s.nodeOwner.map((o) => (o ? o[0] : '-')).join('')} op@${s.operation.nodeId} captured=${s.stats.capturedNodes}`);
       }
-      console.log(`${strat.name}: avgNW=${Math.round(nw / N)} endings=${JSON.stringify(endings)}\n${rows.join('\n')}`);
+      console.log(`${strat.name}: avgNW=${Math.round(nw / N)} skills=${(known / N).toFixed(1)} endings=${JSON.stringify(endings)}${rows.length ? '\n' + rows.join('\n') : ''}`);
     }
   });
 

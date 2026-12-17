@@ -4,7 +4,9 @@
 import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO, lotName } from '../engine/catalog';
 import { SkillPerks } from '../components/SkillPerks';
 import { buildSite } from '../engine/simulation';
-import { SITES, SITE_MAX, siteCost, siteHalted, siteLevel, siteOutput, sitesUpkeep } from '../engine/sites';
+import { SITES, SITE_MAX, siteCost, siteHalted, siteHaltProvinces, siteLevel, siteOutput, siteStoreCap, sitesUpkeep } from '../engine/sites';
+import { nodes } from '../engine/campaign';
+import { mod } from '../engine/skills';
 import { TOWN, repMult, townBuys, townOpen, townState } from '../engine/town';
 import { isKnown } from '../engine/tech';
 import type { GameState, Resource } from '../engine/types';
@@ -87,6 +89,10 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
   const def = SITES[r];
   const lvl = siteLevel(game, r);
   const halted = lvl > 0 && siteHalted(game, r);
+  const haltAt = siteHaltProvinces(game, r);
+  const cap = siteStoreCap(game, r);
+  const full = lvl > 0 && game.materials[r] >= cap;
+  const battle = nodes(game)[game.operation.nodeId]?.name;
   const next = lvl < SITE_MAX ? siteCost(game, r) : 0;
   const c = RESOURCE_COLOR[r];
   return (
@@ -119,19 +125,30 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
           </span>
           {lvl > 0 &&
             (halted ? (
-              <Pill kind="warn">{L('⛔ dnes stojí', '⛔ idle today')}</Pill>
+              <Pill kind="warn">{L(`⛔ stojí — boj o ${battle}`, `⛔ idle — fighting at ${battle}`)}</Pill>
+            ) : full ? (
+              <Pill kind="warn">{L('📦 plný sklad', '📦 storage full')}</Pill>
             ) : (
               <Pill color={c}>
                 +{siteOutput(game, r)} {RESOURCE_INFO[r].name.toLowerCase()} {L('/den', '/day')}
               </Pill>
             ))}
         </span>
-        {lvl > 0 && (
-          <span className="mt-0.5 block text-[10px] text-ash">
-            {L('údržba', 'upkeep')} {lvl * def.upkeep} {GOLD}
-            {L('/den', '/day')}
-          </span>
-        )}
+        <span className="mt-0.5 block truncate text-[10px] text-ash" data-site-halt={r}>
+          {lvl > 0 && (
+            <>
+              {L('údržba', 'upkeep')} {lvl * def.upkeep} {GOLD}
+              {L('/den', '/day')} · {L('sklad', 'store')} {Math.floor(game.materials[r])}/{cap} ·{' '}
+            </>
+          )}
+          {mod(game, 'siteNoHalt') ? (
+            <span style={{ color: STATUS.good }}>{L('nezastaví ho žádný boj', 'no battle stops it')}</span>
+          ) : haltAt.length ? (
+            <span style={{ color: halted ? STATUS.bad : undefined }}>{L(`stojí při boji o: ${haltAt.join(', ')}`, `stops when ${haltAt.join(' or ')} is fought over`)}</span>
+          ) : (
+            <span style={{ color: STATUS.good }}>{L('mimo frontu, nestojí nikdy', 'off the front, never stops')}</span>
+          )}
+        </span>
       </span>
       {lvl < SITE_MAX ? (
         <Btn variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next} title={L(`+${def.out} ${RESOURCE_INFO[r].name.toLowerCase()} denně, údržba +${def.upkeep} ${GOLD}/den`, `+${def.out} ${RESOURCE_INFO[r].name.toLowerCase()} a day, upkeep +${def.upkeep} ${GOLD}/day`)}>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sound } from '../audio/soundEngine';
 import { DIFFICULTY } from '../engine/difficulty';
 import { ENDING_INFO, TRIAL_DAYS } from '../engine/simulation';
@@ -199,6 +199,7 @@ export function TitleScreen() {
                 </MenuButton>
                 <div className="pt-1">
                   <TipCard />
+                  <PcCard />
                 </div>
                 {game.ending && (
                   <p className="text-center text-[10px] text-ash">
@@ -306,5 +307,46 @@ function TipCard() {
         <span className="block text-[11px] leading-snug text-parchment/90 tab:text-xs">{tip.text}</span>
       </span>
     </button>
+  );
+}
+
+interface InstallPrompt extends Event {
+  prompt: () => Promise<void>;
+}
+
+/** Get the game onto a computer: install it as an app where the browser offers it,
+ *  otherwise download one HTML file that plays offline from disk. */
+function PcCard() {
+  const [install, setInstall] = useState<InstallPrompt | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      e.preventDefault();
+      setInstall(e as InstallPrompt);
+    };
+    window.addEventListener('beforeinstallprompt', on);
+    return () => window.removeEventListener('beforeinstallprompt', on);
+  }, []);
+  if (location.protocol === 'file:') return null;
+  const color = '#c9a35a';
+  return (
+    <div className="flex w-full items-center gap-2 rounded border px-2 py-1.5" style={{ borderColor: `${color}55`, background: `${color}10`, boxShadow: `inset 3px 0 0 ${color}` }} data-pc>
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded text-sm" style={{ background: `${color}26`, color }} aria-hidden>
+        💾
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>
+          {L('Hra do počítače', 'Game for your PC')}
+        </span>
+        <span className="block text-[11px] leading-snug text-parchment/80">{L('Jeden soubor, hraje se offline dvojklikem.', 'One file, plays offline with a double-click.')}</span>
+      </span>
+      {install && (
+        <button type="button" className="btn-ghost rounded px-2 py-1 text-[11px]" onClick={() => void install.prompt().then(() => setInstall(null))}>
+          {L('Nainstalovat', 'Install')}
+        </button>
+      )}
+      <a className="btn-brass rounded px-2 py-1 text-[11px] font-semibold" href="balance-of-iron.html" download="balance-of-iron.html" target="_blank" rel="noopener" data-pc-download>
+        {L('Stáhnout', 'Download')}
+      </a>
+    </div>
   );
 }

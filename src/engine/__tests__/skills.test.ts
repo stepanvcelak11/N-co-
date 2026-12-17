@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../catalog';
 import { blackMarketQuote, inspectionRisk } from '../rival';
 import { COMBOS, activeCombos, mod, perks, MAX_FOCUS, PATHS, SKILLS, SKILL_BY_ID, normalizeSkills, pointsForWar, pointsLeft, skillCost, skillDays, slots, type SkillId } from '../skills';
-import { siteCost, siteOutput, sitesUpkeep } from '../sites';
+import { SITE_STORE, siteCost, siteOutput, siteStoreCap, sitesUpkeep } from '../sites';
 import { createInitialState, endDay, prodDays, chooseFocus, migrateSave, startSkill, queueMax } from '../simulation';
 import { cheatRisk, townBuys, townQuote } from '../town';
 import { researchCost, researchDays } from '../tech';
@@ -114,7 +114,8 @@ describe('strom dovedností', () => {
     learn(s, 'MERCHANT_A3', 'INDUSTRY_R', 'INDUSTRY_A1', 'INDUSTRY_B1', 'SMUGGLER_R');
     expect(townBuys('siege_ram', s)).toBe(true);
     expect(townQuote(s, lot, false)).toBeGreaterThan(0);
-    expect(siteOutput(s, 'iron')).toBe(out + 1);
+    expect(siteOutput(s, 'iron')).toBeGreaterThanOrEqual(out);
+    expect(siteStoreCap(s, 'iron')).toBeGreaterThan(SITE_STORE);
     expect(siteCost(s, 'iron')).toBeLessThan(cost);
     expect(sitesUpkeep(s)).toBeLessThan(up);
     expect(blackMarketQuote(s, lot)).toBeGreaterThan(bm);

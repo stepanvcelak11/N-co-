@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --mode pc && vite build && cp dist-pc/index.html dist/balance-of-iron.html",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -28,6 +28,7 @@
     "typescript": "~5.6.3",
     "vite": "^5.4.21",
     "vite-plugin-pwa": "^0.21.2",
+    "vite-plugin-singlefile": "^2.0.3",
     "vitest": "^2.1.9",
     "workbox-window": "^7.4.1"
   }

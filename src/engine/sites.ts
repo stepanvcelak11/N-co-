@@ -24,14 +24,25 @@ export interface SiteDef {
 }
 
 export const SITES: Record<Resource, SiteDef> = {
-  iron: { name: L('Podíl v Železných dolech', "Share in the Iron Mines"), icon: '⛏', cost: [420, 560, 750], out: 2, upkeep: 9, haltNodes: ['MINES'], flavor: L('Vaše štola v dolech. Když se o doly bojuje, nekope se.', "Your own gallery in the mines. When the mines are fought over, nobody digs.") },
-  coal: { name: L('Uhlířský milíř', "Charcoal kiln"), icon: '🔥', cost: [320, 430, 580], out: 2, upkeep: 6, haltNodes: ['COALFIELDS'], flavor: L('Milíř u Uhelných pánví. Bitva o pánve ho zastaví.', "A kiln by the Coal Basins. A battle for the basins stops it.") },
-  wood: { name: L('Pila na Rudé řece', "Red River sawmill"), icon: '🪚', cost: [320, 430, 580], out: 3, upkeep: 8, haltNodes: ['BRIDGE', 'SWAMP'], flavor: L('Voda žene pilu, dokud se nebojuje u mostu nebo v bažinách.', "The river drives the saw unless there is fighting at the bridge or in the marshes.") },
-  sulfur: { name: L('Ledkárna', "Saltpetre works"), icon: '⚗', cost: [320, 430, 560], out: 1, upkeep: 5, haltNodes: [], flavor: L('Smradlavé jámy za městem. Pomalé, ale nikdo je nechce dobýt.', "Stinking pits outside town. Slow, but nobody wants to conquer them.") },
-  leather: { name: L('Koželužna', "Tannery"), icon: '🧵', cost: [360, 480, 620], out: 2, upkeep: 8, haltNodes: [], flavor: L('Vydělané kůže od městských jatek.', "Tanned hides from the town slaughterhouse.") },
+  iron: { name: L('Podíl v Železných dolech', "Share in the Iron Mines"), icon: '⛏', cost: [480, 650, 860], out: 2, upkeep: 14, haltNodes: ['MINES'], flavor: L('Vaše štola v dolech. Když se o doly bojuje, nekope se.', "Your own gallery in the mines. When the mines are fought over, nobody digs.") },
+  coal: { name: L('Uhlířský milíř', "Charcoal kiln"), icon: '🔥', cost: [370, 500, 670], out: 2, upkeep: 10, haltNodes: ['COALFIELDS'], flavor: L('Milíř u Uhelných pánví. Bitva o pánve ho zastaví.', "A kiln by the Coal Basins. A battle for the basins stops it.") },
+  wood: { name: L('Pila na Rudé řece', "Red River sawmill"), icon: '🪚', cost: [370, 500, 670], out: 3, upkeep: 12, haltNodes: ['BRIDGE', 'SWAMP'], flavor: L('Voda žene pilu, dokud se nebojuje u mostu nebo v bažinách.', "The river drives the saw unless there is fighting at the bridge or in the marshes.") },
+  sulfur: { name: L('Ledkárna', "Saltpetre works"), icon: '⚗', cost: [370, 500, 650], out: 1, upkeep: 9, haltNodes: [], flavor: L('Smradlavé jámy za městem. Pomalé, ale nikdo je nechce dobýt.', "Stinking pits outside town. Slow, but nobody wants to conquer them.") },
+  leather: { name: L('Koželužna', "Tannery"), icon: '🧵', cost: [410, 550, 710], out: 2, upkeep: 12, haltNodes: [], flavor: L('Vydělané kůže od městských jatek.', "Tanned hides from the town slaughterhouse.") },
 };
 
 export const SITE_MAX = 3;
+/** A site stops delivering once you hold this many units per site level (unused stock piles up otherwise). */
+export const SITE_STORE = 25;
+
+export function siteStoreCap(s: GameState, r: Resource): number {
+  return SITE_STORE * siteLevel(s, r) * (1 + mod(s, 'siteStore'));
+}
+
+/** Fighting that stops a site: the terrain names of its halting provinces on this war's map. */
+export function siteHaltProvinces(s: GameState, r: Resource): string[] {
+  return nodes(s).filter((n) => SITES[r].haltNodes.includes(n.terrain)).map((n) => n.name);
+}
 
 export function siteLevel(s: GameState, r: Resource): number {
   return s.sites?.[r] ?? 0;
@@ -66,6 +77,7 @@ export function sitesUpkeep(s: GameState): number {
 export function mutSitesProduce(s: GameState): string | null {
   const got: string[] = [];
   const halted: string[] = [];
+  const full: string[] = [];
   for (const r of RESOURCES) {
     const lvl = siteLevel(s, r);
     if (!lvl) continue;
@@ -73,10 +85,18 @@ export function mutSitesProduce(s: GameState): string | null {
       halted.push(L(`${SITES[r].name} (poblíž se bojuje)`, `${SITES[r].name} (fighting nearby)`));
       continue;
     }
-    const n = siteOutput(s, r);
+    const room = Math.max(0, siteStoreCap(s, r) - s.materials[r]);
+    if (room <= 0) {
+      full.push(RESOURCE_INFO[r].name);
+      continue;
+    }
+    const n = Math.min(siteOutput(s, r), Math.floor(room));
     s.materials[r] += n;
     got.push(`${RESOURCE_INFO[r].name} +${n}`);
   }
-  if (!got.length && !halted.length) return null;
-  return L(`Vlastní zdroje: ${got.length ? got.join(', ') : L('nic', "nothing")}.${halted.length ? ` Stojí: ${halted.join(', ')}.` : ''}`, `Own sites: ${got.length ? got.join(', ') : 'nothing'}.${halted.length ? ` Idle: ${halted.join(', ')}.` : ''}`);
+  if (!got.length && !halted.length && !full.length) return null;
+  return L(
+    `Vlastní zdroje: ${got.length ? got.join(', ') : 'nic'}.${halted.length ? ` Stojí: ${halted.join(', ')}.` : ''}${full.length ? ` Plný sklad: ${full.join(', ')}.` : ''}`,
+    `Own sites: ${got.length ? got.join(', ') : 'nothing'}.${halted.length ? ` Idle: ${halted.join(', ')}.` : ''}${full.length ? ` Storage full: ${full.join(', ')}.` : ''}`,
+  );
 }

@@ -2,8 +2,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+import { fileURLToPath } from 'node:url';
 
-export default defineConfig({
+// `vite build --mode pc` makes one self-contained HTML file (fonts, code and styles inlined)
+// that plays offline straight from disk; the normal build ships it as balance-of-iron.html.
+
+export default defineConfig(({ mode }) => mode === 'pc' ? {
+  base: './',
+  plugins: [react(), viteSingleFile()],
+  resolve: { alias: { 'virtual:pwa-register': fileURLToPath(new URL('./src/pc/pwa-stub.ts', import.meta.url)) } },
+  build: { outDir: 'dist-pc', assetsInlineLimit: 100_000_000 },
+} : {
   base: './',
   plugins: [
     react(),
@@ -28,7 +38,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,ttf,woff,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,svg,png,ico,ttf,woff,woff2,webmanifest}', 'index.html'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

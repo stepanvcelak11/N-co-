@@ -2,6 +2,9 @@
 import { CATALOG, scaledMaterials } from '../catalog';
 import { getEvent } from '../events';
 import {
+  chooseFocus,
+  buildSite,
+  startSkill,
   acceptContract,
   buyBonds,
   buyMaterial,
@@ -21,6 +24,9 @@ import type { DifficultyId, Faction, GameState, ItemId, Quality, Resource, Sabot
 import { WORKSHOPS } from '../types';
 import { warTension } from '../advisor';
 import { TECH, researchCost, techState } from '../tech';
+import { SKILLS, isFocus, pointCost, pointsLeft, skillCost, skillState, type PathId } from '../skills';
+import { siteCost, siteLevel, SITE_MAX } from '../sites';
+import { RESOURCES } from '../types';
 
 export interface BotStrategy {
   name: string;
@@ -36,6 +42,10 @@ export interface BotStrategy {
   speculate: boolean;
   /** Feed whichever side is losing the war (a thoughtful player). */
   balancer?: boolean;
+  /** Skill-tree paths to focus and learn, in order of preference. */
+  paths?: PathId[];
+  /** Build and expand own material sites. */
+  sites?: boolean;
 }
 
 /** Which side(s) a balancing player should supply today. */
@@ -193,6 +203,28 @@ export function botTurn(state: GameState, baseStrat: BotStrategy): GameState {
       if (r.ok) s = r.state;
     }
   }
+  if (strat.paths) {
+    for (const p of strat.paths) {
+      if (isFocus(s, p)) continue;
+      const r = chooseFocus(s, p);
+      if (r.ok && s.gold - r.state.gold < s.gold * 0.4) s = r.state;
+      break;
+    }
+    const wanted = SKILLS.filter((k) => strat.paths!.includes(k.path) && skillState(s, k.id) === 'available')
+      .sort((a, b) => strat.paths!.indexOf(a.path) - strat.paths!.indexOf(b.path) || a.tier - b.tier);
+    for (const k of wanted) {
+      if (pointsLeft(s) < pointCost(k.id) || s.gold < skillCost(s, k.id) + 1200) continue;
+      const r = startSkill(s, k.id);
+      if (r.ok) s = r.state;
+    }
+  }
+  if (strat.sites && s.gold > 2500) {
+    const r0 = [...RESOURCES].filter((r) => siteLevel(s, r) < Math.min(SITE_MAX, 2)).sort((a, b) => siteCost(s, a) - siteCost(s, b))[0];
+    if (r0 && s.gold > siteCost(s, r0) + 2000) {
+      const r = buildSite(s, r0);
+      if (r.ok) s = r.state;
+    }
+  }
   // Production
   const dem = demand(s, strat);
   for (const ws of WORKSHOPS as WorkshopId[]) {
@@ -252,6 +284,11 @@ export const BALANCER_SHARK: BotStrategy = {
   // Sabotage only what goes to the side that is already winning.
   sabotage: (s, buyer) => (underdogs(s).length === 1 && !underdogs(s).includes(buyer) && s.factions[buyer].suspicion < 40 ? 'OFF_BALANCE' : 'NONE'),
 };
+
+export const SKILLED_ARMS: BotStrategy = { ...BALANCER, name: 'skilled-arms', paths: ['ARMS', 'INDUSTRY', 'MERCHANT'], sites: true };
+export const SKILLED_DIPLO: BotStrategy = { ...BALANCER, name: 'skilled-diplo', paths: ['DIPLOMAT', 'BANKER', 'ARMS'] };
+export const SKILLED_SHADOW: BotStrategy = { ...BALANCER_SHARK, name: 'skilled-shadow', paths: ['SABOTEUR', 'ARMS', 'SMUGGLER'] };
+export const SKILLED_INDUSTRY: BotStrategy = { ...BALANCER, name: 'skilled-industry', paths: ['INDUSTRY', 'ARMS', 'BANKER'], sites: true };
 
 /** rng, day and gold after playGame(4242, SHARK, 30): must match in Czech and in English. */
 export const LANG_FINGERPRINT = [1341854673, 31, 16557];
