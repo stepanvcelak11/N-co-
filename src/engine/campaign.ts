@@ -138,7 +138,7 @@ export function enemyOf(f: Faction): Faction {
 export function stageLabel(op: Operation): string {
   const stage = currentStage(op);
   const total = op.stages.length + op.extraDays;
-  return `Den ${Math.min(op.stageIndex + 1, total)}/${total}: ${STAGE_INFO[stage].name}`;
+  return L(`Den ${Math.min(op.stageIndex + 1, total)}/${total}: ${STAGE_INFO[stage].name}`, `Day ${Math.min(op.stageIndex + 1, total)}/${total}: ${STAGE_INFO[stage].name}`);
 }
 
 export function currentStage(op: Operation): OperationStage {

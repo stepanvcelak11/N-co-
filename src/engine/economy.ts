@@ -110,12 +110,12 @@ function contractNote(faction: Faction, itemId: ItemId, express: boolean, state:
       : L(`Telegraf od ${node.name}: ${def.short} potřebujeme do zítřka. Zaplatíme příplatek.`, `Telegraph from ${node.name}: we need ${def.short} by tomorrow. We'll pay a surcharge.`);
   }
   const notesE = [
-    L(`Pro ${pick(state, ['3. kyrysnický pluk', 'Gardu Severní hvězdy', 'Horské myslivce', 'Prapor arcivévody'])}.`, `For ${pick(state, ['the 3rd Cuirassiers', 'the Northern Star Guard', 'the Mountain Jägers', "the Archduke's Battalion"])}.`),
+    `${L('Pro', 'For')} ${pick(state, [L('3. kyrysnický pluk', 'the 3rd Cuirassiers'), L('Gardu Severní hvězdy', 'the Northern Star Guard'), L('Horské myslivce', 'the Mountain Jägers'), L('Prapor arcivévody', "the Archduke's Battalion")])}.`,
     L(`Zásobování pro operaci u ${node.name}.`, `Supplies for the operation at ${node.name}.`),
     L('Inspektor zbrojnice si šarže převezme osobně.', "The armoury inspector will take over the batches in person."),
   ];
   const notesA = [
-    L(`Pro ${pick(state, ['Brodské dobrovolníky', 'Přístavní milici', 'Prapor svobodných horníků', 'Lodní pěchotu'])}.`, `For ${pick(state, ['the Ford Volunteers', 'the Harbour Militia', 'the Free Miners Battalion', 'the Marines'])}.`),
+    `${L('Pro', 'For')} ${pick(state, [L('Brodské dobrovolníky', 'the Ford Volunteers'), L('Přístavní milici', 'the Harbour Militia'), L('Prapor svobodných horníků', 'the Free Miners Battalion'), L('Lodní pěchotu', 'the Marines')])}.`,
     L(`Rada přístavu schválila nákup pro úsek ${node.name}.`, `The Harbour Council approved a purchase for the ${node.name} sector.`),
     L('Platba z válečné sbírky měšťanů.', "Payment from the citizens' war collection."),
   ];

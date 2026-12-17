@@ -97,7 +97,7 @@ export function mutPlantEvidence(state: GameState, f: Faction): string {
   }
   fs.suspicion = Math.max(0, fs.suspicion - ESPIONAGE.plantReduction);
   fs.morale = Math.max(5, fs.morale - 4);
-  const officer = pick(state, [L('plukovník Drast', "Colonel Drast"), L('kvartýrmistr Hollen', "Quartermaster Hollen"), 'major von Eyck', L('kapitán Morra', "Captain Morra"), 'intendant Vlk']);
+  const officer = pick(state, [L('plukovník Drast', "Colonel Drast"), L('kvartýrmistr Hollen', "Quartermaster Hollen"), L('major von Eyck', "Major von Eyck"), L('kapitán Morra', "Captain Morra"), L('intendant Vlk', "Intendant Vlk")]);
   return L(`Důkazy nalezeny ve stanu: ${officer} byl oběšen za sabotáž. Podezření −${ESPIONAGE.plantReduction}, morálka armády −4.`, `Evidence found in a tent: ${officer} was hanged for sabotage. Suspicion −${ESPIONAGE.plantReduction}, army morale −4.`);
 }
 

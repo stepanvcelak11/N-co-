@@ -1,0 +1,1 @@
+[["Včera (${where}, ${STAGE_INFO[r.stage].name.toLowerCase()}) ${v(won, 'zvítězilo', 'zvítězila')} ${short(won)} ${Math.round(Math.max(r.powerAttacker, r.powerDefender))} : ${Math.round(Math.min(r.powerAttacker, r.powerDefender))}${moved ? ", "bt"]]

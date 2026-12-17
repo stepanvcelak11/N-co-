@@ -96,7 +96,7 @@ export function mutSabotageRival(s: GameState): string {
   if (chance(s, RIVAL.sabotageSuccess + (silent ? 0.1 : 0))) {
     s.rival.reputation = Math.max(0, s.rival.reputation - RIVAL.sabotageRepLoss);
     s.rival.sabotagedUntil = s.day + RIVAL.sabotageDays;
-    const how = pick(s, [L('písek v ložiskách buchar', "sand into the hammer bearings"), L('proříznuté měchy výhně', "slit the forge bellows"), 'vodu v sudech se ledkem', L('zkažený slévárenský písek', "spoiled the foundry sand")]);
+    const how = pick(s, [L('písek v ložiskách buchar', "sand into the hammer bearings"), L('proříznuté měchy výhně', "slit the forge bellows"), L('vodu v sudech se ledkem', "water into the saltpetre barrels"), L('zkažený slévárenský písek', "spoiled the foundry sand")]);
     return L(`Vaši lidé nasypali ${how}. Slévárna stojí ${RIVAL.sabotageDays} dny, pověst Grimmů −${RIVAL.sabotageRepLoss}.`, `Your people put ${how}. The foundry stands still for ${RIVAL.sabotageDays} days, Grimm reputation −${RIVAL.sabotageRepLoss}.`);
   }
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + 8);

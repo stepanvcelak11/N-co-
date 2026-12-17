@@ -9,10 +9,10 @@ export const MOOD_INFO: Record<Mood, { name: string; color: string }> = {
   FURIOUS: { name: L('Zuřivost', "Fury"), color: '#b84438' },
   SUSPICIOUS: { name: L('Podezíravost', "Suspicion"), color: '#d97724' },
   DESPERATE: { name: L('Zoufalství', "Desperation"), color: '#d97724' },
-  TRIUMPHANT: { name: 'Triumf', color: '#d4a359' },
-  BROKE: { name: 'Bankrot', color: '#8b909c' },
+  TRIUMPHANT: { name: L('Triumf', "Triumph"), color: '#d4a359' },
+  BROKE: { name: L('Bankrot', "Broke"), color: '#8b909c' },
   CORDIAL: { name: L('Vřelost', "Warmth"), color: '#388265' },
-  COLD: { name: 'Chlad', color: '#8b909c' },
+  COLD: { name: L('Chlad', "Coldness"), color: '#8b909c' },
 };
 
 export function envoyMood(s: GameState, f: Faction): Mood {

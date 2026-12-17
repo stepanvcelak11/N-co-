@@ -267,13 +267,13 @@ export function buyMaterial(state: GameState, res: Resource, qty: number): Actio
   return act(state, (d) => {
     if (qty <= 0) throw new Error(L('Neplatné množství.', "Invalid quantity."));
     const cost = d.prices[res] * qty;
-    if (d.gold < cost) throw new Error(`Nedostatek zlata (${cost} zl.).`);
+    if (d.gold < cost) throw new Error(L(`Nedostatek zlata (${cost} zl.).`, `Not enough gold (${cost} g).`));
     d.gold -= cost;
     d.materials[res] += qty;
     d.todayLedger.expenses += cost;
     d.todayLedger.items.push({ label: L(`Nákup: ${RESOURCE_INFO[res].name} ×${qty}`, `Purchase: ${RESOURCE_INFO[res].name} ×${qty}`), amount: -cost });
     d.flags[`pressure_${res}`] = (d.flags[`pressure_${res}`] ?? 0) + Math.max(0, qty - 4);
-    return `Nakoupeno ${qty}× ${RESOURCE_INFO[res].name} za ${cost} zl.`;
+    return L(`Nakoupeno ${qty}× ${RESOURCE_INFO[res].name} za ${cost} zl.`, `Bought ${qty}× ${RESOURCE_INFO[res].name} for ${cost} g.`);
   });
 }
 
@@ -284,7 +284,7 @@ export function sellMaterial(state: GameState, res: Resource, qty: number): Acti
     d.gold += gain;
     d.materials[res] -= qty;
     d.todayLedger.income += gain;
-    d.todayLedger.items.push({ label: `Prodej: ${RESOURCE_INFO[res].name} ×${qty}`, amount: gain });
+    d.todayLedger.items.push({ label: L(`Prodej: ${RESOURCE_INFO[res].name} ×${qty}`, `Sale: ${RESOURCE_INFO[res].name} ×${qty}`), amount: gain });
     return L(`Prodáno ${qty}× ${RESOURCE_INFO[res].name} za ${gain} zl.`, `Sold ${qty}× ${RESOURCE_INFO[res].name} for ${gain} g.`);
   });
 }
@@ -327,7 +327,7 @@ function progressResearch(s: GameState) {
 export function buildSite(state: GameState, res: Resource): ActionResult {
   return act(state, (d) => {
     const lvl = siteLevel(d, res);
-    if (lvl >= SITE_MAX) throw new Error(`${SITES[res].name} je na maximu.`);
+    if (lvl >= SITE_MAX) throw new Error(L(`${SITES[res].name} je na maximu.`, `${SITES[res].name} is at its maximum.`));
     const cost = SITES[res].cost[lvl];
     if (d.gold < cost) throw new Error(L(`Stavba stojí ${cost} zl.`, `Construction costs ${cost} g.`));
     d.gold -= cost;
@@ -503,7 +503,7 @@ export function upgradeWorkshop(state: GameState, ws: WorkshopId): ActionResult 
     d.todayLedger.items.push({ label: L(`Rozšíření: ${WORKSHOP_INFO[ws].name}`, `Expansion: ${WORKSHOP_INFO[ws].name}`), amount: -cost });
     w.level += 1;
     chron(d, 'WORKSHOP', L(`${WORKSHOP_INFO[ws].name} rozšířena na úroveň ${w.level} (${WORKSHOP_CAPACITY[w.level]} ks na zakázku).`, `${WORKSHOP_INFO[ws].name} expanded to level ${w.level} (${WORKSHOP_CAPACITY[w.level]} pcs per order).`), 'good');
-    return `${WORKSHOP_INFO[ws].name}: kapacita ${WORKSHOP_CAPACITY[w.level]} ks.`;
+    return L(`${WORKSHOP_INFO[ws].name}: kapacita ${WORKSHOP_CAPACITY[w.level]} ks.`, `${WORKSHOP_INFO[ws].name}: capacity ${WORKSHOP_CAPACITY[w.level]} pcs.`);
   });
 }
 
@@ -539,7 +539,7 @@ export function hireMaster(state: GameState, masterId: string): ActionResult {
 export function dismissMaster(state: GameState, masterId: string): ActionResult {
   return act(state, (d) => {
     const m = d.masters.find((x) => x.id === masterId);
-    if (!m) throw new Error('Mistr nenalezen.');
+    if (!m) throw new Error(L('Mistr nenalezen.', "Master not found."));
     d.masters = d.masters.filter((x) => x.id !== masterId);
     for (const w of Object.values(d.workshops)) if (w.masterId === masterId) w.masterId = null;
     // Disgruntled ex-masters talk
@@ -554,7 +554,7 @@ export function dismissMaster(state: GameState, masterId: string): ActionResult 
 export function payBonus(state: GameState, masterId: string): ActionResult {
   return act(state, (d) => {
     const m = d.masters.find((x) => x.id === masterId);
-    if (!m) throw new Error('Mistr nenalezen.');
+    if (!m) throw new Error(L('Mistr nenalezen.', "Master not found."));
     const cost = 150;
     if (d.gold < cost) throw new Error(L('Prémie stojí 150 zl.', "A bonus costs 150 g."));
     d.gold -= cost;
@@ -562,7 +562,7 @@ export function payBonus(state: GameState, masterId: string): ActionResult {
     d.todayLedger.items.push({ label: L(`Prémie: ${m.name}`, `Bonus: ${m.name}`), amount: -cost });
     const gain = m.trait === 'GREEDY' ? 22 : 15;
     m.loyalty = Math.min(100, m.loyalty + gain);
-    return `${m.name}: loajalita +${gain}.`;
+    return L(`${m.name}: loajalita +${gain}.`, `${m.name}: loyalty +${gain}.`);
   });
 }
 
@@ -729,7 +729,7 @@ export function buyBonds(state: GameState, f: Faction, amount = ECONOMY.bondTran
     fs.bondsHeld += amount;
     fs.trust = Math.min(100, fs.trust + 2.5 * (amount / 1000));
     d.todayLedger.expenses += amount;
-    d.todayLedger.items.push({ label: `Dluhopisy ${FACTION_INFO[f].short}`, amount: -amount });
+    d.todayLedger.items.push({ label: L(`Dluhopisy ${FACTION_INFO[f].short}`, `${FACTION_INFO[f].short} bonds`), amount: -amount });
     chron(d, 'FINANCE', L(`Koupeny válečné dluhopisy ${FACTION_INFO[f].short} za ${amount} zl.`, `Bought war bonds of ${FACTION_INFO[f].short} for ${amount} g.`), 'neutral');
     return L(`Dluhopisy za ${amount} zl. Kupon ${Math.round(ECONOMY.bondCoupon * 1000) / 10} % denně. Pokladna ${FACTION_INFO[f].short} posílena.`, `Bonds for ${amount} g. Coupon ${Math.round(ECONOMY.bondCoupon * 1000) / 10} % a day. The ${FACTION_INFO[f].short} treasury is strengthened.`);
   });
@@ -837,7 +837,7 @@ function setEnding(s: GameState, id: EndingId, extra?: string) {
 function checkImmediateLoss(s: GameState) {
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) {
     if (s.factions[f].trust <= 0) {
-      setEnding(s, 'ABYSS_TREASON', `Rozsudek ${f === 'ALLIANCE' ? 'podepsala' : 'podepsal'} ${FACTION_INFO[f].envoy}.`);
+      setEnding(s, 'ABYSS_TREASON', L(`Rozsudek ${f === 'ALLIANCE' ? 'podepsala' : 'podepsal'} ${FACTION_INFO[f].envoy}.`, `The sentence was signed by ${FACTION_INFO[f].envoy}.`));
       return;
     }
   }
@@ -1034,7 +1034,7 @@ export function endDay(state: GameState): ActionResult {
       op.regroupDays -= 1;
       regroup(s);
       if (op.regroupDays === 0)
-        chron(s, 'WAR', `${FACTION_INFO[op.attacker].name} zahajuje operaci: ${NODES[op.nodeId].name} (${op.stages.length} dny).`, 'neutral');
+        chron(s, 'WAR', L(`${FACTION_INFO[op.attacker].name} zahajuje operaci: ${NODES[op.nodeId].name} (${op.stages.length} dny).`, `${FACTION_INFO[op.attacker].name} launches an operation: ${NODES[op.nodeId].name} (${op.stages.length} days).`), 'neutral');
     } else {
       const report = mutResolveBattleDay(s);
       const shattered = report.lines.filter((l) => l.tone === 'sabotage' && (l.text.includes('stopy síry') || l.text.includes('Traces of sulfur')));
@@ -1055,7 +1055,7 @@ export function endDay(state: GameState): ActionResult {
       s.reports.push(report);
       if (s.reports.length > 30) s.reports.shift();
       if (capitalFallen) {
-        setEnding(s, 'ABYSS_CAPITAL', `Padlo ${NODES[CAPITAL[capitalFallen]].name}.`);
+        setEnding(s, 'ABYSS_CAPITAL', L(`Padlo ${NODES[CAPITAL[capitalFallen]].name}.`, `${NODES[CAPITAL[capitalFallen]].name} has fallen.`));
       }
     }
   }
@@ -1064,7 +1064,7 @@ export function endDay(state: GameState): ActionResult {
   s.ledger.push(s.todayLedger);
   if (s.ledger.length > 50) s.ledger.shift();
 
-  if (s.gold < 0 && !s.ending) setEnding(s, 'ABYSS_BANKRUPT', `Dluh: ${Math.abs(Math.round(s.gold))} zl.`);
+  if (s.gold < 0 && !s.ending) setEnding(s, 'ABYSS_BANKRUPT', L(`Dluh: ${Math.abs(Math.round(s.gold))} zl.`, `Debt: ${Math.abs(Math.round(s.gold))} g.`));
 
   // ---- New day begins
   s.day += 1;
@@ -1098,7 +1098,7 @@ export function endDay(state: GameState): ActionResult {
     s.pendingEventId = rollEvent(s);
     if (s.pendingEventId) s.eventHistory[s.pendingEventId] = s.day;
   }
-  if (s.gold < 0 && !s.ending) setEnding(s, 'ABYSS_BANKRUPT', `Dluh: ${Math.abs(Math.round(s.gold))} zl.`);
+  if (s.gold < 0 && !s.ending) setEnding(s, 'ABYSS_BANKRUPT', L(`Dluh: ${Math.abs(Math.round(s.gold))} zl.`, `Debt: ${Math.abs(Math.round(s.gold))} g.`));
   checkEndings(s);
   s.stats.peakGold = Math.max(s.stats.peakGold, s.gold);
   const last = s.reports[s.reports.length - 1];

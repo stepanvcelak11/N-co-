@@ -1,0 +1,1 @@
+[["${L('Vlastní zdroje každé ráno', 'Own sites every morning')}: ${own.map((r) => ", "bt"]]
