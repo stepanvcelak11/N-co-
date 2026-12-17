@@ -25,17 +25,35 @@ export default function App() {
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    let b = 0;
-    const a = requestAnimationFrame(() => {
+    // Repaint now, on the next frames and once more after late layout (fonts, images).
+    // Hiding <main> for a frame drops its raster tiles entirely, which a colour nudge alone
+    // did not always do on Android tablets.
+    const ids: number[] = [];
+    const timers: number[] = [];
+    const nudge = () => {
+      const main = el.querySelector('main') as HTMLElement | null;
       el.style.backgroundColor = '#0e1013';
-      b = requestAnimationFrame(() => {
-        el.style.backgroundColor = '';
-      });
-    });
+      if (main) main.style.visibility = 'hidden';
+      ids.push(
+        requestAnimationFrame(() => {
+          el.style.backgroundColor = '';
+          if (main) main.style.visibility = '';
+        }),
+      );
+    };
+    ids.push(requestAnimationFrame(nudge));
+    timers.push(window.setTimeout(nudge, 250), window.setTimeout(nudge, 900));
+    const onVis = () => document.visibilityState === 'visible' && nudge();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('resize', nudge);
     return () => {
-      cancelAnimationFrame(a);
-      cancelAnimationFrame(b);
+      ids.forEach(cancelAnimationFrame);
+      timers.forEach(clearTimeout);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('resize', nudge);
       el.style.backgroundColor = '';
+      const main = el.querySelector('main') as HTMLElement | null;
+      if (main) main.style.visibility = '';
     };
   }, [view, screen]);
   useEffect(() => {
@@ -115,7 +133,7 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <Rail />
         <AccentContext.Provider value={SECTION[view].color}>
-        <main className="min-h-0 min-w-0 flex-1">
+        <main key={view} className="min-h-0 min-w-0 flex-1 overflow-hidden">
           {view === 'map' && <MapView />}
           {view === 'workshop' && <WorkshopView />}
           {view === 'diplomacy' && <DiplomacyView />}

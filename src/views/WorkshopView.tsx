@@ -264,7 +264,7 @@ export function WorkshopView() {
     run((s) => enqueueBatches(s, { workshop: ws, itemId: current, quality, sabotage, qty: q, intendedFor: sabotage === 'NONE' ? null : target }), 'hammer');
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 p-1.5 tab:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] tab:gap-2 tab:p-2">
       <Panel icon="⚒️" title={L("Dílny", "Workshops")} className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
         {WORKSHOPS.map((w) => (
           <WorkshopCard

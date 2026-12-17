@@ -174,7 +174,7 @@ function SitesPanel({ game }: { game: GameState }) {
 export function TownView() {
   const game = useGame((s) => s.game);
   return (
-    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:gap-2 tab:p-2">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 p-1.5 tab:gap-2 tab:p-2">
       <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2">
         <TownMarketPanel game={game} />
         <div className="wood shrink-0 rounded border border-[#8a6a3a] p-1.5">

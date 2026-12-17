@@ -280,7 +280,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
     })()
   );
   return (
-    <li className="flex max-h-[120px] flex-1 flex-col justify-center rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px] tab:px-2.5 tab:text-sm" style={{ boxShadow: `inset 3px 0 0 ${wc}` }} title={m.bio}>
+    <li className="flex max-h-[150px] flex-1 flex-col justify-center rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px] tab:px-2.5 tab:text-sm" style={{ boxShadow: `inset 3px 0 0 ${wc}` }} title={m.bio}>
       <div className="flex items-center gap-1.5 pl-0.5 tab:gap-2.5">
         <div className="relative shrink-0">
           <MasterAvatar m={m} size={wideScreen ? 38 : 30} />
@@ -295,7 +295,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
               {wname}
             </span>
           </div>
-          <div className="mt-0.5 flex items-center gap-1">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1">
             <Pill color={sympColor} title={L(`Sympatie: ${SYMPATHY_NAME[m.sympathy]} — sabotáž této strany mu bere loajalitu`, `Sympathy: ${SYMPATHY_NAME[m.sympathy]} — sabotaging this side costs loyalty`)}>
               {m.sympathy === 'NEUTRAL' ? L('◯ neutrál', '◯ neutral') : `⚑ ${FACTION_INFO[m.sympathy].short}`}
             </Pill>
@@ -696,7 +696,7 @@ export function ManagementView() {
   const game = useGame((s) => s.game);
   const [tab, setTab] = useState<'staff' | 'ledger' | 'chronicle'>('staff');
   return (
-    <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 p-1.5 tab:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] tab:gap-2 tab:p-2">
       <Market game={game} />
       <Panel
         title={tab === 'staff' ? L('Personál', "Staff") : tab === 'ledger' ? L('Účetní rozvaha', "Balance sheet") : L('Kronika války', "War chronicle")}

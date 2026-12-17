@@ -72,7 +72,7 @@ export function MapView() {
   };
   const wide = useWide();
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5 tab:grid tab:grid-cols-[5fr_7fr] tab:gap-2 min-[1180px]:grid-cols-2 tab:overflow-hidden tab:p-2">
+    <div className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5 tab:grid tab:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] tab:gap-2 min-[1180px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] tab:overflow-hidden tab:p-2">
         <Panel
           icon="🗺️"
           title={wide ? L('Mapa', 'Map') : L('Taktická mapa', 'Tactical map')}

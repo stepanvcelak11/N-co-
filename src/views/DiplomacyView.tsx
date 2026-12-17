@@ -427,7 +427,7 @@ export function DiplomacyView() {
           ]}
         />
       </div>
-      <div className="hidden min-h-0 flex-1 grid-cols-[1fr_1fr_1fr] gap-2 desk:grid">
+      <div className="hidden min-h-0 flex-1 grid-cols-[repeat(3,minmax(0,1fr))] gap-2 desk:grid">
         <EnvoyPanel f="EMPIRE" game={game} />
         <IntelDesk game={game} />
         <EnvoyPanel f="ALLIANCE" game={game} />
