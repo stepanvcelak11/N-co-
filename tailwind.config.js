@@ -14,8 +14,9 @@ export default {
         ash: '#9ba4b8',
       },
       fontFamily: {
-        display: ['"Palatino Linotype"', 'Palatino', '"Book Antiqua"', 'Georgia', 'serif'],
-        mono: ['ui-monospace', '"Cascadia Mono"', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['"BoI Icons"', '"Segoe UI"', 'system-ui', '-apple-system', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        display: ['"BoI Icons"', '"Palatino Linotype"', 'Palatino', '"Book Antiqua"', 'Georgia', 'serif'],
+        mono: ['"BoI Icons"', 'ui-monospace', '"Cascadia Mono"', 'Menlo', 'Consolas', 'monospace'],
       },
       screens: { tab: '900px', desk: '1281px' },
     },

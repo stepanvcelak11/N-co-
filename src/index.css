@@ -1,3 +1,11 @@
+/* The game's own colour icons (scripts/icon-font), used instead of system emoji. */
+@font-face {
+  font-family: 'BoI Icons';
+  src: url('./fonts/boi-icons.ttf') format('truetype');
+  font-display: block;
+  unicode-range: U+2328, U+23F3, U+2600, U+2602, U+2620, U+2691, U+2692, U+2693, U+2694, U+2695, U+2696, U+2697, U+2699, U+26A0, U+26A1, U+26CF, U+26D3, U+26D4, U+26F5, U+26FA, U+2705, U+270A, U+270D, U+271D, U+2728, U+2744, U+2764, U+FE0F, U+1F311, U+1F319, U+1F327, U+1F35E, U+1F37A, U+1F381, U+1F396, U+1F39A, U+1F3A3, U+1F3AA, U+1F3AD, U+1F3AF, U+1F3B2, U+1F3B5, U+1F3BB, U+1F3C6, U+1F3D7, U+1F3D8, U+1F3DA, U+1F3E6, U+1F3ED, U+1F3F0, U+1F3F4, U+1F3F9, U+1F402, U+1F40F, U+1F441, U+1F451, U+1F465, U+1F477, U+1F4A1, U+1F4A4, U+1F4A5, U+1F4A8, U+1F4B0, U+1F4BE, U+1F4CD, U+1F4D6, U+1F4DC, U+1F4E6, U+1F4EF, U+1F4F0, U+1F4F3, U+1F509, U+1F50A, U+1F50D, U+1F512, U+1F513, U+1F525, U+1F527, U+1F528, U+1F52C, U+1F54A, U+1F56F, U+1F58B, U+1F5C2, U+1F5D1, U+1F5DD, U+1F5E1, U+1F5FA, U+1F6D2, U+1F6E1, U+1F912, U+1F91D, U+1F925, U+1F9E5, U+1F9ED, U+1F9F3, U+1F9F5, U+1F9FA, U+1FA96, U+1FA9A, U+1FAB6;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -17,7 +25,7 @@
   }
   body {
     background-color: #0a0d13;
-    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'BoI Icons', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;

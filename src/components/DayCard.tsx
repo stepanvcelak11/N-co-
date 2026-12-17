@@ -20,20 +20,37 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[9px] uppercase tracking-[0.14em] text-ash">{L('Ráz dne', 'Day character')}</span>
             <b className="font-display text-[12px] tab:text-sm" style={{ color: c }}>
               {mod.name}
             </b>
           </div>
-          <p className="leading-snug text-parchment/80">{mod.text}</p>
+          <p className={cx('leading-snug text-parchment/80', compact && 'line-clamp-2')}>{mod.text}</p>
         </div>
       </div>
       {goals.length > 0 && (
         <>
           <div className="mt-1.5 flex items-center gap-1.5 text-[9px] uppercase tracking-[0.14em] text-ash">
-            <span>{L('Úkoly dne', 'Daily goals')}</span>
+            <span aria-hidden>🎯</span>
+            <span>{L('Úkoly', 'Goals')}</span>
             <span className="h-px flex-1 bg-slate-edge" />
           </div>
+          {compact ? (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {goals.map((g, i) => {
+                const p = Math.min(g.target, goalProgress(game, g));
+                const done = g.done || p >= g.target;
+                return (
+                  <span key={i} title={`${goalText(g)} · ${rewardText(g)}`} className="flex items-center gap-1 rounded-full py-0.5 pl-1 pr-1.5" style={{ background: done ? '#3fd68f22' : '#0c1019', boxShadow: `inset 0 0 0 1px ${done ? '#3fd68f77' : '#2f3b55'}` }}>
+                    <span aria-hidden>{done ? '✅' : GOAL_INFO[g.kind].icon}</span>
+                    {g.target > 1 && <span className="font-mono text-[10px] text-ash">{p}/{g.target}</span>}
+                    <span className="font-mono text-[10px] font-semibold" style={{ color: done ? '#7fe0ad' : '#ffcc4d' }}>
+                      {rewardText(g)}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
           <ul className="mt-1 space-y-1">
             {goals.map((g, i) => {
               const p = Math.min(g.target, goalProgress(game, g));
@@ -63,6 +80,7 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
               );
             })}
           </ul>
+          )}
         </>
       )}
     </div>

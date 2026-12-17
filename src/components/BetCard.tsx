@@ -44,7 +44,7 @@ export function BetCard({ game }: { game: GameState }) {
       ) : (
         <>
           <div className="mt-1 flex flex-wrap items-center gap-1">
-            <span className="text-ash">{L('Vklad', 'Stake')}:</span>
+            <span title={L('Vklad', 'Stake')} aria-hidden>💰</span>
             {BETTING.stakes.map((v) => (
               <button
                 key={v}

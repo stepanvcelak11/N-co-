@@ -11,14 +11,12 @@ import { readHall, useGame } from '../store/gameStore';
 import { dayChecklist } from '../engine/advisor';
 import { DIFFICULTY } from '../engine/difficulty';
 import type { DifficultyId } from '../engine/types';
-import { ReportLines } from '../views/MapView';
 import { Btn, Modal, Pill, cx, fmt } from './ui';
 import { hintChips, hintTone, safestOption } from './hintChips';
 import { Medallion, TownScene } from '../art/scenes';
-import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
+import { CHART, FrontStrip, GoldJourney } from '../art/charts';
 import { KIND_STYLE, SECTION, STATUS } from '../theme';
 import { ledgerLook } from './ledgerIcon';
-import { FrontNews } from './FrontNews';
 import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
 
@@ -155,100 +153,102 @@ export function DayReportModal() {
           </div>
         </TownScene>
       </div>
-      <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 tab:grid-cols-2">
-        <div>
-          <div className="mb-2">
-            <DayCard game={game} compact />
-          </div>
-          <div className="mb-2">
-            <FrontNews game={game} compact />
-          </div>
-          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Bojiště', "Battlefield")}</h3>
-          {report ? (
-            <>
-              <p className="mb-1 text-[11px] text-brass">
-                {NODES[report.nodeId].name} · {STAGE_INFO[report.stage].name}
-              </p>
-              <TugOfWar from={report.progressBefore} to={report.progressAfter} attacker={report.attacker} />
-              {report.forces && (
-                <div className="mb-2">
-                  <ForceBars report={report} compact />
-                </div>
+      <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto p-2 tab:grid-cols-2 tab:gap-3 tab:p-3">
+        <div className="space-y-2">
+          {/* battle tile */}
+          <div className="rounded-md border border-slate-edge bg-[#0c1019] p-2">
+            <div className="mb-1 flex items-center gap-1.5 text-[11px] tab:text-xs">
+              <span className="text-base" aria-hidden>
+                ⚔
+              </span>
+              {report ? (
+                <>
+                  <b className="text-brass">{NODES[report.nodeId].name}</b>
+                  <span className="text-ash">· {STAGE_INFO[report.stage].name}</span>
+                  {report.outcome && <span className="ml-auto rounded bg-[#f08a24]/20 px-1.5 font-semibold text-[#f08a24]">{report.outcome === 'CAPTURED' ? L('🏴 dobyto', '🏴 captured') : report.outcome === 'REPELLED' ? L('🛡 odraženo', '🛡 repelled') : L('⚖ pat', '⚖ stalemate')}</span>}
+                </>
+              ) : (
+                <span className="text-ash">{L('Armády se přeskupovaly.', 'The armies were regrouping.')}</span>
               )}
-              <ReportLines report={report} max={6} />
-            </>
-          ) : (
-            <p className="text-[11px] italic text-ash">{L('Armády se přeskupovaly. Na frontě klid před bouří.', "The armies were regrouping. The calm before the storm at the front.")}</p>
-          )}
-          {war.map((c, i) => (
-            <p key={i} className="mt-1 text-[11px] text-[#f0b67f]">
-              {c.text}
-            </p>
-          ))}
+            </div>
+            {report && <TugOfWar from={report.progressBefore} to={report.progressAfter} attacker={report.attacker} />}
+            {war.slice(-2).map((c, i) => (
+              <p key={i} className="mt-1 line-clamp-2 text-[11px] text-[#f0b67f]">
+                {c.text}
+              </p>
+            ))}
+          </div>
+          <DayCard game={game} compact />
         </div>
         <div className="space-y-2">
-          <h3 className="text-[10px] uppercase tracking-wide text-ash">{L('Manufaktura a obchod', "Manufactory and trade")}</h3>
+          {/* money tile */}
           {ledger && (ledger.income > 0 || ledger.expenses > 0) && (
-            <div className="rounded border border-slate-edge bg-[#0c1019] p-1.5">
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="rounded px-1.5 py-1" style={{ background: '#3fd68f1a', boxShadow: 'inset 0 0 0 1px #3fd68f44' }}>
-                  <div className="text-[9px] uppercase tracking-wide text-[#8fd8b2]">{L('Příjmy', "Income")}</div>
-                  <div className="font-mono text-sm font-semibold text-[#3fd68f]">+{fmt(ledger.income)}</div>
-                </div>
-                <div className="rounded px-1.5 py-1" style={{ background: '#ff5f4f1a', boxShadow: 'inset 0 0 0 1px #ff5f4f44' }}>
-                  <div className="text-[9px] uppercase tracking-wide text-[#f0a69c]">{L('Výdaje', "Expenses")}</div>
-                  <div className="font-mono text-sm font-semibold text-[#ff5f4f]">−{fmt(ledger.expenses)}</div>
-                </div>
+            <div className="rounded-md border border-slate-edge bg-[#0c1019] p-2">
+              <div className="flex items-center gap-2">
+                <span className="text-base" aria-hidden>
+                  💰
+                </span>
+                <span className="font-mono text-sm font-semibold text-[#3fd68f]" title={L('Příjmy', 'Income')}>
+                  +{fmt(ledger.income)}
+                </span>
+                <span className="font-mono text-sm font-semibold text-[#ff5f4f]" title={L('Výdaje', 'Expenses')}>
+                  −{fmt(ledger.expenses)}
+                </span>
+                <span className="ml-auto flex h-2 w-20 overflow-hidden rounded-full bg-slate-edge">
+                  <span style={{ width: `${(ledger.income / Math.max(1, ledger.income + ledger.expenses)) * 100}%`, background: '#3fd68f' }} />
+                  <span className="flex-1" style={{ background: '#ff5f4f' }} />
+                </span>
               </div>
-              <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-slate-edge">
-                <span style={{ width: `${(ledger.income / Math.max(1, ledger.income + ledger.expenses)) * 100}%`, background: '#3fd68f' }} />
-                <span className="flex-1" style={{ background: '#ff5f4f' }} />
+              <div className="mt-1 flex flex-wrap gap-1">
+                {[...ledger.items]
+                  .sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount))
+                  .slice(0, 4)
+                  .map((it, i) => (
+                    <span key={i} title={it.label} className="flex items-center gap-1 rounded-full bg-black/30 py-0.5 pl-1 pr-1.5 text-[10px] tab:text-[11px]">
+                      <span style={{ color: ledgerLook(it.label, it.amount).color }} aria-hidden>
+                        {ledgerLook(it.label, it.amount).icon}
+                      </span>
+                      <span className={cx('font-mono', it.amount >= 0 ? 'text-[#3fd68f]' : 'text-[#ff5f4f]')}>
+                        {it.amount >= 0 ? '+' : '−'}
+                        {fmt(Math.abs(it.amount))}
+                      </span>
+                    </span>
+                  ))}
               </div>
-              <ul className="mt-1 space-y-0.5 text-[10px]">
-                {[...ledger.items].sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount)).slice(0, 3).map((it, i) => (
-                  <li key={i} className="flex items-center gap-1.5">
-                    <span className="w-4 shrink-0 text-center" style={{ color: ledgerLook(it.label, it.amount).color }} aria-hidden>
-                      {ledgerLook(it.label, it.amount).icon}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-parchment/80">{it.label}</span>
-                    <span className={cx('font-mono', it.amount >= 0 ? 'text-[#3fd68f]' : 'text-[#ff5f4f]')}>
-                      {it.amount >= 0 ? '+' : '−'}
-                      {fmt(Math.abs(it.amount))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
-          <ul className="space-y-1 text-[11px]">
-            {chron.map((c, i) => {
-              const col = c.tone === 'bad' ? '#ff5f4f' : c.tone === 'good' ? '#3fd68f' : c.tone === 'warn' ? '#ffae3d' : '#4fb3ff';
-              return (
-                <li key={i} className="flex gap-1.5 rounded px-1.5 py-1 leading-snug text-parchment/90" style={{ background: `${col}14`, boxShadow: `inset 3px 0 0 ${col}` }}>
-                  <span className="shrink-0" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
-                    {KIND_STYLE[c.kind].icon}
-                  </span>
-                  <span>{c.text}</span>
-                </li>
-              );
-            })}
-          </ul>
+          {/* what happened */}
+          {chron.length > 0 && (
+            <ul className="space-y-1 text-[11px] tab:text-xs">
+              {chron.slice(-4).map((c, i) => {
+                const col = c.tone === 'bad' ? '#ff5f4f' : c.tone === 'good' ? '#3fd68f' : c.tone === 'warn' ? '#ffae3d' : '#4fb3ff';
+                return (
+                  <li key={i} title={c.text} className="flex gap-1.5 rounded px-1.5 py-1 leading-snug text-parchment/90" style={{ background: `${col}14`, boxShadow: `inset 3px 0 0 ${col}` }}>
+                    <span className="shrink-0" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
+                      {KIND_STYLE[c.kind].icon}
+                    </span>
+                    <span className="line-clamp-2">{c.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {newContracts.length > 0 && (
-            <div>
-              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">{L('Nové poptávky', "New requests")}</div>
-              <div className="flex flex-wrap gap-1">
-                {newContracts.map((c) => (
-                  <span
-                    key={c.id}
-                    className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
-                    style={{ background: `${CHART[c.faction]}22`, color: CHART[c.faction], boxShadow: `inset 0 0 0 1px ${CHART[c.faction]}66` }}
-                  >
-                    <ItemIcon id={c.itemId} size={18} />
-                    {FACTION_INFO[c.faction].short}
-                    {c.express && ' ⚡'}
-                  </span>
-                ))}
-              </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-base" title={L('Nové poptávky', 'New requests')} aria-hidden>
+                📜
+              </span>
+              {newContracts.map((c) => (
+                <span
+                  key={c.id}
+                  className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
+                  style={{ background: `${CHART[c.faction]}22`, color: CHART[c.faction], boxShadow: `inset 0 0 0 1px ${CHART[c.faction]}66` }}
+                >
+                  <ItemIcon id={c.itemId} size={18} />
+                  {c.qty}× · {FACTION_INFO[c.faction].short}
+                  {c.express && ' ⚡'}
+                </span>
+              ))}
             </div>
           )}
         </div>
@@ -398,7 +398,7 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
           <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={L(`Úspěšnost ${Math.round(rate * 100)} %`, `Success rate ${Math.round(rate * 100)} %`)}>
             <circle cx="20" cy="20" r={R} fill="none" stroke="#ff5f4f55" strokeWidth="5" />
             <circle cx="20" cy="20" r={R} fill="none" stroke="#e8b04a" strokeWidth="5" strokeDasharray={`${C * rate} ${C}`} transform="rotate(-90 20 20)" strokeLinecap="round" />
-            <text x="20" y="24" textAnchor="middle" fontSize="11" fill="#e9dfc7" fontFamily="monospace">
+            <text x="20" y="24" textAnchor="middle" fontSize="11" fill="#e9dfc7" fontFamily="'BoI Icons', monospace">
               {Math.round(rate * 100)}%
             </text>
           </svg>

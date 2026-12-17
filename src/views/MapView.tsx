@@ -3,16 +3,16 @@ import { BetCard } from '../components/BetCard';
 import { FrontNews } from '../components/FrontNews';
 import { PrivilegeCard } from '../components/PrivilegeCard';
 import { isKnown } from '../engine/tech';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { STATUS } from '../theme';
 import { CATALOG, STAGE_INFO, WEATHER_INFO, contextMultiplier } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage, enemyOf } from '../engine/campaign';
 import { forecastBattle } from '../engine/simulation';
 import type { BattleReport, Faction, GameState } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
-import { warTension } from '../engine/advisor';
 import { useGame } from '../store/gameStore';
-import { CampaignMap } from '../art/map';
+import { CampaignMap, SHORT } from '../art/map';
+import { PortraitMap } from '../art/portraitMap';
 import { edgeLabel } from '../engine/scenarios';
 import { CHART, ForceBars } from '../art/charts';
 import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
@@ -32,6 +32,20 @@ export function ReportLines({ report, max }: { report: BattleReport; max?: numbe
       ))}
     </ul>
   );
+}
+
+/** True from the tablet breakpoint up: the map then stands upright on the left. */
+function useWide() {
+  const q = '(min-width: 900px)';
+  const [wide, setWide] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const m = matchMedia(q);
+    const f = () => setWide(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return wide;
 }
 
 export function MapView() {
@@ -61,12 +75,12 @@ export function MapView() {
     setSelected(id);
     setTab('node');
   };
-  const tension = warTension(game);
+  const wide = useWide();
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5 tab:grid tab:grid-cols-2 tab:grid-rows-[auto_minmax(0,1fr)] tab:gap-2 tab:overflow-hidden tab:p-2 desk:grid-rows-[minmax(0,1.55fr)_minmax(0,1fr)]">
+    <div className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5 tab:grid tab:grid-cols-[5fr_7fr] tab:gap-2 min-[1180px]:grid-cols-2 tab:overflow-hidden tab:p-2">
         <Panel
           icon="🗺️"
-          title={L('Taktická mapa', 'Tactical map')}
+          title={wide ? L('Mapa', 'Map') : L('Taktická mapa', 'Tactical map')}
           right={
             <span className="flex items-center gap-2 text-[10px] text-ash">
               <MapLegend />
@@ -75,19 +89,19 @@ export function MapView() {
               </span>
             </span>
           }
-          className="shrink-0 tab:col-span-2 tab:min-h-0"
+          className="shrink-0 tab:min-h-0"
           bodyClass="!flex-none p-0.5 tab:!flex-1"
         >
-          <CampaignMap game={game} selected={selected} onSelect={selectNode} power={power} hud={hud} />
+          {wide ? <PortraitMap game={game} selected={selected} onSelect={selectNode} power={power} hud={hud} /> : <CampaignMap game={game} selected={selected} onSelect={selectNode} power={power} hud={hud} />}
         </Panel>
-      <div className="grid shrink-0 grid-cols-2 gap-1.5 tab:contents">
+      <div className="grid shrink-0 grid-cols-2 gap-1.5 tab:min-h-0 tab:gap-2">
         <Panel
           title={
             <span className="flex gap-1">
               {(
                 [
                   ['news', L('📰 Hlášení', '📰 Reports')],
-                  ['node', `📍 ${sel.name}`],
+                  ['node', `📍 ${wide ? SHORT[sel.id] ?? sel.name : sel.name}`],
                 ] as const
               ).map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setTab(id)} className={cx('rounded px-1.5 py-0.5 uppercase tracking-[0.1em]', tab === id ? 'bg-black/30 text-parchment' : 'opacity-60 hover:opacity-100')}>
@@ -117,7 +131,7 @@ export function MapView() {
           {tab === 'news' ? (
             <>
               <div className="mb-2">
-                <FrontNews game={game} compact />
+                <FrontNews game={game} compact={!wide} />
               </div>
               {report ? (
                 <>
@@ -134,7 +148,7 @@ export function MapView() {
                       <ForceBars report={report} />
                     </div>
                   )}
-                  <ReportLines report={report} max={5} />
+                  <ReportLines report={report} max={wide ? 99 : 5} />
                 </>
               ) : (
                 <ForecastBlock att={fc.att} def={fc.def} attacker={op.attacker} />
@@ -175,9 +189,6 @@ export function MapView() {
         bodyClass="min-h-0 space-y-2 overflow-y-auto p-2"
       >
         <DayCard game={game} />
-        <div className={cx('rounded border px-1.5 py-1 text-[10px] tab:text-[11px]', tension.level === 'CRITICAL' ? 'animate-pulse border-empire/70 bg-empire/15 text-[#f3c0b8]' : tension.level === 'HIGH' ? 'border-warn/60 bg-warn/10 text-[#f0c89a]' : 'border-slate-edge text-ash')}>
-          ⚖ {tension.text}
-        </div>
         <div>
           <div className="mb-1 flex flex-wrap gap-1">
             {timeline.map((s, i) => {
@@ -197,7 +208,7 @@ export function MapView() {
             ))}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] text-ash tab:text-[11px]">
-            <span>{L('Dnes nejvíc zabírá:', 'Works best today:')}</span>
+            <span title={L('Dnes nejvíc zabírá', 'Works best today')}>✨</span>
             {bestItems.map((b) => (
               <span key={b.id} className="flex items-center gap-1 rounded border border-brass/40 bg-brass/5 py-0.5 pl-0.5 pr-1.5" title={CATALOG[b.id].name}>
                 <ItemIcon id={b.id} size={18} />

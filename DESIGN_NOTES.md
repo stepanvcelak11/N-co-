@@ -390,7 +390,27 @@ Hráč se ztrácel v množství textu a grafů kolem mapy. Mapa teď nese větš
 - **Nové rozvržení Mapy.** Mapa zabírá celou šířku. Pod ní jsou dva panely: **Hlášení** (Zpravodaj a poslední bitva) s přepínačem na **Uzel** (kliknutí na uzel ho otevře) a **Dnes** (ráz dne, úkoly, fáze, strany v jednom řádku, nejúčinnější zbraně, sázky). Na telefonu mapa vyplní obrazovku a panely jsou pod ní. Ze skládky grafů zmizely přetahovaná, měřáky živé síly, seznam území a odhad síly, protože to vše je na mapě.
 - **ⓘ místo odstavců.** Komponenta `InfoTip` schová vysvětlení za ⓘ. Je použitá u fáze bitvy, legendy mapy, sázkové kanceláře, výkonu dílny, městského trhu (pravidla i úvod), vlastních zdrojů, prodeje zpráv, dluhopisů, stráží, mistrů a výsad. Kde bylo potřeba, zůstala jedna krátká věta.
 
-## 20. Nápady do budoucna
+## 20. Mapa na výšku, vlastní ikony a krátké hlášení (14. iterace)
+
+- **Nová mapa na výšku** (`src/art/portraitMap.tsx`). Je nakreslená přímo pro tablet a PC, ne otočená z vodorovné.
+  - Impérium je nahoře, Aliance dole a Rudá řeka teče napříč pod mostem. Nahoře jsou hory, dole moře u přístavu, uprostřed bažina a uhelné haldy.
+  - Šířka mapy se přizpůsobí místu, které má. Mapa zabírá polovinu obrazovky, na užších tabletech 5/12.
+  - **Fronta** je zářící oranžová čára přes celou mapu. Posouvá se podle postupu útoku a žluté značky vpravo ukazují hranice dobytí a odražení.
+  - Armády stojí proti sobě přes čáru fronty. Každá je na té straně, kde nepřekrývá popisky uzlů. Štítek a zbraně jsou u každé armády na odvrácené straně od fronty.
+  - Na telefonu zůstala vodorovná mapa.
+- **Rozvržení Mapy:** vlevo mapa, vpravo dva sloupce. **Hlášení** obsahuje celý zpravodaj a celé hlášení bitvy, s přepínačem na **Uzel**. **Dnes** obsahuje ráz dne, úkoly, fáze, strany, nejúčinnější zbraně a sázky. Cílem je nic neposouvat. Napětí války se opakovalo ve zpravodaji, a proto z Dnes zmizelo.
+- **Vlastní ikony.** Všechna emoji ve hře, zhruba 100 znaků v UI i v textech enginu, nahradil vlastní barevný font `BoI Icons` (COLRv0). Barvy jsou herní: mosaz, ocel, pergamen a barvy frakcí.
+  - Font se generuje skriptem `scripts/icon-font/build.py` (fontTools) z kreseb v `icons.py`. Kreslí se na mřížku 24×24 a každá vrstva má jeden obrys.
+  - `@font-face` má `unicode-range` jen na ty znaky a je první ve všech rodinách písma. Proto se ikony vymění všude, i v kronice, toastech a SVG, bez úprav textů. FE0F má prázdný glyf.
+- **Ranní hlášení** je místo dlouhých seznamů jen pár dlaždic:
+  - ⚔ bitva: uzel, fáze, výsledek a posun fronty;
+  - 💰 včerejší příjmy, výdaje a 4 největší položky jako čipy s ikonou;
+  - nejvýš 4 události (každá na 2 řádky);
+  - 📜 nové poptávky;
+  - ráz dne, kde jsou úkoly jen čipy: ikona, postup a odměna, celé znění se ukáže po najetí.
+- Další popisky jsou nahrazené ikonou s nápovědou po najetí: 🎯 úkoly, ✨ nejúčinnější zbraně, 💰 vklad.
+
+## 21. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.
