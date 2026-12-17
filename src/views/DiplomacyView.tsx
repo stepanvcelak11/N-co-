@@ -1,4 +1,5 @@
 import { isMod, rivalCooldownLeft, rivalSabotageCost } from '../engine/daily';
+import { SkillPerks } from '../components/SkillPerks';
 import { useState } from 'react';
 import { CATALOG, QUALITY_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, enemyOf } from '../engine/campaign';
@@ -255,6 +256,7 @@ function IntelDesk({ game }: { game: GameState }) {
   const cost = forgerCost(game);
   return (
     <Panel icon="🕯️" title={L('Pult zpravodajství', 'Intelligence desk')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
+      <SkillPerks game={game} area="aud" />
       <RivalBox game={game} />
 
       <div>

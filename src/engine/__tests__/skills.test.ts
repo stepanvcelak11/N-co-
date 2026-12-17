@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../catalog';
 import { blackMarketQuote, inspectionRisk } from '../rival';
-import { MAX_FOCUS, PATHS, SKILLS, SKILL_BY_ID, normalizeSkills, pointsForWar, pointsLeft, skillCost, skillDays, slots, type SkillId } from '../skills';
+import { COMBOS, activeCombos, mod, perks, MAX_FOCUS, PATHS, SKILLS, SKILL_BY_ID, normalizeSkills, pointsForWar, pointsLeft, skillCost, skillDays, slots, type SkillId } from '../skills';
 import { siteCost, siteOutput, sitesUpkeep } from '../sites';
 import { createInitialState, endDay, prodDays, chooseFocus, migrateSave, startSkill, queueMax } from '../simulation';
 import { cheatRisk, townBuys, townQuote } from '../town';
@@ -61,6 +61,20 @@ describe('strom dovedností', () => {
     expect(s.skills!.training).toHaveLength(3);
     // every slot busy
     expect(startSkill(s, 'MERCHANT_B1').ok).toBe(false);
+  });
+
+  it('spojení dvou zaměření přidá bonus a ukáže se v pruhu dovedností', () => {
+    let s = createInitialState(3);
+    s.gold = 5000;
+    s = chooseFocus(s, 'ARMS').state;
+    expect(activeCombos(s)).toHaveLength(0);
+    const batch = mod(s, 'batch');
+    learn(s, 'ARMS_A1', 'ARMS_B1', 'ARMS_M');
+    s = chooseFocus(s, 'SABOTEUR').state;
+    expect(activeCombos(s).map((c) => c.id)).toEqual(['SHADOW_SHOP']);
+    expect(mod(s, 'batch')).toBe(batch + 1 + 1 + 1); // A1 + M + combo
+    expect(perks(s, 'ws').length).toBeGreaterThan(0);
+    for (const c of COMBOS) expect(c.paths[0]).not.toBe(c.paths[1]);
   });
 
   it('každý naučený uzel zdraží další', () => {

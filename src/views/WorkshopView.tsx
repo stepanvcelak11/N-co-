@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SkillPerks } from '../components/SkillPerks';
 import {
   CATALOG,
   QUALITY_INFO,
@@ -143,7 +144,9 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
                 </span>
               </>
             ) : (
-              <span className="italic">{L('Bez mistra — najměte ve Správě', "No master — hire one in Management")}</span>
+              <span>
+                {L('Dávka', 'Batch')} <b className="text-parchment">{capacityOf(game, w.id)} {L('ks', 'pcs')}</b> · {L('fronta', 'queue')} <b className="text-parchment">{w.queue.length}/{queueMax(game)}</b>
+              </span>
             )}
           </div>
         </div>
@@ -279,6 +282,7 @@ export function WorkshopView() {
             }}
           />
         ))}
+        <SkillPerks game={game} area="ws" />
       </Panel>
       <Panel
         title={tab === 'recipe' ? L(`Konfigurátor · ${WORKSHOP_INFO[ws].name}`, `Configurator · ${WORKSHOP_INFO[ws].name}`) : tab === 'tech' ? L('Rýsovna · vývoj receptů', "Drafting room · recipe research") : L(`Sklad šarží (${game.stock.length})`, `Batch stock (${game.stock.length})`)}

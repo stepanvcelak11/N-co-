@@ -11,6 +11,8 @@ import {
   PATH_BY_ID,
   SKILLS,
   SKILL_BY_ID,
+  COMBOS,
+  activeCombos,
   focusNeed,
   isFocus,
   nextFocusCost,
@@ -204,6 +206,23 @@ function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId
           const on = skillState(game, `${p.id}_R` as SkillId) === 'known';
           const lit = chain.has(`${p.id}_R` as SkillId);
           return <line key={p.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lit && !on ? '#fff6dd' : on ? p.color : '#6b4e2c'} strokeWidth={lit ? 7 : on ? 6 : 3} strokeDasharray={on || lit ? undefined : '6 6'} />;
+        })}
+        {activeCombos(game).map((cb) => {
+          const a = pos(`${cb.paths[0]}_R` as SkillId);
+          const b = pos(`${cb.paths[1]}_R` as SkillId);
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          // bow inward, around the workshop, so it never crosses other paths
+          const cx = C0 + (mx - C0) * 0.3;
+          const cy = C0 + (my - C0) * 0.3;
+          return (
+            <g key={cb.id}>
+              <path d={`M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`} fill="none" stroke="#ffd27a" strokeWidth={5} strokeDasharray="2 10" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px #ffd27a)' }} />
+              <text x={(a.x + 2 * cx + b.x) / 4} y={(a.y + 2 * cy + b.y) / 4} textAnchor="middle" fontSize="22">
+                {cb.icon}
+              </text>
+            </g>
+          );
         })}
         {SKILLS.flatMap((s) =>
           s.requires.map((r) => {
@@ -439,6 +458,7 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
         <Rule icon="⑂" text={L('Každá cesta se větví jinak. Uzel se otevře, až umíte všechny uzly, ze kterých k němu vede čára.', 'Every path branches differently. A node opens once you know every node a line leads to it from.')} />
         <Rule icon="🔍" text={L('Kolečkem nebo dvěma prsty přibližujte, tažením posouvejte. Při přiblížení uvidíte jména uzlů.', 'Zoom with the wheel or two fingers, drag to pan. Zoomed in you see node names.')} />
         <Rule icon="⧗" text={L('Učení stojí zlato a dny; odpočet běží každou noc.', 'Learning costs gold and days; the countdown runs every night.')} />
+        <Combos game={game} />
         <div className="mt-auto rounded border border-dashed border-slate-edge p-1.5 text-center text-ash">{L('Klepněte na uzel ve stromu', 'Tap a node in a tree')}</div>
       </div>
     );
@@ -515,6 +535,11 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
           {focusNeed(game) > 0 ? '🔒 ' : '★ '}
           {L(`Zaměřit cestu ${p.name}`, `Focus the ${p.name} path`)} · {focusNeed(game) > 0 ? L(`otevře se po ${focusNeed(game)} dalších uzlech`, `opens after ${focusNeed(game)} more nodes`) : nextFocusCost(game) ? `${fmt(nextFocusCost(game)!)} ${GOLD}` : L('zdarma', 'free')}
           <span className="block text-[10px] font-normal text-ash">{L('kořen zdarma, uzly −35 % a o den rychleji, +1 učební místo', 'free root, nodes −35 % and a day faster, +1 learning slot')}</span>
+          {COMBOS.filter((c) => c.paths.includes(sk.path) && c.paths.some((q) => q !== sk.path && isFocus(game, q))).map((c) => (
+            <span key={c.id} className="block text-[10px] font-semibold" style={{ color: '#ffd27a' }}>
+              ✦ {L('+ spojení', '+ combo')} {c.icon} {c.name}: {c.effect}
+            </span>
+          ))}
         </button>
       )}
       {st === 'known' ? (
@@ -545,6 +570,41 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
           </Btn>
         </>
       )}
+    </div>
+  );
+}
+
+function Combos({ game }: { game: GameState }) {
+  const on = new Set(activeCombos(game).map((c) => c.id));
+  return (
+    <div data-combos className="flex flex-col gap-1">
+      <div className="font-display text-sm text-brass">{L('Spojení zaměření', 'Focus combos')}</div>
+      <div className="text-[10px] text-ash">{L('Dvě zaměřené cesty, které se k sobě hodí, dají bonus navíc.', 'Two focus paths that fit together give an extra bonus.')}</div>
+      {COMBOS.map((c) => {
+        const act = on.has(c.id);
+        const [a, b] = c.paths.map((p) => PATH_BY_ID[p]);
+        const half = !act && (isFocus(game, a.id) || isFocus(game, b.id));
+        return (
+          <div
+            key={c.id}
+            data-combo={c.id}
+            data-active={act || undefined}
+            className="flex items-center gap-1.5 rounded border px-1.5 py-1"
+            style={{ borderColor: act ? '#ffd27a' : half ? '#ffd27a55' : '#6b4e2c', background: act ? '#ffd27a1c' : 'transparent', opacity: act || half ? 1 : 0.6 }}
+          >
+            <span className="flex shrink-0 text-[13px]" aria-hidden>
+              <span style={{ filter: isFocus(game, a.id) ? undefined : 'grayscale(1)' }}>{a.icon}</span>+<span style={{ filter: isFocus(game, b.id) ? undefined : 'grayscale(1)' }}>{b.icon}</span>
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[11px] font-semibold" style={{ color: act ? '#ffd27a' : '#e9dcc0' }}>
+                {act ? '✦ ' : ''}
+                {c.name}
+              </span>
+              <span className="block text-[10px] text-ash">{c.effect}</span>
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

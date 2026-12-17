@@ -154,7 +154,7 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
               {L('Vyberte další recept.', "Pick the next recipe.")}
             </p>
           )}
-          <p className="opacity-80">{L('Vývoj běží souběžně s výrobou, vždy jen jeden. Mistr v dané dílně ho zkrátí o den.', "Research runs alongside production, one at a time. A master in the relevant workshop shortens it by a day.")}</p>
+          <p className="opacity-80">{L('Vývoj běží souběžně s výrobou, vždy jen jeden. Zkrátit a zlevnit ho umí cesta Vynálezce ve Stromu dovedností.', "Research runs alongside production, one at a time. The Inventor path in the Skill tree makes it shorter and cheaper.")}</p>
         </div>
       </div>
       {[0, 1, 2, 3].map((tier) => (

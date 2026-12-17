@@ -418,7 +418,7 @@ export function Rail() {
           }
         : null,
     town: sellable ? { n: sellable, color: '#2fd4bf', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
-    skills: sk && !sk.focus.length ? { n: '★', color: '#f27ad0', why: L('Vyberte si zaměření', 'Pick your focus') } : canLearn ? { n: '+', color: '#f27ad0', why: L('Nic se neučíte', 'Learning nothing') } : null,
+    skills: sk && !sk.focus.length ? { n: '★', color: '#f27ad0', why: L('Vyberte si zaměření', 'Pick your focus') } : canLearn ? { n: '+', color: '#f27ad0', why: sk!.training.length ? L('Volné učební místo', 'A learning slot is free') : L('Nic se neučíte', 'Learning nothing') } : null,
     management: unhappy ? { n: unhappy, color: '#ee5f4c', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };

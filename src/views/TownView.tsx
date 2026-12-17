@@ -2,6 +2,7 @@
 // Left: the town market (sell everyday goods to townsfolk, optionally cheat).
 // Right: own material sites (passive production every morning).
 import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO, lotName } from '../engine/catalog';
+import { SkillPerks } from '../components/SkillPerks';
 import { buildSite } from '../engine/simulation';
 import { SITES, SITE_MAX, siteCost, siteHalted, siteLevel, siteOutput, sitesUpkeep } from '../engine/sites';
 import { TOWN, repMult, townBuys, townOpen, townState } from '../engine/town';
@@ -23,6 +24,7 @@ function TownMarketPanel({ game }: { game: GameState }) {
   return (
     <Panel icon="🏘" title={L('Městský trh', 'Town market')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
       <TownCard game={game} />
+      <SkillPerks game={game} area="town" />
       {open && (
         <>
           <h3 className="pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ash">{L('Ve skladu pro město', 'In stock for the town')}</h3>

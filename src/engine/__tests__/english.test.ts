@@ -22,7 +22,7 @@ const { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } = await import('../catalog');
 const { NODES, FACTION_INFO } = await import('../campaign');
 const { DAY_MODS, GOAL_INFO, goalText, rewardText } = await import('../daily');
 const { createInitialState, endDay, placeBet } = await import('../simulation');
-const { PATHS, SKILLS } = await import('../skills');
+const { PATHS, SKILLS, COMBOS } = await import('../skills');
 const { activeFx, provinceFx, provinceShort } = await import('../territory');
 const { BALANCER_SHARK, HONEST, SHARK, playGame, LANG_FINGERPRINT } = await import('./bot');
 
@@ -47,6 +47,7 @@ function corpus(): string[] {
   for (const f of Object.values(FACTION_INFO)) out.push(f.name, f.short, f.envoy);
   for (const pth of PATHS) out.push(pth.name, pth.style, ...pth.branches);
   for (const k of SKILLS) out.push(k.name, k.effect, k.where);
+  for (const c of COMBOS) out.push(c.name, c.effect);
   for (let seed = 1; seed <= 4; seed++) {
     const g = createInitialState(seed * 7);
     out.push(...activeFx(g).map((x) => x.text));

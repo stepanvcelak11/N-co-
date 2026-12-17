@@ -328,19 +328,86 @@ export function has(s: GameState, id: SkillId): boolean {
   return !!s.skills?.known.includes(id);
 }
 
-const modCache = new WeakMap<SkillId[], { n: number; m: Partial<Record<ModKey, number>> }>();
-/** Sum of one effect over every known node. */
+/** Two focus paths that fit together give a bonus on top. */
+export interface Combo {
+  id: string;
+  paths: [PathId, PathId];
+  icon: string;
+  name: string;
+  effect: string;
+  mods: Partial<Record<ModKey, number>>;
+}
+export const COMBOS: Combo[] = [
+  { id: 'CRAFT_FAIR', paths: ['ARMS', 'MERCHANT'], icon: '🎪', name: L('Řemeslný trh', 'Craft fair'), effect: L('Mistrovské zboží +10 %, město +2 ks denně', 'Masterwork +10 %, town +2 pcs a day'), mods: { mwPrice: 0.1, townDemand: 2 } },
+  { id: 'SHADOW_SHOP', paths: ['ARMS', 'SABOTEUR'], icon: '🎭', name: L('Dílna stínů', 'Shadow workshop'), effect: L('Sabotáž se odhalí o 15 % méně, +1 ks do dávky', 'Sabotage caught 15 % less, +1 pc per batch'), mods: { detect: 0.15, batch: 1 } },
+  { id: 'NIGHT_GUILD', paths: ['SMUGGLER', 'SABOTEUR'], icon: '🌑', name: L('Noční cech', 'Night guild'), effect: L('Podezření −1 denně, černý trh +10 %', 'Suspicion −1 a day, black market +10 %'), mods: { suspDecay: 1, bmPrice: 0.1 } },
+  { id: 'WAR_CREDIT', paths: ['BANKER', 'DIPLOMAT'], icon: '📜', name: L('Válečný úvěr', 'War credit'), effect: L('Kupony +25 %, důvěra z dodávek +15 %', 'Coupons +25 %, delivery trust +15 %'), mods: { coupon: 0.25, trustGain: 0.15 } },
+  { id: 'OWN_FOUNDRY', paths: ['INDUSTRY', 'ARMS'], icon: '🏭', name: L('Vlastní huť', 'Own foundry'), effect: L('Každý zdroj +1 denně, o 10 % méně surovin', 'Every site +1 a day, 10 % fewer materials'), mods: { siteOut: 1, matSave: 0.1 } },
+  { id: 'TEST_BENCH', paths: ['INVENTOR', 'ARMS'], icon: '🔬', name: L('Experimentální dílna', 'Test bench'), effect: L('Šance na mistrovskou dávku +10 %, vývoj −15 %', 'Masterwork chance +10 %, research −15 %'), mods: { mwChance: 0.1, resCost: 0.15 } },
+  { id: 'DOUBLE_COUNTER', paths: ['MERCHANT', 'SMUGGLER'], icon: '⚖', name: L('Dvojí pult', 'Double counter'), effect: L('Šizení se odhalí o 25 % méně, město +10 %', 'Cheating caught 25 % less, town +10 %'), mods: { cheat: 0.25, townPrice: 0.1 } },
+  { id: 'COURT_ENGINEER', paths: ['DIPLOMAT', 'INVENTOR'], icon: '🎖', name: L('Dvorní inženýr', 'Court engineer'), effect: L('Mistrovské dodávky +1 důvěry, zakázky +5 %', 'Masterwork deliveries +1 trust, contracts +5 %'), mods: { mwTrust: 1, contractPay: 0.05 } },
+  { id: 'JOINT_STOCK', paths: ['INDUSTRY', 'BANKER'], icon: '🏦', name: L('Akciová společnost', 'Joint-stock company'), effect: L('Úrok z pokladny +0,5 % (strop +20), údržba zdrojů −25 %', 'Treasury interest +0.5 % (cap +20), site upkeep −25 %'), mods: { interest: 0.005, interestCap: 20, siteUpkeep: 0.25 } },
+  { id: 'TRADE_MISSION', paths: ['MERCHANT', 'DIPLOMAT'], icon: '🤝', name: L('Obchodní mise', 'Trade mission'), effect: L('Smlouvání +10 %, město +2 ks denně', 'Haggling +10 %, town +2 pcs a day'), mods: { haggle: 0.1, townDemand: 2 } },
+];
+
+export function activeCombos(s: Pick<GameState, 'skills'>): Combo[] {
+  const f = s.skills?.focus ?? [];
+  return COMBOS.filter((c) => f.includes(c.paths[0]) && f.includes(c.paths[1]));
+}
+
+const modCache = new WeakMap<SkillId[], { n: number; f: string; m: Partial<Record<ModKey, number>> }>();
+/** Sum of one effect over every known node and every active focus combo. */
 export function mod(s: Pick<GameState, 'skills'>, key: ModKey): number {
   const known = s.skills?.known;
   if (!known?.length) return 0;
+  const fk = (s.skills?.focus ?? []).join(',');
   let c = modCache.get(known);
-  if (!c || c.n !== known.length) {
+  if (!c || c.n !== known.length || c.f !== fk) {
     const m: Partial<Record<ModKey, number>> = {};
-    for (const id of known) for (const [k, v] of Object.entries(SKILL_BY_ID[id]?.mods ?? {}) as [ModKey, number][]) m[k] = (m[k] ?? 0) + v;
-    c = { n: known.length, m };
+    const add = (mods: Partial<Record<ModKey, number>>) => {
+      for (const [k, v] of Object.entries(mods) as [ModKey, number][]) m[k] = (m[k] ?? 0) + v;
+    };
+    for (const id of known) add(SKILL_BY_ID[id]?.mods ?? {});
+    for (const cb of activeCombos(s)) add(cb.mods);
+    c = { n: known.length, f: fk, m };
     modCache.set(known, c);
   }
   return c.m[key] ?? 0;
+}
+
+/** Where skill effects show up, for the small "your skills here" strips. */
+export type PerkArea = 'ws' | 'town' | 'aud';
+const PERKS: Record<PerkArea, [ModKey, string, (v: number) => string][]> = {
+  ws: [
+    ['batch', '📦', (v) => L(`+${v} ks do dávky`, `+${v} pcs per batch`)],
+    ['queue', '🗂', (v) => L(`fronta ${3 + v}`, `queue ${3 + v}`)],
+    ['quick', '⚡', (v) => L(`${pct(Math.min(0.6, v))} o den dřív`, `${pct(Math.min(0.6, v))} a day early`)],
+    ['fastDays', '⚙', (v) => L(`výroba −${v} d`, `production −${v} d`)],
+    ['matSave', '🪚', (v) => L(`suroviny −${pct(Math.min(0.4, v))}`, `materials −${pct(Math.min(0.4, v))}`)],
+    ['mwChance', '✨', (v) => L(`${pct(Math.min(0.6, v))} mistrovská`, `${pct(Math.min(0.6, v))} masterwork`)],
+    ['resCost', '🗺', (v) => L(`vývoj −${pct(Math.min(0.6, v))}`, `research −${pct(Math.min(0.6, v))}`)],
+  ],
+  town: [
+    ['townDemand', '🧺', (v) => L(`+${v} ks denně`, `+${v} pcs a day`)],
+    ['townPrice', '🎵', (v) => L(`ceny +${pct(v)}`, `prices +${pct(v)}`)],
+    ['townAll', '🛒', () => L('kupuje vše', 'buys everything')],
+    ['cheat', '⚖', (v) => L(`šizení −${pct(Math.min(0.8, v))}`, `cheating −${pct(Math.min(0.8, v))}`)],
+    ['honestRep', '🍺', (v) => L(`pověst +${v}`, `reputation +${v}`)],
+    ['siteOut', '⛏', (v) => L(`zdroje +${v}/den`, `sites +${v}/day`)],
+  ],
+  aud: [
+    ['trustGain', '🍞', (v) => L(`důvěra +${pct(v)}`, `trust +${pct(v)}`)],
+    ['haggle', '🎯', (v) => L(`smlouvání +${pct(v)}`, `haggling +${pct(v)}`)],
+    ['contractPay', '🪶', (v) => L(`zakázky +${pct(v)}`, `contracts +${pct(v)}`)],
+    ['detect', '🎭', (v) => L(`odhalení −${pct(Math.min(0.7, v))}`, `detection −${pct(Math.min(0.7, v))}`)],
+    ['suspDecay', '💨', (v) => L(`podezření −${v}/noc`, `suspicion −${v}/night`)],
+    ['intelValue', '📰', (v) => L(`zprávy +${pct(v)}`, `intel +${pct(v)}`)],
+  ],
+};
+const pct = (v: number) => `${Math.round(v * 100)} %`;
+
+export function perks(s: Pick<GameState, 'skills'>, area: PerkArea): { icon: string; text: string }[] {
+  return PERKS[area].filter(([k]) => mod(s, k) > 0).map(([k, icon, f]) => ({ icon, text: f(Math.round(mod(s, k) * 1000) / 1000) }));
 }
 
 /** 1 − the summed reduction, never below `floor`. */
@@ -419,10 +486,12 @@ export function mutChooseFocus(s: GameState, p: PathId): string {
   if (!sk.known.includes(root)) sk.known = [...sk.known, root];
   sk.training = sk.training.filter((t) => t.id !== root);
   const info = PATH_BY_ID[p];
+  const fresh = activeCombos(s).filter((c) => c.paths.includes(p));
+  const extra = fresh.length ? L(` Spojení: ${fresh.map((c) => `${c.name} (${c.effect})`).join(', ')}!`, ` Combo: ${fresh.map((c) => `${c.name} (${c.effect})`).join(', ')}!`) : '';
   return L(
     `Zaměření: ${info.name}. ${SKILL_BY_ID[root].name} umíte hned, uzly této cesty jsou levnější a rychlejší a máte o učební místo víc.`,
     `Focus: ${info.name}. You know ${SKILL_BY_ID[root].name} at once, this path's nodes are cheaper and faster, and you gain a learning slot.`,
-  );
+  ) + extra;
 }
 
 /** Mutates: pay and start learning a node in a free slot. */

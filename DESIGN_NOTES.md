@@ -510,7 +510,12 @@ Hráč: „ať jde stavět více zaměření najednou“, „ať to vypadá jako
 - Vybraný uzel zvýrazní celou cestu k němu od dílny a detail napíše, kolik uzlů a bodů to ještě stojí.
 - Starší uložené hry se převedou (krok 1 → kořen, 2 → první uzel větve A, 3 → B, 4 → druhý uzel A; jedno zaměření → seznam).
 
-## 27. Nápady do budoucna
+## 27. Spojení zaměření, dovednosti tam, kde působí (21. iterace)
+- **Spojení zaměření** (`COMBOS` v `engine/skills.ts`): deset dvojic cest, které se k sobě hodí. Když máte obě jako zaměření, dostanete bonus navíc — např. Zbrojíř + Kupec = *Řemeslný trh* (mistrovské +10 %, město +2 ks), Zbrojíř + Sabotér = *Dílna stínů*, Pašerák + Sabotér = *Noční cech*, Bankéř + Diplomat = *Válečný úvěr*, Průmyslník + Zbrojíř = *Vlastní huť*, Vynálezce + Zbrojíř = *Experimentální dílna*, Kupec + Pašerák = *Dvojí pult*, Diplomat + Vynálezce = *Dvorní inženýr*, Průmyslník + Bankéř = *Akciová společnost*, Kupec + Diplomat = *Obchodní mise*. Ve stromu je aktivní spojení vidět jako zlatý oblouk kolem dílny, seznam je v panelu vpravo a detail uzlu cizí cesty napíše, jaké spojení by zaměření přineslo. Dává to důvod volit druhé a třetí zaměření promyšleně.
+- **„✦ Dovednosti“ pruh** v Manufaktuře (dávka, fronta, rychlé ruce, úspora surovin, mistrovská šance, vývoj), na Městském trhu (poptávka, ceny, šizení, zdroje) a na Pultu zpravodajství (důvěra, smlouvání, zakázky, odhalení, podezření). Ukazuje skutečné součty a klepnutím otevře strom.
+- Úklid po mistrech: karta dílny místo „Bez mistra — najměte ve Správě“ ukazuje velikost dávky a obsazenost fronty, Rýsovna odkazuje na cestu Vynálezce. Odznak Dovedností rozlišuje „Nic se neučíte“ a „Volné učební místo“.
+
+## 28. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.
