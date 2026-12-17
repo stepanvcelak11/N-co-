@@ -310,13 +310,20 @@ function ZoomPane({ game, sel, onPick, focusOn }: { game: GameState; sel: SkillI
     home();
     const el = box.current;
     if (!el) return;
-    let last = `${el.clientWidth}x${el.clientHeight}`;
+    let lw = el.clientWidth;
+    let lh = el.clientHeight;
     const ro = new ResizeObserver(() => {
-      const now = `${el.clientWidth}x${el.clientHeight}`;
-      if (now !== last) {
-        last = now;
-        home();
-      }
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w === lw && h === lh) return;
+      // Keep the player's zoom (the detail panel opening narrows the box): shift so the
+      // same point stays in the middle, and only refit the zoom floor.
+      const dx = (w - lw) / 2;
+      const dy = (h - lh) / 2;
+      lw = w;
+      lh = h;
+      fitScale.current = Math.min(w, h) / (WORLD * 0.98);
+      setV((o) => ({ ...o, x: o.x + dx, y: o.y + dy }));
     });
     ro.observe(el);
     return () => ro.disconnect();

@@ -569,6 +569,7 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - Hráč na PC: „každá stránka má nějakou vadu, jaká na tabletu není“. Příčina: breakpointy Tailwindu se řídí skutečnou šířkou okna, kdežto zvětšené rozvržení má šířku tabletu. Na 1920 px se tak zapnulo desktopové rozvržení (pravý sloupec s frontou, víc úzkých sloupců v Audienční síni), které se po zvětšení nevešlo.
 - Teď se `desk:` neřídí šířkou okna (media query), ale třídou `html.desk`. Tu nastaví main.tsx, jen když je samotné rozvržení široké aspoň 1400 px. Zvětšení cílí na asi 1280×800 px rozvržení, takže PC ukazuje přesně tabletový vzhled, jen větší. Desktopové sloupce se vrátí, když si hráč na velké obrazovce zvolí „Menší“ rozhraní.
 - Strom dovedností: panel „Jak strom funguje“ vedle stromu překážel. Panel se teď ukáže jen po klepnutí na uzel, pravidla a komba jsou pod tlačítkem „📖 Pravidla a komba“. Pravý sloupec s frontou je na stránce stromu skrytý, strom má celou šířku.
+- Klepnutí na uzel při přiblížení strom oddálilo: otevřený panel zúžil plochu a ResizeObserver volal výchozí pohled. Teď se při změně velikosti zachová zoom a pohled se jen posune o polovinu změny šířky.
 
 ## 31. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
