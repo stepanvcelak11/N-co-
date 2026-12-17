@@ -10,6 +10,7 @@ export const SECTION: Record<ViewId, { color: string; tint: string; name: string
   workshop: { color: '#f08a3c', tint: '#f08a3c1a', name: L('Manufaktura', 'Manufactory') },
   diplomacy: { color: '#b48cf2', tint: '#b48cf21a', name: L('Audienční síň', 'Audience Hall') },
   management: { color: '#56c28a', tint: '#56c28a1a', name: L('Správa', 'Management') },
+  town: { color: '#4cc3b0', tint: '#4cc3b01a', name: L('Město', 'Town') },
 };
 
 export const RESOURCE_COLOR: Record<Resource, string> = {

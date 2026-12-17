@@ -12,6 +12,7 @@ const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
       ['2', `${SECTION.workshop.name}`],
       ['3', `${SECTION.diplomacy.name}`],
       ['4', `${SECTION.management.name}`],
+      ['5', `${SECTION.town.name}`],
     ],
   },
   {

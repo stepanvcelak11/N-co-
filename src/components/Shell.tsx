@@ -14,6 +14,7 @@ import { useGame, type ViewId } from '../store/gameStore';
 import { Btn, DeadlinePill, Pill, cx, fmt, Panel } from './ui';
 import { Coin, ItemIcon, ResourceIcon, WeatherIcon, WorkshopIcon } from '../art/icons';
 import { ForceBars, Ring } from '../art/charts';
+import { townOpen, townQty, townState } from '../engine/town';
 import { L, GOLD, dayN, plural } from '../i18n';
 
 export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mute'; className?: string }) {
@@ -46,6 +47,14 @@ export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mu
         <g {...p}>
           <path d="M5 3h11l3 3v15H5z" />
           <path d="M8 9h8M8 13h8M8 17h5" />
+        </g>
+      )}
+      {id === 'town' && (
+        <g {...p}>
+          <path d="M3 21h18" />
+          <path d="M5 21V11l4-3 4 3v10" />
+          <path d="M13 21V8l3-4 3 4v13" />
+          <path d="M8 14h2M8 17h2M15 11h2M15 15h2" />
         </g>
       )}
       {id === 'gear' && (
@@ -356,7 +365,8 @@ const NAV: { id: ViewId; label: string; sub: string }[] = [
   { id: 'map', label: L('Mapa', "Map"), sub: L('Fronta a operace', 'Front and operations') },
   { id: 'workshop', label: L('Manufaktura', "Manufactory"), sub: L('Výroba a sklad', "Production and stock") },
   { id: 'diplomacy', label: L('Audienční síň', "Audience Hall"), sub: L('Zakázky a zprávy', "Orders and reports") },
-  { id: 'management', label: L('Správa', "Management"), sub: L('Trh, lidé, kronika', "Market, people, chronicle") },
+  { id: 'management', label: L('Správa', "Management"), sub: L('Suroviny, lidé, kronika', "Materials, people, chronicle") },
+  { id: 'town', label: L('Město', 'Town'), sub: L('Městský trh, vlastní zdroje', 'Town market, own sites') },
 ];
 
 export function Rail() {
@@ -370,6 +380,7 @@ export function Rail() {
   const signed = game.contracts.filter((c) => c.accepted && !c.express).length;
   const unhappy = game.masters.filter((m) => m.loyalty < 35).length;
   const fight = game.operation.regroupDays === 0;
+  const sellable = townOpen(game) ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
   const badge: Record<ViewId, { n: number | string; color: string; why: string } | null> = {
     map: fight ? { n: '!', color: '#b84438', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
@@ -382,6 +393,7 @@ export function Rail() {
             why: `${offers ? `${offers} ${plural(offers, ['nová nabídka', 'nové nabídky', 'nových nabídek'], ['new offer', 'new offers'])}` : ''}${offers && express ? ' · ' : ''}${express ? `${express} ${L('expres', 'express')}` : ''}${signed ? ` · ${signed} ${L('podeps.', 'signed')}` : ''}`,
           }
         : null,
+    town: sellable ? { n: sellable, color: '#4cc3b0', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
     management: unhappy ? { n: unhappy, color: '#b84438', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };

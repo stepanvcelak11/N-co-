@@ -227,8 +227,8 @@ function Market({ game }: { game: GameState }) {
       </ul>
       <p className="mt-1.5 text-[10px] leading-snug text-ash">
         {L(
-          `Vlastní zdroj (🏭) vyrábí surovinu každé ráno sám, za malou denní údržbu. Když se bojuje poblíž, ten den stojí. Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Výkup za ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
-          `An own site (🏭) produces material every morning by itself, for a small daily upkeep. When there is fighting nearby, it stops that day. Price = base × control of mines/basins × war demand × swings. Large purchases raise the price (market pressure eases every day). Buy-back at ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
+          `Vlastní zdroj (🏭) vyrábí surovinu každé ráno sám, za malou denní údržbu; přehled je v sekci Město. Když se bojuje poblíž, ten den stojí. Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Výkup za ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
+          `An own site (🏭) produces material every morning by itself, for a small daily upkeep; the overview is in the Town section. When there is fighting nearby, it stops that day. Price = base × control of mines/basins × war demand × swings. Large purchases raise the price (market pressure eases every day). Buy-back at ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
         )}
       </p>
     </Panel>

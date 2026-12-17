@@ -225,6 +225,15 @@ export const COACH: CoachStep[] = [
     done: (c) => !c.game.labourer || c.game.labourer.hired,
   },
   {
+    id: 'town',
+    day: 4,
+    title: L('Peníze bez hýbání válkou', 'Money without moving the war'),
+    text: () =>
+      L('V sekci Město (vlevo dole) jsou dva zdroje peněz, které frontu nemění. Městský trh: měšťané koupí pár kusů běžného zboží denně, poctivě nebo se šizením. Vlastní zdroje: důl, milíř nebo pila vám každé ráno samy přidají suroviny.', 'The Town section (bottom left) has two sources of money that never move the front. Town market: townsfolk buy a few pieces of everyday goods a day, honestly or with cheating. Own sites: a mine, kiln or sawmill adds materials every morning by itself.'),
+    target: (c) => (c.view === 'town' ? undefined : 'nav-town'),
+    done: (c) => c.view === 'town',
+  },
+  {
     id: 'second',
     day: 4,
     title: L('Druhá zakázka', "Second order"),

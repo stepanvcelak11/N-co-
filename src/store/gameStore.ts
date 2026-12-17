@@ -58,7 +58,7 @@ export interface WorkshopDraft {
   qty: number;
 }
 
-export type ViewId = 'map' | 'workshop' | 'diplomacy' | 'management';
+export type ViewId = 'map' | 'workshop' | 'diplomacy' | 'management' | 'town';
 
 export interface Toast {
   id: number;

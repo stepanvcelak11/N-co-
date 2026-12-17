@@ -336,6 +336,8 @@ Zpětná vazba hráče a co jsem s ní udělal:
 - **Pověst ve městě** začíná na 60. Poctivý prodej +2, nepozorované šizení −4, přes noc se vrací o bod k 60. Pod 20 cech hráče na trh nepustí, dokud se pověst nevrátí.
 - **Šizení** (lehčí váha, náhražka za standard): ×1,35 ceny. Riziko odhalení 12 % + 8 % za každý nedávný podvod (paměť trhu slábne přes noc na 70 %), sabotované zboží +15 % a je šizením vždy. Odhalení = pokuta cechu 50 % utržené částky a pověst −18 (sabotáž −25).
 - Poradce na konci dne upozorní na trh, když je pokladna tenká a ve skladu leží zboží, které město koupí. Účetní položky mají ikonu 🏘 (trh) a ⚖ (pokuta).
+- **Sekce Město (5. položka v levém menu, klávesa 5):** hráč trh ve Skladu ani vlastní zdroje schované v řádcích surovin nenašel. Teď mají vlastní obrazovku: vlevo městský trh (co prodat dnes, co město kupuje a za kolik, v jaké dílně se to vyrábí), vpravo vlastní zdroje jako velké karty s výnosem, údržbou a odhadem, za kolik dní se stavba vrátí. Odznak v menu ukazuje, kolik kusů dnes město koupí. Průvodce má nový krok „Peníze bez hýbání válkou“.
+- **Výkon dílny v konfigurátoru:** pod dávkami je věta „Kovárna dělá jednu dávku 2 ks najednou, čepele trvají 1 den na dávku, tedy ~2 ks za den. Dávky jedné dílny jdou za sebou; různé dílny pracují souběžně. Rychleji: ⇧ rozšíření…“. Tlačítko rozšíření ukazuje novou velikost dávky (⇧ 3 ks · 650).
 - Testy: `town.test.ts` (příjem a pověst, denní limit, nákup jen civilního zboží, rostoucí riziko, pokuta, sabotáž, zavřený trh, noční doplnění, válka beze změny).
 
 ## 17. Nápady do budoucna

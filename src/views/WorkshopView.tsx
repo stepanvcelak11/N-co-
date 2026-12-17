@@ -15,8 +15,9 @@ import {
 } from '../engine/catalog';
 import { FACTION_INFO, NODES, enemyOf } from '../engine/campaign';
 import { TRAIT_INFO, todaysStage } from '../engine/economy';
-import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, productionPlan, sellToBlackMarket, sellToTown, upgradeWorkshop } from '../engine/simulation';
-import { TOWN, cheatRisk, townBuys, townOpen, townQty, townQuote, townState } from '../engine/town';
+import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, productionPlan, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
+import { townBuys, townOpen } from '../engine/town';
+import { TownCard, TownSellButtons } from '../components/TownMarket';
 import { blackMarketQuote } from '../engine/rival';
 import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
@@ -153,9 +154,9 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
             className="ml-auto"
             onClick={() => run((s) => upgradeWorkshop(s, ws), 'hammer')}
             disabled={game.gold < info.upgradeCost[w.level]}
-            title={L(`Rozšířit na úroveň ${w.level + 1}`, `Expand to level ${w.level + 1}`)}
+            title={L(`Rozšířit na úroveň ${w.level + 1}: dávka ${WORKSHOP_CAPACITY[w.level]} → ${WORKSHOP_CAPACITY[w.level + 1]} ks`, `Expand to level ${w.level + 1}: batch ${WORKSHOP_CAPACITY[w.level]} → ${WORKSHOP_CAPACITY[w.level + 1]} pcs`)}
           >
-            ⇧ {fmt(info.upgradeCost[w.level])}
+            ⇧ {WORKSHOP_CAPACITY[w.level + 1]} {L('ks', 'pcs')} · {fmt(info.upgradeCost[w.level])}
           </Btn>
         )}
       </div>
@@ -483,6 +484,28 @@ export function WorkshopView() {
                 {L(`(ráno ${plan.finishDay}. dne)`, `(morning of day ${plan.finishDay})`)}
               </span>
             </div>
+            {(() => {
+              const pd = CATALOG[current].productionDays;
+              const lvl = game.workshops[ws].level;
+              const perDay = Math.round((cap / pd) * 10) / 10;
+              const upCost = lvl < 3 ? WORKSHOP_INFO[ws].upgradeCost[lvl] : 0;
+              return (
+                <p className="rounded border border-dashed border-slate-edge px-1.5 py-1 text-[10px] leading-snug text-ash tab:text-[11px]" data-tut="throughput">
+                  ⚙ {L(
+                    `${WORKSHOP_INFO[ws].name} dělá jednu dávku ${cap} ks najednou, ${CATALOG[current].short.toLowerCase()} trvají ${days(pd)} na dávku, tedy`,
+                    `${WORKSHOP_INFO[ws].name} makes one batch of ${cap} pcs at a time, ${CATALOG[current].short.toLowerCase()} take ${days(pd)} per batch, so`,
+                  )}{' '}
+                  <b className="text-parchment">~{perDay} {L('ks za den', 'pcs a day')}</b>.{' '}
+                  {L('Dávky jedné dílny jdou za sebou; různé dílny pracují souběžně.', "One workshop's batches run one after another; different workshops work at the same time.")}{' '}
+                  {lvl < 3
+                    ? L(
+                        `Rychleji: ⇧ rozšíření dílny za ${fmt(upCost)} zl. → ${WORKSHOP_CAPACITY[lvl + 1]} ks na dávku.`,
+                        `Faster: ⇧ expand the workshop for ${fmt(upCost)} g → ${WORKSHOP_CAPACITY[lvl + 1]} pcs per batch.`,
+                      )
+                    : L('Dílna je rozšířená na maximum.', 'The workshop is fully expanded.')}
+                </p>
+              );
+            })()}
             <div className="flex flex-wrap gap-1">
               {(Object.entries(mats) as [Resource, number][]).map(([r, n]) => (
                 <span
@@ -574,33 +597,7 @@ function StockList({ game }: { game: GameState }) {
                 {l.craftedBy ? `${l.craftedBy}, ` : ''}{L('den', 'day')} {l.createdDay}
               </span>
             </div>
-            {open && townBuys(l.itemId) && (
-              <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
-                {townQty(game, l) > 0 ? (
-                  <>
-                    {l.sabotage === 'NONE' && (
-                      <Btn small variant="alliance" onClick={() => run((s) => sellToTown(s, l.id, false), 'coins')} title={L('Poctivý prodej měšťanům. Válku nemění, pověst ve městě roste.', 'An honest sale to the townsfolk. It does not move the war, your name in town grows.')}>
-                        🏘 {L('Městu', 'To town')} {townQty(game, l)} {L('ks', 'pcs')} · {fmt(townQuote(game, l, false))}
-                      </Btn>
-                    )}
-                    <Btn
-                      small
-                      variant="warn"
-                      onClick={() => run((s) => sellToTown(s, l.id, true), 'coins')}
-                      title={
-                        l.sabotage !== 'NONE'
-                          ? L('Sabotované zboží měšťanům = vždy podvod. Když praskne, cech vás pokutuje a pověst padá.', 'Sabotaged goods sold to townsfolk are always a cheat. If they break, the guild fines you and your name falls.')
-                          : L('Lehčí váha a náhražka za standard: +35 % peněz, ale pověst klesá a každý další podvod je riskantnější.', 'Light weight and substitutes passed off as standard: +35 % money, but your name drops and every further cheat is riskier.')
-                      }
-                    >
-                      🤥 {L('Šidit', 'Cheat')} · {fmt(townQuote(game, l, true))} <span className="ml-0.5 font-mono text-[9px]">🔍{Math.round(cheatRisk(game, l) * 100)}%</span>
-                    </Btn>
-                  </>
-                ) : (
-                  <span className="text-[10px] text-ash">{L('🏘 Město dnes už nakoupilo, zítra zase.', '🏘 The town has bought enough today, again tomorrow.')}</span>
-                )}
-              </div>
-            )}
+            {open && townBuys(l.itemId) && <TownSellButtons game={game} lot={l} />}
             {!bmClosed && (
               <div className="mt-1 flex items-center justify-end gap-1">
                 {fence === l.id ? (
@@ -633,29 +630,3 @@ function StockList({ game }: { game: GameState }) {
   );
 }
 
-/** Městský trh: reputation, what the town still buys today and what it wants. */
-function TownCard({ game }: { game: GameState }) {
-  const t = townState(game);
-  const open = townOpen(game);
-  const c = t.rep >= 60 ? STATUS.good : t.rep >= 35 ? STATUS.warn : STATUS.bad;
-  return (
-    <div className="rounded border p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: `${c}55`, background: `${c}0d`, boxShadow: `inset 3px 0 0 ${c}` }}>
-      <div className="flex items-center gap-1.5">
-        <span aria-hidden>🏘</span>
-        <b className="text-parchment">{L('Městský trh', 'Town market')}</b>
-        <span className="ml-auto font-mono" style={{ color: c }} title={L('Pověst ve městě: poctivost zvedá, šizení sráží. Určuje cenu.', 'Your name in town: honesty raises it, cheating knocks it down. It sets the price.')}>
-          {L('pověst', 'reputation')} {Math.round(t.rep)}
-        </span>
-        <span className="font-mono text-ash">· {L('dnes koupí', 'buys today')} {Math.floor(t.demand)} {L('ks', 'pcs')}</span>
-      </div>
-      <p className="mt-0.5 text-ash">
-        {open
-          ? L(
-              'Měšťané kupují jen běžné zbraně a zásoby: čepele, halapartny, kuše, masti a zimní výstroj. Prodej městu válku nemění, takže si vyděláte, i když frontu necháte být. Šizení vynese víc, ale každý podvod je riskantnější.',
-              'Townsfolk only buy everyday arms and supplies: blades, halberds, crossbows, salves and winter gear. Selling to the town never moves the war, so you earn while leaving the front alone. Cheating pays more, but every cheat is riskier.',
-            )
-          : L(`Cech vás po podvodech na trh nepustí. Pověst se každý den vrací o bod; trh se otevře od ${TOWN.closedBelow}.`, `After your cheating the guild bars you from the market. Your name recovers a point a day; the market reopens at ${TOWN.closedBelow}.`)}
-      </p>
-    </div>
-  );
-}

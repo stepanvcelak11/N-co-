@@ -10,6 +10,7 @@ import { Coach } from './components/Coach';
 import { Briefing, ConfirmEndModal, DayReportModal, EndingScreen, EventModal, LastStandBanner, SettingsModal, Toasts } from './components/Overlays';
 import { tensionLevel, useGame, type ViewId } from './store/gameStore';
 import { DiplomacyView } from './views/DiplomacyView';
+import { TownView } from './views/TownView';
 import { ManagementView } from './views/ManagementView';
 import { MapView } from './views/MapView';
 import { WorkshopView } from './views/WorkshopView';
@@ -51,7 +52,7 @@ export default function App() {
     };
     window.addEventListener('pointerdown', start);
     window.addEventListener('keydown', start);
-    const views: ViewId[] = ['map', 'workshop', 'diplomacy', 'management'];
+    const views: ViewId[] = ['map', 'workshop', 'diplomacy', 'management', 'town'];
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -75,7 +76,7 @@ export default function App() {
       }
       const blocked = st.briefingStep >= 0 || !!st.game.pendingEventId || !!st.game.ending || st.showSettings;
       if (blocked) return;
-      if (e.key >= '1' && e.key <= '4') {
+      if (e.key >= '1' && e.key <= '5') {
         st.setView(views[Number(e.key) - 1]);
         return;
       }
@@ -119,6 +120,7 @@ export default function App() {
           {view === 'workshop' && <WorkshopView />}
           {view === 'diplomacy' && <DiplomacyView />}
           {view === 'management' && <ManagementView />}
+          {view === 'town' && <TownView />}
         </main>
         </AccentContext.Provider>
         <Dashboard />
