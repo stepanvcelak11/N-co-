@@ -14,7 +14,7 @@ import {
 } from '../engine/catalog';
 import { FACTION_INFO, nodes, enemyOf } from '../engine/campaign';
 import { TRAIT_INFO, todaysStage } from '../engine/economy';
-import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, prodDays, productionPlan, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
+import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, prodDays, productionPlan, sellToBlackMarket, upgradeWorkshop, queueMax, upgradeCostOf } from '../engine/simulation';
 import { townBuys, townOpen } from '../engine/town';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
 import { blackMarketQuote } from '../engine/rival';
@@ -152,10 +152,10 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
             small
             className="ml-auto"
             onClick={() => run((s) => upgradeWorkshop(s, ws), 'hammer')}
-            disabled={game.gold < info.upgradeCost[w.level]}
+            disabled={game.gold < upgradeCostOf(game, w.id)}
             title={L(`Rozšířit na úroveň ${w.level + 1}: dávka ${capacityOf(game, w.id)} → ${WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} ks`, `Expand to level ${w.level + 1}: batch ${capacityOf(game, w.id)} → ${WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} pcs`)}
           >
-            ⇧ {WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} {L('ks', 'pcs')} · {fmt(info.upgradeCost[w.level])}
+            ⇧ {WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} {L('ks', 'pcs')} · {fmt(upgradeCostOf(game, w.id))}
           </Btn>
         )}
       </div>
@@ -487,7 +487,7 @@ export function WorkshopView() {
               const pd = prodDays(game, current);
               const lvl = game.workshops[ws].level;
               const perDay = Math.round((cap / pd) * 10) / 10;
-              const upCost = lvl < 3 ? WORKSHOP_INFO[ws].upgradeCost[lvl] : 0;
+              const upCost = lvl < 3 ? upgradeCostOf(game, ws) : 0;
               return (
                 <div className="text-[10px] text-ash tab:text-[11px]" data-tut="throughput">
                   ⚙ {L('Výkon', 'Output')}: <b className="text-parchment">~{perDay} {L('ks za den', 'pcs a day')}</b>
@@ -534,7 +534,7 @@ export function WorkshopView() {
                 {L('⚒ Zadat výrobu', "⚒ Start production")}{q > cap ? L(` (${plan.batches} dávky)`, ` (${plan.batches} batches)`) : ''}
               </Btn>
             </div>
-            {game.workshops[ws].queue.length >= 3 && <p className="text-[10px] text-warn">{L('Fronta dílny je plná (3 zakázky).', 'The workshop queue is full (3 orders).')}</p>}
+            {game.workshops[ws].queue.length >= queueMax(game) && <p className="text-[10px] text-warn">{L(`Fronta dílny je plná (${queueMax(game)} zakázky).`, `The workshop queue is full (${queueMax(game)} orders).`)}</p>}
           </div>
         ) : (
           <StockList game={game} />

@@ -1,5 +1,5 @@
 // Rival syndicate (Grimmova slévárna), black market and delivery inspections.
-import { has } from './skills';
+import { less, mod } from './skills';
 import { CATALOG, QUALITY_INFO, lotName } from './catalog';
 import { FACTION_INFO } from './campaign';
 import { diff } from './difficulty';
@@ -96,7 +96,7 @@ export function mutSabotageRival(s: GameState): string {
   s.todayLedger.items.push({ label: L('Noční návštěva u Grimmů', "Night visit to the Grimms"), amount: -cost });
   s.flags.rivalSabotageDay = s.day;
   const silent = s.masters.some((m) => m.trait === 'SILENT');
-  if (chance(s, RIVAL.sabotageSuccess + (silent ? 0.1 : 0) + (has(s, 'SABOTEUR_2') ? 0.2 : 0) + (isMod(s, 'GRIMM_CONVOY') ? 0.15 : 0))) {
+  if (chance(s, RIVAL.sabotageSuccess + (silent ? 0.1 : 0) + mod(s, 'rivalSucc') + (isMod(s, 'GRIMM_CONVOY') ? 0.15 : 0))) {
     s.flags.rivalHits = (s.flags.rivalHits ?? 0) + 1;
     s.rival.reputation = Math.max(0, s.rival.reputation - RIVAL.sabotageRepLoss);
     s.rival.sabotagedUntil = s.day + RIVAL.sabotageDays;
@@ -110,7 +110,7 @@ export function mutSabotageRival(s: GameState): string {
 
 export function blackMarketQuote(s: GameState, lot: Lot): number {
   const sat = Math.max(0.3, 1 - (s.flags.blackMarketHeat ?? 0) * BLACK_MARKET.saturation);
-  return Math.round(CATALOG[lot.itemId].baseSellPrice * QUALITY_INFO[lot.quality].priceMult * lot.qty * BLACK_MARKET.ratio * sat * (has(s, 'SMUGGLER_1') ? 1.25 : 1));
+  return Math.round(CATALOG[lot.itemId].baseSellPrice * QUALITY_INFO[lot.quality].priceMult * lot.qty * BLACK_MARKET.ratio * sat * (1 + mod(s, 'bmPrice')));
 }
 
 /** Sells a whole lot to the fence. The goods vanish into a random army's arsenal. */
@@ -123,11 +123,11 @@ export function mutBlackMarketSell(s: GameState, lotId: number): string {
   s.gold += value;
   s.todayLedger.income += value;
   s.todayLedger.items.push({ label: L(`Černý trh: ${CATALOG[lot.itemId].short} ×${lot.qty}`, `Black market: ${CATALOG[lot.itemId].short} ×${lot.qty}`), amount: value });
-  s.flags.blackMarketHeat = (s.flags.blackMarketHeat ?? 0) + 1;
+  s.flags.blackMarketHeat = (s.flags.blackMarketHeat ?? 0) + less(s, 'bmSat', 0.2);
   s.stock = s.stock.filter((l) => l.id !== lotId);
   const buyer: Faction = pick(s, ['EMPIRE', 'ALLIANCE'] as Faction[]);
   s.arsenal.push({ ...lot, fqty: lot.qty, owner: buyer, fromPlayer: true, battleDays: 0, detected: false });
-  if (!isMod(s, 'MOONLESS') && !has(s, 'SMUGGLER_3')) for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + BLACK_MARKET.rumourSuspicion);
+  if (!isMod(s, 'MOONLESS') && !mod(s, 'bmSusp')) for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + BLACK_MARKET.rumourSuspicion);
   s.stats.blackMarketSales += 1;
   return L(`Šklíba odvezl ${lotName(lot.itemId, lot.quality)} ×${lot.qty} za ${value} zl. Kam? „Tam, kde platí.“`, `Šklíba took away ${lotName(lot.itemId, lot.quality)} ×${lot.qty} for ${value} g. Where to? "Where they pay."`);
 }
@@ -138,7 +138,7 @@ export function inspectionRisk(s: GameState, faction: Faction, lot: Pick<Lot, 's
   const susp = s.factions[faction].suspicion;
   if (susp <= INSPECTION.threshold) return 0;
   const p = ((susp - INSPECTION.threshold) / 100) * INSPECTION.visibility[lot.sabotage] * diff(s).detectMult * (lot.stealth ? 0.67 : 1) * inspectionMult(s);
-  return Math.min(0.85, p * (has(s, 'SABOTEUR_1') ? 0.7 : 1));
+  return Math.min(0.85, p * less(s, 'detect'));
 }
 
 export function rollInspection(s: GameState, faction: Faction, lot: Lot): boolean {

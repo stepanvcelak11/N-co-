@@ -1,4 +1,4 @@
-import { PATHS, PATH_BY_ID, SKILL_BY_ID, pathSteps } from '../engine/skills';
+import { NODE_KEYS, PATHS, PATH_BY_ID, SKILL_BY_ID, pathSteps, pointsLeft } from '../engine/skills';
 import { diff } from '../engine/difficulty';
 import { useState } from 'react';
 import { RESOURCE_INFO } from '../engine/catalog';
@@ -283,7 +283,7 @@ function Guards({ game }: { game: GameState }) {
 function Staff({ game }: { game: GameState }) {
   const setView = useGame((s) => s.setView);
   const sk = game.skills;
-  const focus = sk?.focus ? PATH_BY_ID[sk.focus] : null;
+  const focus = sk?.focus.length ? PATH_BY_ID[sk.focus[0]] : null;
   const crew = Math.round(ECONOMY.crewWage * diff(game).wageMult);
   return (
     <div data-tut="staff" className="flex min-h-full flex-col gap-1.5">
@@ -307,13 +307,16 @@ function Staff({ game }: { game: GameState }) {
         style={{ borderColor: `${focus?.color ?? '#f27ad0'}88`, background: `${focus?.color ?? '#f27ad0'}14` }}
       >
         <span className="font-display text-sm" style={{ color: focus?.color ?? '#f27ad0' }}>
-          {focus ? `${focus.icon} ${focus.name}` : L('★ Zatím bez zaměření', '★ No focus yet')}
+          {focus ? sk!.focus.map((f) => PATH_BY_ID[f].icon + ' ' + PATH_BY_ID[f].name).join(' · ') : L('★ Zatím bez zaměření', '★ No focus yet')}
         </span>
-        {sk?.training && (
-          <span className="text-[11px]" style={{ color: STATUS.info }}>
-            ⧗ {L('Učíte se', 'Learning')}: {SKILL_BY_ID[sk.training.id].name} · {sk.training.daysLeft} {L('d', 'd')}
+        <span className="text-[11px] text-ash">
+          {L('Volné body', 'Free points')}: <b className="text-brass">{pointsLeft(game)}</b>
+        </span>
+        {sk?.training.map((t) => (
+          <span key={t.id} className="text-[11px]" style={{ color: STATUS.info }}>
+            ⧗ {L('Učíte se', 'Learning')}: {SKILL_BY_ID[t.id].name} · {t.daysLeft} {L('d', 'd')}
           </span>
-        )}
+        ))}
         <span className="flex flex-1 flex-col justify-around gap-1">
           {PATHS.map((p) => {
             const n = pathSteps(game, p.id);
@@ -326,11 +329,11 @@ function Staff({ game }: { game: GameState }) {
                   {p.name}
                 </span>
                 <span className="flex flex-1 gap-1">
-                  {[1, 2, 3, 4].map((i) => (
-                    <span key={i} className="h-2.5 flex-1 rounded-sm" style={{ background: i <= n ? p.color : `${p.color}22` }} />
+                  {NODE_KEYS.map((k, i) => (
+                    <span key={k} className="h-2.5 flex-1 rounded-sm" style={{ background: i < n ? p.color : `${p.color}22` }} />
                   ))}
                 </span>
-                <span className="w-7 text-right font-mono text-parchment">{n}/4</span>
+                <span className="w-7 text-right font-mono text-parchment">{n}/9</span>
               </span>
             );
           })}

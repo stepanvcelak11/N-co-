@@ -45,7 +45,7 @@ function corpus(): string[] {
     out.push(goalText(g), rewardText(g));
   }
   for (const f of Object.values(FACTION_INFO)) out.push(f.name, f.short, f.envoy);
-  for (const pth of PATHS) out.push(pth.name, pth.style);
+  for (const pth of PATHS) out.push(pth.name, pth.style, ...pth.branches);
   for (const k of SKILLS) out.push(k.name, k.effect, k.where);
   for (let seed = 1; seed <= 4; seed++) {
     const g = createInitialState(seed * 7);

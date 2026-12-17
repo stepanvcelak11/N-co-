@@ -1,5 +1,5 @@
 // Intelligence market, suspicion manipulation, master loyalty friction, exposure & last stand.
-import { has } from './skills';
+import { less, mod } from './skills';
 import { CATALOG, QUALITY_INFO, contextMultiplier, lotName } from './catalog';
 import { FACTION_INFO, nodes, enemyOf } from './campaign';
 import { chance, pick, randInt, type RngHost } from './rng';
@@ -43,11 +43,11 @@ export function mutCreateIntel(state: GameState, about: Faction, itemId: ItemId)
 
 export function forgerCost(state: GameState): number {
   const c = ESPIONAGE.forgerBaseCost + (state.flags.forgerUses ?? 0) * ESPIONAGE.forgerCostStep;
-  return has(state, 'SABOTEUR_4') ? Math.round((c * 0.6) / 10) * 10 : c;
+  return mod(state, 'forger') ? Math.round((c * less(state, 'forger')) / 10) * 10 : c;
 }
 
 export function plantCost(state: GameState): number {
-  return has(state, 'SABOTEUR_4') ? Math.round((ESPIONAGE.plantCost * 0.6) / 10) * 10 : ESPIONAGE.plantCost;
+  return mod(state, 'forger') ? Math.round((ESPIONAGE.plantCost * less(state, 'forger')) / 10) * 10 : ESPIONAGE.plantCost;
 }
 
 /** Sell intel to the enemy of the faction it is about. Mutates. */
@@ -57,7 +57,7 @@ export function mutSellIntel(state: GameState, shardId: number): string {
   const buyer = enemyOf(shard.about);
   const bfs = state.factions[buyer];
   if (bfs.exposedUntil >= state.day) throw new Error(L(`${FACTION_INFO[buyer].envoy} s vámi nemluví.`, `${FACTION_INFO[buyer].envoy} won't talk to you.`));
-  const paid = Math.max(0, Math.min(shard.value, Math.max(0, bfs.treasury)));
+  const paid = Math.max(0, Math.min(Math.round(shard.value * (1 + mod(state, 'intelValue'))), Math.max(0, bfs.treasury)));
   if (paid <= 0) throw new Error(L('Pokladna kupce je prázdná.', "The buyer's treasury is empty."));
   bfs.treasury -= paid;
   state.gold += paid;
@@ -68,7 +68,7 @@ export function mutSellIntel(state: GameState, shardId: number): string {
   state.intel = state.intel.filter((i) => i.id !== shardId);
   state.stats.intelSold += 1;
   let msg = L(`Prodáno za ${paid} zl. ${FACTION_INFO[buyer].short} získá +15 % v příští fázi bitvy.`, `Sold for ${paid} g. ${FACTION_INFO[buyer].short} gains +15 % in the next battle phase.`);
-  if (chance(state, ESPIONAGE.intelSuspicionLeak)) {
+  if (mod(state, 'intelLeak') < 1 && chance(state, ESPIONAGE.intelSuspicionLeak * less(state, 'intelLeak', 0))) {
     const v = state.factions[shard.about];
     v.suspicion = Math.min(100, v.suspicion + ESPIONAGE.intelLeakAmount);
     msg += L(` Únik! ${FACTION_INFO[shard.about].envoy} tuší, odkud vítr vane (+${ESPIONAGE.intelLeakAmount} podezření).`, ` Leak! ${FACTION_INFO[shard.about].envoy} suspects where the wind blows from (+${ESPIONAGE.intelLeakAmount} suspicion).`);
@@ -96,7 +96,7 @@ export function mutPlantEvidence(state: GameState, f: Faction): string {
   state.todayLedger.items.push({ label: L('Podstrčené důkazy', "Planted evidence"), amount: -cost });
   const fs = state.factions[f];
   const silent = state.masters.some((m) => m.trait === 'SILENT');
-  const backfire = has(state, 'SABOTEUR_4') ? 0 : ESPIONAGE.plantBackfire * (silent ? 0.6 : 1);
+  const backfire = mod(state, 'plantSafe') ? 0 : ESPIONAGE.plantBackfire * (silent ? 0.6 : 1);
   if (chance(state, backfire)) {
     fs.suspicion = Math.min(100, fs.suspicion + 15);
     fs.trust = Math.max(0, fs.trust - 10);

@@ -9,6 +9,7 @@ import { diff } from './difficulty';
 import type { Contract, Faction, GameState, ItemId, Master, MasterTrait, OperationStage, Resource, Role, WorkshopId } from './types';
 import { RESOURCES } from './types';
 import { L } from '../i18n';
+import { less, mod } from './skills';
 
 export const ECONOMY = {
   startGold: 2600,
@@ -60,7 +61,7 @@ export function computePrice(state: GameState, res: Resource, host: RngHost): nu
   const pressure = 1 + (state.flags[`pressure_${res}`] ?? 0) * ECONOMY.pressurePerUnit;
   const block = state.day < state.marketBlockedUntil ? 1.25 : 1;
   const fluct = randRange(host, 0.9, 1.15);
-  return Math.max(4, Math.round(base * nodeMod * warDemand * pressure * block * fluct * priceMult(state, res)));
+  return Math.max(4, Math.round(base * nodeMod * warDemand * pressure * block * fluct * priceMult(state, res) * less(state, 'matPrice', 0.7)));
 }
 
 export function mutUpdatePrices(state: GameState): void {
@@ -178,7 +179,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
         pricePerUnit: price,
         issuedDay: state.day,
         // Fair deadline: enough days for every batch at the player's current workshop size, plus slack.
-        deadlineDay: state.day + def.productionDays * Math.ceil(qty / WORKSHOP_CAPACITY[state.workshops[def.workshop].level]) + randInt(state, 2, 3),
+        deadlineDay: state.day + def.productionDays * Math.ceil(qty / WORKSHOP_CAPACITY[state.workshops[def.workshop].level]) + randInt(state, 2, 3) + mod(state, 'deadline'),
         express: false,
         haggled: false,
         accepted: false,

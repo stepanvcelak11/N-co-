@@ -497,7 +497,17 @@ Hráč: „po 10 dnech dělám pořád to samé, jen plním jiné questy“, „
 - **Levý sloupec** ve hře je roztažený na celou výšku: větší ikony, popisek pod nimi.
 - Správa se vejde na obrazovku (mřížky `minmax(0,…)`), překreslení proti trhání na Androidu se opakuje po přepnutí pohledu.
 
-## 26. Nápady do budoucna
+## 26. Jeden velký strom se zoomem, nesouměrné větvení, víc zaměření, body (20. iterace)
+Hráč: „ať jde stavět více zaměření najednou“, „ať to vypadá jako rozvětvení, ne skupina tabulek“, „delší strom a víc větvení“, „za celou hru ať otevřu 1/3 stromu“, „jeden velký společný strom, kde budu moct zoomovat“, „větvení nedělej symetrické“.
+- **Jeden společný strom** (`views/SkillsView.tsx`): uprostřed vaše dílna (ukazuje volné body), z ní paprskovitě vyrůstá osm cest, každá ve vlastní výseči a barvě. Uzly jsou kruhy s ikonou, čáry ukazují, co na čem závisí (naučené = plná barevná, otevřené = čárkovaná barevná, zamčené = hnědá). Uzel, který jde hned naučit, pulzuje.
+- **Zoom a posun:** kolečko myši, dva prsty, tažení, dvojklik, tlačítka + / − / ⤢ (celý strom). Od přiblížení ~80 % jsou vidět jména uzlů. Na malém telefonu začíná pohled přiblížený kolem dílny. Čipy cest v záhlaví a učící se uzly přeskočí na své místo ve stromu. Detail uzlu je vpravo (tablet/PC) nebo jako spodní list (telefon) a umí i „★ Zaměřit tuto cestu“.
+- **Každá cesta má 9 uzlů a vlastní, nesouměrný tvar** (`SHAPES` v `engine/skills.ts`): *dlouhá větev* (spojka vede k vrcholu, druhá větev končí slepě), *vidlička* (větev se dělí znovu), *trojzubec* (tři výhonky z kořene, prostřední živí oba krajní), *krátká větev* (opírá se o druhou, odbočka do strany). Čtyři tvary, každý jednou rovně a jednou zrcadlově → 8 různých cest. Cena a doba uzlu se řídí jeho hloubkou (120/200/300/420 zl., vrchol 650 zl. a 2 body).
+- **Víc zaměření najednou:** až 3 (první zdarma, druhé 350 zl., třetí 700 zl.). Každé dá kořen hned, uzly své cesty −35 % a o den rychleji a **+1 učební místo** — učí se souběžně víc uzlů.
+- **Body dovedností:** 2 na startu, +1 každý druhý den → za 45 dní 24 bodů, tj. zhruba **třetina** ze 72 uzlů. Kořeny zaměření jsou zdarma. Každá válka je tak volba, ne sbírání všeho.
+- Účinky jsou teď součty klíčů (`mod()`), takže se uzly v jedné cestě sčítají (např. tři uzly snižující odhalení sabotáže). Nové účinky: delší fronta dílny, úspora surovin, šance na mistrovskou dávku, levnější suroviny, úrok z pokladny, dražší zprávy, delší termíny zakázek, výsada od nižší důvěry, levnější nájem a rozšíření dílen, výhodnější prodej surovin, pověst z poctivého prodeje…
+- Starší uložené hry se převedou (krok 1 → kořen, 2 → první uzel větve A, 3 → B, 4 → druhý uzel A; jedno zaměření → seznam).
+
+## 27. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

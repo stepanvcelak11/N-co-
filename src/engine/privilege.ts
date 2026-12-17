@@ -5,6 +5,7 @@
 import { FACTION_INFO } from './campaign';
 import type { Faction, GameState } from './types';
 import { L } from '../i18n';
+import { mod } from './skills';
 
 export const PRIVILEGE = {
   minNodes: 4,
@@ -37,14 +38,15 @@ export function privilegeOffer(s: GameState): (Privilege & { active: boolean; mi
     if (nodes < PRIVILEGE.minNodes) continue;
     const level = Math.min(3, nodes - PRIVILEGE.minNodes + 1);
     const trust = s.factions[f].trust;
+    const need = PRIVILEGE.minTrust - mod(s, 'privTrust');
     return {
       faction: f,
       level,
       nodes,
       stipend: PRIVILEGE.stipend[level],
       priceBonus: level * PRIVILEGE.pricePerLevel,
-      active: trust >= PRIVILEGE.minTrust,
-      missingTrust: Math.max(0, Math.ceil(PRIVILEGE.minTrust - trust)),
+      active: trust >= need,
+      missingTrust: Math.max(0, Math.ceil(need - trust)),
     };
   }
   return null;

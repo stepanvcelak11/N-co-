@@ -14,6 +14,7 @@ import type {
   WorkshopId,
 } from './types';
 import { L } from '../i18n';
+import { less, mod } from './skills';
 
 export const RESOURCE_INFO: Record<Resource, { name: string; basePrice: number; icon: string; flavor: string }> = {
   iron: { name: L('Železo', "Iron"), basePrice: 20, icon: '⛏', flavor: L('Ruda a kujné ingoty z Železných dolů.', "Ore and wrought ingots from the Iron Mines.") },
@@ -323,7 +324,7 @@ export const SABOTAGE_INFO: Record<
 
 export function scaledMaterials(itemId: ItemId, quality: Quality, sabotage: Sabotage, qty: number, s?: Pick<GameState, 'skills'>): Materials {
   const def = CATALOG[itemId];
-  const mult = quality === 'MASTERWORK' && s?.skills?.known.includes('ARMS_3') ? 1.2 : QUALITY_INFO[quality].materialMult;
+  const mult = (quality === 'MASTERWORK' && s ? Math.max(1, QUALITY_INFO[quality].materialMult - mod(s, 'mwMat')) : QUALITY_INFO[quality].materialMult) * (s ? less(s, 'matSave', 0.6) : 1);
   const out: Materials = {};
   for (const [res, amount] of Object.entries(def.materials) as [Resource, number][]) {
     out[res] = Math.max(1, Math.ceil(amount * mult * qty - 1e-9));

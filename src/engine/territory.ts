@@ -4,7 +4,7 @@
 import { FACTION_INFO, WINTER_DAY, isWinter, nodes, terrainAt } from './campaign';
 import { siteHalted, siteLevel, SITES } from './sites';
 import { PRIVILEGE, nodesHeld, privilegeOffer } from './privilege';
-import { has } from './skills';
+import { mod } from './skills';
 import type { Faction, GameState, Resource, Terrain } from './types';
 import { RESOURCES } from './types';
 import { L } from '../i18n';
@@ -115,7 +115,7 @@ export function activeFx(s: GameState): Fx[] {
     const a = nodesHeld(s, 'ALLIANCE');
     out.push({ icon: '⚖', text: L(`Území ${e} : ${a}. Kdo drží ${PRIVILEGE.minNodes} ze 7 a věří vám, začne vám platit výsadu.`, `Provinces ${e} : ${a}. Whoever holds ${PRIVILEGE.minNodes} of 7 and trusts you starts paying you a privilege.`), tone: 'neutral' });
   }
-  if (has(s, 'INDUSTRY_4') && RESOURCES.some((r) => siteLevel(s, r) > 0)) out.push({ icon: '🏭', text: L('Nezastavitelné doly: vaše zdroje jedou i při boji.', 'Unstoppable mines: your sites run even during battles.'), tone: 'good' });
+  if (mod(s, 'siteNoHalt') && RESOURCES.some((r) => siteLevel(s, r) > 0)) out.push({ icon: '🏭', text: L('Nezastavitelné doly: vaše zdroje jedou i při boji.', 'Unstoppable mines: your sites run even during battles.'), tone: 'good' });
   return out;
 }
 

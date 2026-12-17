@@ -373,7 +373,7 @@ function mutApplyPack(s: GameState, id: StartPackId) {
     case 'GUILD_APPRENTICE': {
       s.gold -= 300;
       s.skills = s.skills ?? newSkills();
-      for (const id of ['ARMS_1', 'ARMS_2'] as const) if (!s.skills.known.includes(id)) s.skills.known.push(id);
+      for (const id of ['ARMS_R', 'ARMS_A1'] as const) if (!s.skills.known.includes(id)) s.skills.known.push(id);
       break;
     }
     case 'WAR_BONDS':

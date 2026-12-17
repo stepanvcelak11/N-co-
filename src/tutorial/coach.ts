@@ -194,11 +194,11 @@ export const COACH: CoachStep[] = [
     title: L('Zvolte si styl hry', 'Pick your play style'),
     text: () =>
       L(
-        'V kolonce Dovednosti je strom osmi cest: Zbrojíř, Sabotér, Pašerák, Bankéř, Diplomat, Průmyslník, Vynálezce a Kupec. Jednu zvolte jako zaměření. První krok dostanete hned zdarma a další kroky té cesty jsou levnější a rychlejší. Kroky se pak učí po jednom za zlato a pár dní.',
-        'The Skills tab holds a tree of eight paths: Armourer, Saboteur, Smuggler, Banker, Diplomat, Industrialist, Inventor and Merchant. Choose one as your focus. You get its first step free at once and further steps on that path are cheaper and faster. Steps are then learned one at a time for gold and a few days.',
+        'V kolonce Dovednosti je jeden velký strom: uprostřed vaše dílna, z ní vyrůstá osm cest (Zbrojíř, Sabotér, Pašerák, Bankéř, Diplomat, Průmyslník, Vynálezce, Kupec). Přibližujte a posouvejte ho prsty. Zvolte cestu jako zaměření (★ u jejího jména nebo v detailu uzlu): kořen dostanete hned a její uzly jsou levnější a rychlejší. Uzly stojí zlato, dny a bod — body přibývají každý druhý den.',
+        'The Skills tab holds one big tree: your workshop in the middle, eight paths growing out of it (Armourer, Saboteur, Smuggler, Banker, Diplomat, Industrialist, Inventor, Merchant). Zoom and pan it with your fingers. Choose a path as your focus (★ by its name or in a node’s details): you get its root at once and its nodes are cheaper and faster. Nodes cost gold, days and a point — points come every other day.',
       ),
     target: (c) => (c.view === 'skills' ? 'skills' : 'nav-skills'),
-    done: (c) => !!c.game.skills?.focus,
+    done: (c) => !!c.game.skills?.focus.length,
   },
   endDay(3),
   // ───────────── Den 4: stinné páky

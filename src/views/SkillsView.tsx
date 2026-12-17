@@ -1,8 +1,31 @@
-// Strom dovedností: eight play styles, four steps each. Pick a focus (free first
-// step, cheaper and faster path), then learn steps one at a time for gold and days.
+// Strom dovedností: one big shared tree. Your workshop sits in the middle and the
+// eight paths grow out of it like spokes, each in its own uneven shape. Pan and zoom
+// (wheel, pinch, drag, buttons); node names appear when zoomed in. Up to three focus
+// paths at once; skill points grow with the days — a whole war opens about a third.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ring } from '../art/charts';
 import { chooseFocus, startSkill } from '../engine/simulation';
-import { PATHS, REFOCUS_COST, SKILLS, SKILL_BY_ID, pathSteps, skillCost, skillDays, skillState, type PathInfo, type SkillId } from '../engine/skills';
+import {
+  MAX_FOCUS,
+  PATHS,
+  PATH_BY_ID,
+  SKILLS,
+  SKILL_BY_ID,
+  isFocus,
+  nextFocusCost,
+  pathSteps,
+  pointCost,
+  pointsForWar,
+  pointsLeft,
+  pointsTotal,
+  skillCost,
+  skillDays,
+  skillState,
+  slots,
+  type PathId,
+  type PathInfo,
+  type SkillId,
+} from '../engine/skills';
 import type { GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { STATUS } from '../theme';
@@ -10,159 +33,594 @@ import { Btn, InfoTip, cx, fmt } from '../components/ui';
 import { Coin } from '../art/icons';
 import { GOLD, L, days } from '../i18n';
 
-function Step({ id, game, color }: { id: SkillId; game: GameState; color: string }) {
-  const run = useGame((s) => s.run);
+// ---- geometry of the shared tree (world units)
+const WORLD = 1300;
+const C0 = WORLD / 2;
+const RING = [0, 140, 225, 310, 395, 480];
+const SECTOR = 360 / PATHS.length;
+const pathAngle = (p: PathId) => -90 + PATHS.findIndex((x) => x.id === p) * SECTOR;
+const ringR = (r: number) => RING[Math.floor(r)] + (r % 1) * (RING[Math.min(5, Math.floor(r) + 1)] - RING[Math.floor(r)] || 85);
+const polar = (deg: number, r: number) => ({ x: C0 + Math.cos((deg * Math.PI) / 180) * r, y: C0 + Math.sin((deg * Math.PI) / 180) * r });
+const pos = (id: SkillId) => {
+  const s = SKILL_BY_ID[id];
+  return polar(pathAngle(s.path) + s.ang, ringR(s.ring));
+};
+
+function branchName(id: SkillId): string {
+  const sk = SKILL_BY_ID[id];
+  const p = PATH_BY_ID[sk.path];
+  if (sk.key === 'R') return L('kořen', 'root');
+  if (sk.key === 'C') return L('vrchol', 'capstone');
+  const reqs = sk.requires.map((r) => SKILL_BY_ID[r].key[0]);
+  if (sk.key === 'M') return reqs.includes('A') && reqs.includes('B') ? L('spojka větví', 'bridge') : L('odbočka', 'side twig');
+  return sk.key.startsWith('A') ? p.branches[0] : p.branches[1];
+}
+
+/** Why a node cannot be learned right now ('' = it can). */
+function blocker(game: GameState, id: SkillId): string {
+  const st = skillState(game, id);
+  if (st === 'known') return L('Už umíte', 'Already known');
+  if (st === 'training') return L('Právě se učíte', 'Learning now');
+  if (st === 'locked') return L('Nejdřív uzly, ze kterých vede čára', 'First the nodes its lines come from');
+  if (pointsLeft(game) < pointCost(id)) return L('Chybí body (nový každý 2. den)', 'No points (a new one every 2nd day)');
+  if ((game.skills?.training.length ?? 0) >= slots(game)) return L('Učební místa jsou plná', 'Learning slots are full');
+  if (game.gold < skillCost(game, id)) return L('Málo zlata', 'Not enough gold');
+  return '';
+}
+
+function Node({ id, game, color, selected, names, onPick }: { id: SkillId; game: GameState; color: string; selected: boolean; names: boolean; onPick: (id: SkillId) => void }) {
   const sk = SKILL_BY_ID[id];
   const st = skillState(game, id);
-  const cost = skillCost(game, id);
-  const d = skillDays(game, id);
-  const busy = !!game.skills?.training;
-  const tr = game.skills?.training;
-  const can = st === 'available' && !busy && game.gold >= cost;
-  const why = st === 'locked' ? L('Nejdřív předchozí krok', 'Previous step first') : busy && st === 'available' ? L('Už se něco učíte', 'Already learning') : game.gold < cost ? L('Málo zlata', 'Not enough gold') : '';
+  const ready = st === 'available' && !blocker(game, id);
+  const tr = game.skills?.training.find((t) => t.id === id);
+  const { x, y } = pos(id);
+  const size = sk.key === 'C' ? 64 : sk.key === 'R' ? 58 : 48;
   return (
-    <li
+    <button
+      type="button"
       data-skill={id}
-      className={cx('relative flex min-h-[44px] items-center gap-1.5 rounded border tab:min-h-0 tab:flex-1 px-1.5 py-1 tab:gap-2 tab:px-2', st === 'locked' && 'opacity-45')}
+      data-state={st}
+      onClick={() => onPick(id)}
+      title={`${sk.name}: ${sk.effect}`}
+      className={cx('absolute grid place-items-center rounded-full', ready && 'skill-ready')}
       style={{
-        borderColor: st === 'known' ? `${color}cc` : st === 'training' ? `${STATUS.info}cc` : st === 'available' ? `${color}66` : '#6b4e2c',
-        background: st === 'known' ? `${color}2e` : st === 'training' ? `${STATUS.info}1c` : '#1a1009',
+        left: x - size / 2,
+        top: y - size / 2,
+        width: size,
+        height: size,
+        fontSize: size * 0.46,
+        background: st === 'known' ? color : st === 'training' ? `${STATUS.info}33` : st === 'available' ? `${color}2e` : '#1a1009',
+        border: `3px ${st === 'available' ? 'dashed' : 'solid'} ${st === 'known' ? '#fff6dd' : st === 'training' ? STATUS.info : st === 'available' ? color : '#6b4e2c'}`,
+        boxShadow: selected ? `0 0 0 5px #fff6dd, 0 0 26px ${color}` : st === 'known' ? `0 0 18px ${color}aa` : undefined,
+        filter: st === 'locked' ? 'grayscale(1) brightness(0.75)' : undefined,
       }}
-      title={`${sk.name}: ${sk.effect}. ${L('Kde', 'Where')}: ${sk.where}`}
+      aria-label={`${sk.name} (${st})`}
     >
-      {st === 'training' && tr ? (
-        <Ring value={tr.daysTotal - tr.daysLeft} max={tr.daysTotal} size={34} color={STATUS.info}>
-          <span className="font-mono text-[10px] font-bold text-parchment">{tr.daysLeft}d</span>
+      {tr ? (
+        <Ring value={tr.daysTotal - tr.daysLeft} max={tr.daysTotal} size={size - 6} color={STATUS.info}>
+          <span className="font-mono text-[14px] font-bold text-parchment">{tr.daysLeft}d</span>
         </Ring>
       ) : (
+        <span aria-hidden>{sk.icon}</span>
+      )}
+      {sk.key === 'C' && <span className="absolute -right-1 -top-1 rounded-full bg-coal px-1 font-mono text-[11px] font-bold text-brass">2●</span>}
+      {names && (
         <span
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-base tab:h-9 tab:w-9 tab:text-lg"
-          style={{ background: st === 'known' ? color : `${color}22`, boxShadow: st === 'known' ? `0 0 10px ${color}88` : undefined, filter: st === 'locked' ? 'grayscale(1)' : undefined }}
-          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-full mt-0.5 w-[120px] -translate-x-1/2 text-center text-[12px] font-semibold leading-tight"
+          style={{ color: st === 'locked' ? '#b8a27a' : '#fff6dd', textShadow: '0 1px 3px #000, 0 0 6px #000' }}
         >
-          {sk.icon}
+          {sk.name}
         </span>
       )}
-      <div className="min-w-0 flex-1 leading-tight">
-        <div className="flex items-center gap-1">
-          <span className="truncate text-[11px] font-semibold tab:text-[13px]" style={{ color: st === 'locked' ? '#d2be96' : color }}>
-            {sk.name}
-          </span>
-          {st === 'known' && <span className="text-[11px] font-bold" style={{ color: STATUS.good }}>✓</span>}
-        </div>
-        <div className="line-clamp-2 text-[10px] text-parchment/90 tab:text-[11px]">{sk.effect}</div>
-      </div>
-      {st === 'available' && (
-        <Btn small variant={can ? 'brass' : 'ghost'} disabled={!can} title={why || L(`Naučit za ${cost} ${GOLD}, ${days(d)}`, `Learn for ${cost} ${GOLD}, ${days(d)}`)} onClick={() => run((s) => startSkill(s, id), 'paper')} className="shrink-0 !px-1.5">
-          <span className="flex flex-col items-center leading-none">
-            <span className="flex items-center gap-0.5 font-mono text-[11px]">
-              <Coin size={10} />
-              {fmt(cost)}
-            </span>
-            <span className="mt-0.5 text-[9px] opacity-80">⧗ {days(d)}</span>
-          </span>
-        </Btn>
-      )}
-      {st === 'locked' && <span className="shrink-0 text-xs" aria-label={L('zamčeno', 'locked')}>🔒</span>}
-    </li>
+    </button>
   );
 }
 
-function PathCard({ p, game }: { p: PathInfo; game: GameState }) {
+function PathLabel({ p, game }: { p: PathInfo; game: GameState }) {
   const run = useGame((s) => s.run);
-  const focus = game.skills?.focus ?? null;
-  const isFocus = focus === p.id;
-  const n = pathSteps(game, p.id);
+  const focus = isFocus(game, p.id);
+  const fc = nextFocusCost(game);
+  const { x, y } = polar(pathAngle(p.id), 598);
   return (
-    <section
-      data-path={p.id}
-      className="flex flex-col rounded-md border p-1.5 tab:min-h-0 tab:p-2"
-      style={{ borderColor: isFocus ? p.color : `${p.color}55`, background: `linear-gradient(180deg, ${p.color}${isFocus ? '2a' : '14'}, #160d07 60%)`, boxShadow: isFocus ? `0 0 0 1px ${p.color}, 0 0 18px ${p.color}44` : undefined }}
-    >
-      <header className="mb-1 flex items-center gap-1.5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-xl tab:h-10 tab:w-10" style={{ background: `${p.color}33`, boxShadow: `inset 0 0 0 1px ${p.color}88` }} aria-hidden>
+    <div className="absolute flex w-[170px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-center" style={{ left: x, top: y }}>
+      <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1" style={{ background: `${p.color}${focus ? '55' : '26'}`, boxShadow: focus ? `0 0 0 2px ${p.color}, 0 0 20px ${p.color}66` : `inset 0 0 0 1px ${p.color}77` }}>
+        <span className="text-[22px]" aria-hidden>
           {p.icon}
         </span>
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="flex items-center gap-1">
-            <span className="truncate font-display text-sm tab:text-base" style={{ color: p.color }}>
-              {p.name}
-            </span>
-            {isFocus && (
-              <span className="rounded px-1 text-[9px] font-bold uppercase tracking-wider text-coal" style={{ background: p.color }}>
-                ★ {L('zaměření', 'focus')}
-              </span>
-            )}
-          </div>
-          <div className="truncate text-[10px] text-ash tab:text-[11px]">{p.style}</div>
-        </div>
-        <span className="flex shrink-0 gap-0.5" aria-label={`${n}/4`}>
-          {[1, 2, 3, 4].map((i) => (
-            <span key={i} className="h-2.5 w-1.5 rounded-sm" style={{ background: i <= n ? p.color : `${p.color}2a` }} />
-          ))}
+        <span className="font-display text-[19px] leading-none" style={{ color: focus ? '#fff6dd' : p.color }}>
+          {p.name}
         </span>
-      </header>
-      <ol className="relative flex flex-col gap-1 tab:flex-1">
-        {SKILLS.filter((s) => s.path === p.id).map((s) => (
-          <Step key={s.id} id={s.id} game={game} color={p.color} />
+        <span className="font-mono text-[13px] text-parchment">{pathSteps(game, p.id)}/9</span>
+      </div>
+      {focus ? (
+        <span className="rounded px-1.5 text-[12px] font-bold uppercase text-coal" style={{ background: p.color }}>
+          ★ {L('zaměření', 'focus')}
+        </span>
+      ) : (
+        fc !== null && (
+          <button
+            type="button"
+            data-focus={p.id}
+            className="rounded border-2 border-dashed px-2 py-0.5 text-[13px] font-semibold hover:brightness-125 disabled:opacity-40"
+            style={{ borderColor: p.color, color: p.color, background: '#160d07cc' }}
+            disabled={game.gold < fc}
+            title={L('Zaměření: kořen zdarma, uzly −35 % a o den rychleji, +1 učební místo', 'Focus: free root, nodes −35 % and a day faster, +1 learning slot')}
+            onClick={() => run((s) => chooseFocus(s, p.id), 'gong')}
+          >
+            ★ {L('Zaměřit', 'Focus')} · {fc ? `${fmt(fc)} ${GOLD}` : L('zdarma', 'free')}
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
+function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId | null; names: boolean; onPick: (id: SkillId) => void }) {
+  const left = pointsLeft(game);
+  return (
+    <div className="absolute left-0 top-0" style={{ width: WORLD, height: WORLD }}>
+      <svg viewBox={`0 0 ${WORLD} ${WORLD}`} width={WORLD} height={WORLD} className="absolute inset-0" aria-hidden>
+        <defs>
+          <radialGradient id="sk-glow">
+            <stop offset="0" stopColor="#e8b04a" stopOpacity="0.35" />
+            <stop offset="1" stopColor="#e8b04a" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {PATHS.map((p) => {
+          const a0 = pathAngle(p.id) - SECTOR / 2;
+          const a1 = a0 + SECTOR;
+          const r0 = 70;
+          const r1 = 530;
+          const P = (a: number, r: number) => polar(a, r);
+          const [q0, q1, q2, q3] = [P(a0, r0), P(a0, r1), P(a1, r1), P(a1, r0)];
+          const focus = isFocus(game, p.id);
+          return (
+            <path
+              key={p.id}
+              d={`M${q0.x},${q0.y} L${q1.x},${q1.y} A${r1},${r1} 0 0 1 ${q2.x},${q2.y} L${q3.x},${q3.y} A${r0},${r0} 0 0 0 ${q0.x},${q0.y}Z`}
+              fill={p.color}
+              fillOpacity={focus ? 0.14 : 0.05}
+              stroke={p.color}
+              strokeOpacity={0.18}
+            />
+          );
+        })}
+        {[1, 2, 3, 4, 5].map((r) => (
+          <circle key={r} cx={C0} cy={C0} r={RING[r]} fill="none" stroke="#6b4e2c" strokeOpacity={0.35} strokeDasharray="2 8" />
         ))}
-      </ol>
-      {!isFocus && (
+        <circle cx={C0} cy={C0} r={150} fill="url(#sk-glow)" />
+        {PATHS.map((p) => {
+          const a = polar(pathAngle(p.id), 46);
+          const b = pos(`${p.id}_R` as SkillId);
+          const on = skillState(game, `${p.id}_R` as SkillId) === 'known';
+          return <line key={p.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={on ? p.color : '#6b4e2c'} strokeWidth={on ? 6 : 3} strokeDasharray={on ? undefined : '6 6'} />;
+        })}
+        {SKILLS.flatMap((s) =>
+          s.requires.map((r) => {
+            const a = pos(r);
+            const b = pos(s.id);
+            const color = PATH_BY_ID[s.path].color;
+            const on = skillState(game, s.id) === 'known';
+            const open = skillState(game, r) === 'known';
+            const mx = (a.x + b.x) / 2 + (C0 - (a.x + b.x) / 2) * -0.04;
+            const my = (a.y + b.y) / 2 + (C0 - (a.y + b.y) / 2) * -0.04;
+            return (
+              <path
+                key={`${r}-${s.id}`}
+                d={`M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`}
+                fill="none"
+                stroke={on ? color : open ? `${color}aa` : '#6b4e2c'}
+                strokeWidth={on ? 6 : 3}
+                strokeDasharray={on ? undefined : '7 6'}
+                strokeLinecap="round"
+              />
+            );
+          }),
+        )}
+      </svg>
+      <div className="absolute grid h-[92px] w-[92px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-brass bg-[#2a1a0d] text-center" style={{ left: C0, top: C0, boxShadow: '0 0 30px #e8b04a66' }}>
+        <div className="leading-tight">
+          <div className="text-[26px]" aria-hidden>
+            ⚒
+          </div>
+          <div className="font-mono text-[15px] font-bold text-brass">● {left}</div>
+        </div>
+      </div>
+      {PATHS.map((p) => (
+        <PathLabel key={p.id} p={p} game={game} />
+      ))}
+      {SKILLS.map((s) => (
+        <Node key={s.id} id={s.id} game={game} color={PATH_BY_ID[s.path].color} selected={sel === s.id} names={names} onPick={onPick} />
+      ))}
+    </div>
+  );
+}
+
+interface View {
+  s: number;
+  x: number;
+  y: number;
+}
+
+/** Pan & zoom viewport: wheel, pinch, drag, buttons. Taps on nodes still work. */
+function ZoomPane({ game, sel, onPick, focusOn }: { game: GameState; sel: SkillId | null; onPick: (id: SkillId) => void; focusOn: { id: SkillId | PathId; n: number } | null }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [v, setV] = useState<View>({ s: 0.5, x: 0, y: 0 });
+  const vr = useRef(v);
+  vr.current = v;
+  const fitScale = useRef(0.5);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const moved = useRef(0);
+
+  const fit = useCallback(() => {
+    const el = box.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const s = Math.min(w, h) / (WORLD * 0.98);
+    fitScale.current = s;
+    setV({ s, x: (w - WORLD * s) / 2, y: (h - WORLD * s) / 2 });
+  }, []);
+
+  /** Starting view: the whole tree, or closer around the workshop on small phones. */
+  const home = useCallback(() => {
+    fit();
+    const el = box.current;
+    if (el && el.clientHeight < 420) {
+      const s = Math.max(fitScale.current, 0.4);
+      setV({ s, x: el.clientWidth / 2 - C0 * s, y: el.clientHeight / 2 - C0 * s });
+    }
+  }, [fit]);
+
+  useEffect(() => {
+    home();
+    const el = box.current;
+    if (!el) return;
+    let last = `${el.clientWidth}x${el.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const now = `${el.clientWidth}x${el.clientHeight}`;
+      if (now !== last) {
+        last = now;
+        home();
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [home]);
+
+  const zoomAt = useCallback((k: number, px: number, py: number) => {
+    setV((o) => {
+      const s = Math.max(fitScale.current * 0.8, Math.min(2.2, o.s * k));
+      const r = s / o.s;
+      return { s, x: px - (px - o.x) * r, y: py - (py - o.y) * r };
+    });
+  }, []);
+
+  const centerOn = useCallback((wx: number, wy: number, s: number) => {
+    const el = box.current;
+    if (!el) return;
+    setV({ s, x: el.clientWidth / 2 - wx * s, y: el.clientHeight / 2 - wy * s });
+  }, []);
+
+  useEffect(() => {
+    if (!focusOn) return;
+    const id = focusOn.id;
+    const p = id in PATH_BY_ID ? polar(pathAngle(id as PathId), 330) : pos(id as SkillId);
+    centerOn(p.x, p.y, Math.max(vr.current.s, 1.05));
+  }, [focusOn, centerOn]);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
+  const local = (e: React.PointerEvent) => {
+    const r = box.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const onDown = (e: React.PointerEvent) => {
+    pointers.current.set(e.pointerId, local(e));
+    if (pointers.current.size === 1) moved.current = 0;
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const map = pointers.current;
+    const prev = map.get(e.pointerId);
+    if (!prev) return;
+    const cur = local(e);
+    if (map.size === 1) {
+      const dx = cur.x - prev.x;
+      const dy = cur.y - prev.y;
+      moved.current += Math.abs(dx) + Math.abs(dy);
+      if (moved.current > 6) {
+        if (!box.current!.hasPointerCapture(e.pointerId)) box.current!.setPointerCapture(e.pointerId);
+        setV((o) => ({ ...o, x: o.x + dx, y: o.y + dy }));
+      }
+    } else if (map.size === 2) {
+      const other = [...map.entries()].find(([k]) => k !== e.pointerId)![1];
+      const d0 = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const d1 = Math.hypot(cur.x - other.x, cur.y - other.y);
+      moved.current += 100;
+      if (d0 > 0) zoomAt(d1 / d0, (cur.x + other.x) / 2, (cur.y + other.y) / 2);
+      setV((o) => ({ ...o, x: o.x + (cur.x - prev.x) / 2, y: o.y + (cur.y - prev.y) / 2 }));
+    }
+    map.set(e.pointerId, cur);
+  };
+  const onUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+  };
+  const btn = (k: number) => {
+    const el = box.current!;
+    zoomAt(k, el.clientWidth / 2, el.clientHeight / 2);
+  };
+  const names = v.s >= 0.78;
+  return (
+    <div
+      ref={box}
+      data-skillmap
+      className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden rounded-md border border-slate-edge active:cursor-grabbing"
+      style={{ background: 'radial-gradient(circle at 50% 50%, #2a1a0d, #120b06 75%)' }}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onClickCapture={(e) => {
+        if (moved.current > 6) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
+      onDoubleClick={(e) => {
+        const r = box.current!.getBoundingClientRect();
+        zoomAt(1.6, e.clientX - r.left, e.clientY - r.top);
+      }}
+    >
+      <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.s})`, willChange: 'transform' }}>
+        <TreeWorld game={game} sel={sel} names={names} onPick={onPick} />
+      </div>
+      <div className="absolute bottom-2 right-2 flex flex-col gap-1" onPointerDown={(e) => e.stopPropagation()}>
+        {[
+          ['+', () => btn(1.35), L('Přiblížit', 'Zoom in')],
+          ['−', () => btn(1 / 1.35), L('Oddálit', 'Zoom out')],
+          ['⤢', fit, L('Celý strom', 'Whole tree')],
+        ].map(([t, f, label]) => (
+          <button
+            key={t as string}
+            type="button"
+            data-zoom={t as string}
+            onClick={f as () => void}
+            title={label as string}
+            aria-label={label as string}
+            className="grid h-10 w-10 place-items-center rounded-md border border-brass/70 bg-[#1a1009]/90 font-mono text-xl font-bold text-brass shadow-lg hover:bg-slate-raised"
+          >
+            {t as string}
+          </button>
+        ))}
+      </div>
+      <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-[#120b06]/80 px-1.5 py-0.5 font-mono text-[10px] text-ash">
+        {Math.round((v.s / fitScale.current) * 100)} % · {L('kolečko / prsty = zoom, tažení = posun', 'wheel / fingers = zoom, drag = pan')}
+      </div>
+    </div>
+  );
+}
+
+function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; onClose: () => void }) {
+  const run = useGame((s) => s.run);
+  if (!id) {
+    return (
+      <div className="flex h-full flex-col gap-2 text-[11px] leading-snug text-parchment/90 tab:text-xs">
+        <div className="font-display text-sm text-brass">{L('Jak strom funguje', 'How the tree works')}</div>
+        <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot.`)} />
+        <Rule icon="●" text={L('Každý uzel stojí bod (vrchol 2). Nový bod přibude každý druhý den — za válku otevřete asi třetinu stromu.', 'Every node costs a point (capstone 2). A new point comes every other day — a war opens about a third of the tree.')} />
+        <Rule icon="⑂" text={L('Každá cesta se větví jinak. Uzel se otevře, až umíte všechny uzly, ze kterých k němu vede čára.', 'Every path branches differently. A node opens once you know every node a line leads to it from.')} />
+        <Rule icon="🔍" text={L('Kolečkem nebo dvěma prsty přibližujte, tažením posouvejte. Při přiblížení uvidíte jména uzlů.', 'Zoom with the wheel or two fingers, drag to pan. Zoomed in you see node names.')} />
+        <Rule icon="⧗" text={L('Učení stojí zlato a dny; odpočet běží každou noc.', 'Learning costs gold and days; the countdown runs every night.')} />
+        <div className="mt-auto rounded border border-dashed border-slate-edge p-1.5 text-center text-ash">{L('Klepněte na uzel ve stromu', 'Tap a node in a tree')}</div>
+      </div>
+    );
+  }
+  const sk = SKILL_BY_ID[id];
+  const p = PATH_BY_ID[sk.path];
+  const st = skillState(game, id);
+  const why = blocker(game, id);
+  const cost = skillCost(game, id);
+  const d = skillDays(game, id);
+  const branch = branchName(id);
+  const tr = game.skills?.training.find((t) => t.id === id);
+  return (
+    <div data-detail={id} className="flex flex-col gap-1.5 text-[11px] tab:text-xs">
+      <div className="flex items-center gap-2">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl" style={{ background: st === 'known' ? p.color : `${p.color}2a`, boxShadow: `0 0 0 2px ${p.color}` }} aria-hidden>
+          {sk.icon}
+        </span>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="font-display text-base" style={{ color: p.color }}>
+            {sk.name}
+          </div>
+          <div className="text-[10px] text-ash">
+            {p.icon} {p.name} · {branch}
+          </div>
+        </div>
+        <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded text-ash hover:bg-slate-raised" aria-label={L('Zavřít', 'Close')}>
+          ✕
+        </button>
+      </div>
+      <div className="rounded border px-2 py-1.5 font-semibold text-parchment" style={{ borderColor: `${p.color}66`, background: `${p.color}14` }}>
+        {sk.effect}
+      </div>
+      <div className="text-ash">
+        📍 {L('Kde se projeví', 'Where it shows')}: <span className="text-parchment">{sk.where}</span>
+      </div>
+      {sk.requires.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1 text-ash">
+          {L('Potřebuje', 'Needs')}:
+          {sk.requires.map((r) => {
+            const ok = skillState(game, r) === 'known';
+            return (
+              <span key={r} className="rounded px-1" style={{ background: ok ? `${STATUS.good}26` : '#ee5f4c22', color: ok ? STATUS.good : '#ff8a7a' }}>
+                {ok ? '✓' : '✗'} {SKILL_BY_ID[r].name}
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {!isFocus(game, sk.path) && nextFocusCost(game) !== null && (
         <button
           type="button"
-          data-focus={p.id}
-          className="mt-1 min-h-[30px] rounded border border-dashed px-2 text-[10px] font-semibold hover:bg-slate-raised disabled:opacity-40 tab:text-[11px]"
-          style={{ borderColor: `${p.color}88`, color: p.color }}
-          disabled={!!focus && game.gold < REFOCUS_COST}
-          onClick={() => run((s) => chooseFocus(s, p.id), 'gong')}
+          data-focus-detail={sk.path}
+          disabled={game.gold < (nextFocusCost(game) ?? 0)}
+          onClick={() => run((s) => chooseFocus(s, sk.path), 'gong')}
+          className="rounded border-2 border-dashed px-2 py-1 text-left font-semibold hover:brightness-125 disabled:opacity-40"
+          style={{ borderColor: p.color, color: p.color }}
         >
-          {focus ? L(`★ Přejít na tuto cestu · ${REFOCUS_COST} ${GOLD}`, `★ Switch to this path · ${REFOCUS_COST} ${GOLD}`) : L('★ Zvolit jako zaměření (zdarma)', '★ Choose as focus (free)')}
+          ★ {L(`Zaměřit cestu ${p.name}`, `Focus the ${p.name} path`)} · {nextFocusCost(game) ? `${fmt(nextFocusCost(game)!)} ${GOLD}` : L('zdarma', 'free')}
+          <span className="block text-[10px] font-normal text-ash">{L('kořen zdarma, uzly −35 % a o den rychleji, +1 učební místo', 'free root, nodes −35 % and a day faster, +1 learning slot')}</span>
         </button>
       )}
-    </section>
+      {st === 'known' ? (
+        <div className="font-semibold" style={{ color: STATUS.good }}>
+          ✓ {L('Umíte — účinek platí.', 'Known — the effect applies.')}
+        </div>
+      ) : tr ? (
+        <div className="font-semibold" style={{ color: STATUS.info }}>
+          ⧗ {L('Učíte se', 'Learning')}: {days(tr.daysLeft)}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-1 text-center">
+            <Stat
+              label={GOLD}
+              value={
+                <>
+                  <Coin size={10} /> {fmt(cost)}
+                </>
+              }
+              bad={game.gold < cost}
+            />
+            <Stat label={L('čas', 'time')} value={`⧗ ${days(d)}`} />
+            <Stat label={L('body', 'points')} value={`● ${pointCost(id)}`} bad={pointsLeft(game) < pointCost(id)} />
+          </div>
+          <Btn variant={why ? 'ghost' : 'brass'} disabled={!!why} onClick={() => run((s) => startSkill(s, id), 'paper')} className="w-full">
+            {why || L('Naučit se', 'Learn it')}
+          </Btn>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Rule({ icon, text }: { icon: string; text: string }) {
+  return (
+    <div className="flex gap-1.5">
+      <span className="w-4 shrink-0 text-center font-bold text-brass">{icon}</span>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+function Stat({ label, value, bad }: { label: string; value: React.ReactNode; bad?: boolean }) {
+  return (
+    <div className="rounded border border-slate-edge bg-[#1a1009] py-1">
+      <div className="flex items-center justify-center gap-0.5 font-mono text-[12px] font-bold" style={{ color: bad ? '#ff8a7a' : '#fff6dd' }}>
+        {value}
+      </div>
+      <div className="text-[9px] uppercase text-ash">{label}</div>
+    </div>
   );
 }
 
 export function SkillsView() {
   const game = useGame((s) => s.game);
+  const [sel, setSel] = useState<SkillId | null>(null);
+  const [focusOn, setFocusOn] = useState<{ id: SkillId | PathId; n: number } | null>(null);
+  const jump = (id: SkillId | PathId) => setFocusOn((o) => ({ id, n: (o?.n ?? 0) + 1 }));
   const sk = game.skills;
-  const tr = sk?.training;
-  const known = sk?.known.length ?? 0;
-  const focus = sk?.focus ? PATHS.find((p) => p.id === sk.focus) : null;
+  const left = pointsLeft(game);
+  const total = pointsTotal(game);
+  const war = pointsForWar(game);
+  const nSlots = slots(game);
+  const training = sk?.training ?? [];
   return (
-    <div data-tut="skills" className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5 tab:gap-2 tab:overflow-hidden tab:p-2">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-md border border-slate-edge wood-band px-2 py-1.5">
+    <div data-tut="skills" className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden p-1.5 tab:gap-2 tab:p-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-slate-edge wood-band px-2 py-1">
         <span className="font-display text-base text-brass tab:text-lg">{L('Strom dovedností', 'Skill tree')}</span>
         <InfoTip>
           {L(
-            'Tady si určujete, jakým stylem hrajete. Zvolte jednu cestu jako zaměření: její první krok dostanete hned a další kroky jsou o třetinu levnější a o den rychlejší. Kroky se učí po jednom, stojí zlato a pár dní (odpočet běží každou noc). Každá cesta má 4 kroky, další se odemkne až po předchozím. Učit se můžete i z jiných cest.',
-            'This is where you decide how you play. Pick one path as your focus: you get its first step at once and further steps are a third cheaper and a day faster. Steps are learned one at a time for gold and a few days (the countdown runs every night). Each path has 4 steps; the next unlocks after the previous one. You can learn from other paths too.',
+            'Jeden velký strom: uprostřed vaše dílna, z ní vyrůstá osm cest, každá se větví jinak. Zvolte si až tři zaměření — můžete stavět víc stylů najednou. Body dovedností přibývají každý druhý den, takže za celou válku otevřete zhruba třetinu stromu: vybírejte, co se vám hodí.',
+            'One big tree: your workshop in the middle, eight paths growing out of it, each branching differently. Pick up to three focuses — you can build several styles at once. Skill points come every other day, so a whole war opens about a third of the tree: choose what suits you.',
           )}
         </InfoTip>
-        <span className="rounded px-1.5 py-0.5 text-[11px]" style={{ background: focus ? `${focus.color}26` : '#ee5f4c26', color: focus ? focus.color : '#ff8a7a' }}>
-          {focus ? `★ ${focus.icon} ${focus.name}` : L('★ Zatím bez zaměření — vyberte si cestu níže', '★ No focus yet — pick a path below')}
-        </span>
-        <span className="ml-auto flex items-center gap-2 text-[11px] text-ash">
-          {tr ? (
-            <span className="flex items-center gap-1.5 rounded border px-1.5 py-0.5" style={{ borderColor: `${STATUS.info}88`, color: STATUS.info }}>
-              <Ring value={tr.daysTotal - tr.daysLeft} max={tr.daysTotal} size={24} color={STATUS.info} />
-              {L('Učíte se', 'Learning')}: <b className="text-parchment">{SKILL_BY_ID[tr.id].name}</b> · {days(tr.daysLeft)}
-            </span>
-          ) : (
-            <span className="rounded border border-dashed px-1.5 py-0.5" style={{ borderColor: '#f0a24a88', color: '#ffc06a' }}>
-              {L('Nic se neučíte', 'Learning nothing')}
-            </span>
-          )}
-          <span className="font-mono text-parchment">
-            {known}/{SKILLS.length}
+        <span
+          data-points
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]"
+          style={{ background: left ? '#e8b04a2a' : '#6b4e2c44', color: left ? '#ffd27a' : '#d2be96' }}
+          title={L(`Získáno ${total} z ${war} bodů za celou válku`, `${total} of ${war} points earned for the whole war`)}
+        >
+          ● <b className="font-mono text-sm">{left}</b> {L('volné body', 'free points')}
+          <span className="text-ash">
+            · {total}/{war} {L('za válku', 'per war')}
           </span>
         </span>
+        <span className="flex flex-wrap items-center gap-1 text-[11px]">
+          {PATHS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => jump(p.id)}
+              title={p.name}
+              className="rounded px-1 py-0.5 font-semibold hover:brightness-125"
+              style={{ background: `${p.color}${isFocus(game, p.id) ? '40' : '14'}`, color: p.color, boxShadow: isFocus(game, p.id) ? `inset 0 0 0 1px ${p.color}` : undefined }}
+            >
+              {isFocus(game, p.id) && '★ '}
+              {p.icon}
+              {isFocus(game, p.id) && <span className="hidden tab:inline"> {p.name}</span>}
+            </button>
+          ))}
+        </span>
+        <span className="ml-auto flex flex-wrap items-center gap-1 text-[11px]">
+          <span className="text-ash">{L('Učení', 'Learning')}:</span>
+          {Array.from({ length: nSlots }, (_, i) => {
+            const t = training[i];
+            return t ? (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setSel(t.id);
+                  jump(t.id);
+                }}
+                className="flex items-center gap-1 rounded border px-1 py-0.5"
+                style={{ borderColor: `${STATUS.info}88`, color: STATUS.info }}
+              >
+                <Ring value={t.daysTotal - t.daysLeft} max={t.daysTotal} size={20} color={STATUS.info} />
+                <span className="max-w-[90px] truncate text-parchment">{SKILL_BY_ID[t.id].name}</span>
+                <span className="font-mono">{t.daysLeft}d</span>
+              </button>
+            ) : (
+              <span key={i} className="rounded border border-dashed px-1.5 py-0.5" style={{ borderColor: '#f0a24a88', color: '#ffc06a' }}>
+                {L('volné místo', 'free slot')}
+              </span>
+            );
+          })}
+        </span>
       </div>
-      <div className="grid shrink-0 grid-cols-[repeat(2,minmax(0,1fr))] tab:min-h-0 tab:flex-1 tab:shrink gap-1.5 tab:grid-cols-[repeat(4,minmax(0,1fr))] tab:grid-rows-2 tab:gap-2">
-        {PATHS.map((p) => (
-          <PathCard key={p.id} p={p} game={game} />
-        ))}
+      <div className="flex min-h-0 flex-1 gap-2">
+        <ZoomPane game={game} sel={sel} onPick={setSel} focusOn={focusOn} />
+        <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto rounded-md border border-slate-edge bg-[#1a1009] p-2 tab:flex desk:w-[290px]">
+          <Detail id={sel} game={game} onClose={() => setSel(null)} />
+        </aside>
       </div>
+      {sel && (
+        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[58vh] overflow-y-auto rounded-t-lg border-t-2 border-brass bg-[#1a1009] p-2 shadow-2xl tab:hidden">
+          <Detail id={sel} game={game} onClose={() => setSel(null)} />
+        </div>
+      )}
     </div>
   );
 }

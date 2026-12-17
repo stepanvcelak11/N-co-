@@ -1,5 +1,5 @@
 import { JournalButton } from './Journal';
-import { SKILLS, skillCost, skillState } from '../engine/skills';
+import { SKILLS, pointCost, pointsLeft, skillCost, skillState, slots } from '../engine/skills';
 import { RESOURCE_COLOR, SECTION, WORKSHOP_COLOR } from '../theme';
 import { overviewLines } from '../engine/overview';
 import { CHART } from '../art/charts';
@@ -402,7 +402,7 @@ export function Rail() {
   const signed = game.contracts.filter((c) => c.accepted && !c.express).length;
   const unhappy = game.masters.filter((m) => m.loyalty < 35).length;
   const sk = game.skills;
-  const canLearn = !!sk && !sk.training && SKILLS.some((x) => skillState(game, x.id) === 'available' && game.gold >= skillCost(game, x.id) + 150);
+  const canLearn = !!sk && sk.training.length < slots(game) && SKILLS.some((x) => skillState(game, x.id) === 'available' && pointsLeft(game) >= pointCost(x.id) && game.gold >= skillCost(game, x.id) + 150);
   const fight = game.operation.regroupDays === 0;
   const sellable = townOpen(game) ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
@@ -418,7 +418,7 @@ export function Rail() {
           }
         : null,
     town: sellable ? { n: sellable, color: '#2fd4bf', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
-    skills: sk && !sk.focus ? { n: '★', color: '#f27ad0', why: L('Vyberte si zaměření', 'Pick your focus') } : canLearn ? { n: '+', color: '#f27ad0', why: L('Nic se neučíte', 'Learning nothing') } : null,
+    skills: sk && !sk.focus.length ? { n: '★', color: '#f27ad0', why: L('Vyberte si zaměření', 'Pick your focus') } : canLearn ? { n: '+', color: '#f27ad0', why: L('Nic se neučíte', 'Learning nothing') } : null,
     management: unhappy ? { n: unhappy, color: '#ee5f4c', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };

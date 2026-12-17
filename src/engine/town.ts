@@ -4,7 +4,7 @@
 // supplies, only a few pieces a day, and they pay by your reputation. Cheating
 // (lighter weight, a substitute passed off as standard, a sabotaged blade) pays
 // more but every cheat is riskier than the last.
-import { has } from './skills';
+import { mod, less } from './skills';
 import { CATALOG, lotName } from './catalog';
 import { chance } from './rng';
 import type { GameState, ItemId, Lot, Quality, TownMarket } from './types';
@@ -43,12 +43,12 @@ export function townState(s: GameState): TownMarket {
 }
 
 export function townBuys(itemId: ItemId, s?: GameState): boolean {
-  return TOWN.items.includes(itemId) || (!!s && has(s, 'MERCHANT_4'));
+  return TOWN.items.includes(itemId) || (!!s && mod(s, 'townAll') > 0);
 }
 
 /** Most pieces the town takes in a day. */
 export function townMaxDemand(s: GameState): number {
-  return TOWN.maxDemand + (has(s, 'MERCHANT_1') ? 3 : 0);
+  return TOWN.maxDemand + mod(s, 'townDemand');
 }
 
 export function townOpen(s: GameState): boolean {
@@ -68,7 +68,7 @@ export function townQty(s: GameState, lot: Pick<Lot, 'qty' | 'itemId'>): number 
 /** What the town pays for the part of the lot it takes (honest or cheating). */
 export function townQuote(s: GameState, lot: Pick<Lot, 'qty' | 'itemId' | 'quality'>, cheat: boolean): number {
   const n = townQty(s, lot);
-  const per = CATALOG[lot.itemId].baseSellPrice * TOWN.ratio * TOWN.quality[lot.quality] * repMult(townState(s).rep) * (cheat ? TOWN.cheat.priceMult : 1) * (isMod(s, 'MARKET_DAY') ? 1.2 : 1) * (has(s, 'MERCHANT_2') ? 1.2 : 1) * (lot.quality === 'MASTERWORK' && has(s, 'INVENTOR_4') ? 1.15 : 1);
+  const per = CATALOG[lot.itemId].baseSellPrice * TOWN.ratio * TOWN.quality[lot.quality] * repMult(townState(s).rep) * (cheat ? TOWN.cheat.priceMult : 1) * (isMod(s, 'MARKET_DAY') ? 1.2 : 1) * (1 + mod(s, 'townPrice')) * (lot.quality === 'MASTERWORK' ? 1 + mod(s, 'mwPrice') : 1);
   return Math.round(per * n);
 }
 
@@ -77,7 +77,7 @@ export function cheatRisk(s: GameState, lot: Pick<Lot, 'sabotage'>): number {
   const t = townState(s);
   const r = TOWN.cheat.baseRisk + t.heat * TOWN.cheat.riskPerHeat + (lot.sabotage !== 'NONE' ? TOWN.cheat.sabotageRisk : 0);
   // Guild inspection day: the guildmasters stand by the market scales.
-  return Math.min(0.9, (isMod(s, 'GUILD_INSPECTION') ? r * 2 + 0.1 : r) * (has(s, 'SMUGGLER_2') ? 0.5 : 1));
+  return Math.min(0.9, (isMod(s, 'GUILD_INSPECTION') ? r * 2 + 0.1 : r) * less(s, 'cheat', 0.2));
 }
 
 /** Sells as much of the lot as the town takes today. Returns the chronicle line. */
@@ -105,7 +105,7 @@ export function mutSellToTown(s: GameState, lotId: number, cheatWanted: boolean)
   let caught = false;
   let text: string;
   if (!cheat) {
-    t.rep = Math.min(100, t.rep + TOWN.honestRep);
+    t.rep = Math.min(100, t.rep + TOWN.honestRep + mod(s, 'honestRep'));
     text = L(`Městský trh: ${name} za ${value} zl. Poctivé zboží, spokojení měšťané.`, `Town market: ${name} for ${value} g. Honest goods, happy townsfolk.`);
   } else {
     const risk = cheatRisk(s, lot);
@@ -134,8 +134,8 @@ export function mutSellToTown(s: GameState, lotId: number, cheatWanted: boolean)
 export function mutTownDay(s: GameState) {
   if (!s.town) return; // nothing to update until the player first uses the market
   const t = s.town;
-  const fast = has(s, 'MERCHANT_3');
-  t.demand = Math.min(townMaxDemand(s), t.demand + TOWN.refill + (has(s, 'MERCHANT_1') ? 3 : 0));
+  const fast = mod(s, 'townRep') > 0;
+  t.demand = Math.min(townMaxDemand(s), t.demand + TOWN.refill + mod(s, 'townDemand'));
   t.heat = Math.round(t.heat * (fast ? 0.3 : 0.6) * 100) / 100;
   if (t.rep < TOWN.startRep) t.rep = Math.min(TOWN.startRep, t.rep + (fast ? 4 : 2));
 }

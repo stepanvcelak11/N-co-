@@ -60,7 +60,7 @@ describe('variety: every war is different', () => {
     const alch = createInitialState(5, 'MASTER', { variety: true, pack: 'ALCHEMY_HEIR' });
     expect(techState(alch, 'field_medicine')).toBe('known');
     const guild = createInitialState(5, 'MASTER', { variety: true, pack: 'GUILD_APPRENTICE' });
-    expect(guild.skills?.known).toEqual(expect.arrayContaining(['ARMS_1', 'ARMS_2']));
+    expect(guild.skills?.known).toEqual(expect.arrayContaining(['ARMS_R', 'ARMS_A1']));
     expect(guild.masters).toHaveLength(0);
     const bonds = createInitialState(5, 'MASTER', { variety: true, pack: 'WAR_BONDS' });
     expect(bonds.factions.EMPIRE.bondsHeld).toBe(1000);

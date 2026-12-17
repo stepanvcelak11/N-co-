@@ -316,21 +316,22 @@ describe('sabotáže', () => {
     expect(found).toBe(true);
   });
 
-  it('strom dovedností: zaměření dá první krok zdarma, další se učí za zlato a dny', () => {
+  it('strom dovedností: zaměření dá kořen zdarma, další uzly se učí za zlato, body a dny', () => {
     let s = fresh(31);
     expect(s.masters).toHaveLength(0);
     s = chooseFocus(s, 'ARMS').state;
-    expect(s.skills?.known).toContain('ARMS_1');
+    expect(s.skills?.known).toContain('ARMS_R');
     const g = s.gold;
-    const r = startSkill(s, 'ARMS_2');
+    const r = startSkill(s, 'ARMS_A1');
     expect(r.ok).toBe(true);
     s = r.state;
-    expect(s.gold).toBe(g - skillCost(s, 'ARMS_2'));
-    expect(startSkill(s, 'ARMS_3').ok).toBe(false); // one at a time and locked
+    expect(s.gold).toBe(g - skillCost(s, 'ARMS_A1'));
+    expect(startSkill(s, 'ARMS_A2').ok).toBe(false); // locked behind A1
+    expect(startSkill(s, 'ARMS_B1').ok).toBe(false); // the only slot is busy
     expect(capacityOf(s, 'FORGE')).toBe(WORKSHOP_CAPACITY[1]);
-    for (let i = 0; i < skillDays(s, 'ARMS_2'); i++) s = next(s);
-    expect(s.skills?.known).toContain('ARMS_2');
-    expect(capacityOf(s, 'FORGE')).toBe(WORKSHOP_CAPACITY[1] + 2);
+    for (let i = 0; i < skillDays(s, 'ARMS_A1'); i++) s = next(s);
+    expect(s.skills?.known).toContain('ARMS_A1');
+    expect(capacityOf(s, 'FORGE')).toBe(WORKSHOP_CAPACITY[1] + 1);
   });
 });
 
@@ -505,7 +506,7 @@ describe('kompletní 45denní kampaň', () => {
     endDay(s);
     enqueueProduction(s, { workshop: 'FORGE', itemId: 'light_blades', quality: 'STANDARD', sabotage: 'NONE', qty: 1, intendedFor: null });
     chooseFocus(s, 'BANKER');
-    startSkill(s, 'INVENTOR_1');
+    startSkill(s, 'INVENTOR_R');
     expect(JSON.stringify(s)).toBe(snapshot);
   });
 });
