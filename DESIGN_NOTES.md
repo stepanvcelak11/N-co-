@@ -410,7 +410,20 @@ Hráč se ztrácel v množství textu a grafů kolem mapy. Mapa teď nese větš
   - ráz dne, kde jsou úkoly jen čipy: ikona, postup a odměna, celé znění se ukáže po najetí.
 - Další popisky jsou nahrazené ikonou s nápovědou po najetí: 🎯 úkoly, ✨ nejúčinnější zbraně, 💰 vklad.
 
-## 21. Nápady do budoucna
+## 21. Válečný stůl: nová mapa (15. iterace)
+
+Obě starší mapy (`map.tsx` a `portraitMap.tsx`) jsou smazané. Nahradila je jedna nová mapa `src/art/warMap.tsx`, která se kreslí na výšku i na šířku stejnou geometrií (osa t vede od Impéria k Alianci).
+
+- **Vzhled:** pergamenová mapa velitele na stole s inkoustovými horami, lesy, bažinou, uhelnými haldami, řekou s mostem, mořem za přístavem a cestami.
+  - Provincie jsou tónované barvou držitele: Impérium má šrafy, Aliance tečky. Hranice je silná tam, kde se mění držitel.
+- **Uzly** jsou medailony s erbem podle terénu, kruhem v barvě držitele a korunou u hlavních měst. Pod nimi je jméno a +příjem.
+  - Napadený uzel má červený čárkovaný kruh a odznak ⚔.
+- **Fronta** je zubatá čára přes celou mapu (zuby míří ve směru útoku) se šipkou útoku a 💥 střetem. Posouvá se podle postupu útoku.
+- **Armády** jsou vojenské žetony: ikona útok/obrana, podíl síly v %, pruh morálky, tečky vojska a čip zbraní (se žlutou tečkou, když jsou zbraně od hráče). Zásobovací linie vedou z hlavních měst k frontě.
+- **Pruh nahoře** ukazuje operaci, přetahovanou s hranicemi dobytí a za každou stranu uzly, příjem a sílu. Na úzké mapě má tři řádky.
+- **Proti překryvům:** jména u kraje se posunou dovnitř. Jméno, které by zakryl žeton, se přesune nad medailon. Na telefonu má mapa pevnou hloubku a vejde se na obrazovku.
+
+## 22. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

@@ -11,8 +11,7 @@ import { forecastBattle } from '../engine/simulation';
 import type { BattleReport, Faction, GameState } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
 import { useGame } from '../store/gameStore';
-import { CampaignMap, SHORT } from '../art/map';
-import { PortraitMap } from '../art/portraitMap';
+import { SHORT, WarMap } from '../art/warMap';
 import { edgeLabel } from '../engine/scenarios';
 import { CHART, ForceBars } from '../art/charts';
 import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
@@ -92,7 +91,7 @@ export function MapView() {
           className="shrink-0 tab:min-h-0"
           bodyClass="!flex-none p-0.5 tab:!flex-1"
         >
-          {wide ? <PortraitMap game={game} selected={selected} onSelect={selectNode} power={power} hud={hud} /> : <CampaignMap game={game} selected={selected} onSelect={selectNode} power={power} hud={hud} />}
+          <WarMap game={game} selected={selected} onSelect={selectNode} power={power} hud={hud} orient={wide ? 'portrait' : 'landscape'} />
         </Panel>
       <div className="grid shrink-0 grid-cols-2 gap-1.5 tab:min-h-0 tab:gap-2">
         <Panel
@@ -255,8 +254,8 @@ function MapLegend() {
   return (
     <InfoTip label={L('legenda', 'legend')} className="relative">
       {L(
-        'Vojáčci = živá síla armády (víc postav, víc mužů). Štítek nad nimi: síla na zítřejší střet v % a pruh morálky. Pod nimi zbraně v arzenálu (žlutá tečka = i od vás). Korunka = hlavní město. Pruh nahoře = postup útoku, žluté čárky = hranice dobytí a odražení. Rohy: počet území a příjem z nich.',
-        'Soldiers = the army\'s manpower (more figures, more men). Plate above: strength for tomorrow\'s clash in % and a morale bar. Below: weapons in the arsenal (yellow dot = some are yours). Crown = capital. Top bar = the attack\'s progress, yellow ticks = capture and repel lines. Corners: territories held and their income.',
+        'Barva provincie = kdo ji drží (červená Impérium, zelená Aliance). Erb uprostřed = co v ní je, korunka = hlavní město, číslo pod názvem = denní příjem. Červená čára se zoubky = fronta, zoubky míří na obránce; velká šipka = útok. Žetony = armády: síla na zítřejší střet v %, pruh morálky, tečky = živá síla, pod nimi zbraně v arzenálu (žlutá tečka = i od vás). Tečkované čáry = zásobování z hlavních měst.',
+        'Province colour = who holds it (red Empire, green Alliance). Emblem = what is there, crown = capital, number under the name = daily income. Red toothed line = the front, the teeth point at the defender; big arrow = the attack. Counters = armies: strength for tomorrow\'s clash in %, morale bar, dots = manpower, weapons in the arsenal below (yellow dot = some are yours). Dotted lines = supply from the capitals.',
       )}
     </InfoTip>
   );
