@@ -4,6 +4,7 @@
 // bigger the privilege — and the closer the other capital is to falling.
 import { FACTION_INFO } from './campaign';
 import type { Faction, GameState } from './types';
+import { L } from '../i18n';
 
 export const PRIVILEGE = {
   minNodes: 4,
@@ -13,8 +14,8 @@ export const PRIVILEGE = {
 };
 
 export const PRIVILEGE_NAME: Record<Faction, string> = {
-  EMPIRE: 'Dvorní dodavatel Impéria',
-  ALLIANCE: 'Výsadní listina Aliance',
+  EMPIRE: L('Dvorní dodavatel Impéria', "Purveyor to the Imperial Court"),
+  ALLIANCE: L('Výsadní listina Aliance', "Alliance Charter"),
 };
 
 export interface Privilege {
@@ -72,10 +73,10 @@ export function mutPayPrivilege(s: GameState): string | null {
       fs.treasury -= p.stipend;
       s.gold += p.stipend;
       s.todayLedger.income += p.stipend;
-      s.todayLedger.items.push({ label: `Výsada: ${FACTION_INFO[p.faction].short}`, amount: p.stipend });
+      s.todayLedger.items.push({ label: L(`Výsada: ${FACTION_INFO[p.faction].short}`, `Privilege: ${FACTION_INFO[p.faction].short}`), amount: p.stipend });
     }
   }
   if (key === prev) return null;
-  if (!p) return 'Výsada vítěze zanikla: žádná strana už nedrží většinu území (nebo vám přestala věřit).';
-  return `${PRIVILEGE_NAME[p.faction]} (stupeň ${p.level}): ${p.stipend} zl. denně a zakázky ${FACTION_INFO[p.faction].short === 'Impérium' ? 'Impéria' : 'Aliance'} +${Math.round(p.priceBonus * 100)} %.`;
+  if (!p) return L('Výsada vítěze zanikla: žádná strana už nedrží většinu území (nebo vám přestala věřit).', "The winner's privilege has lapsed: no side holds most of the territory any more (or it stopped trusting you).");
+  return L(`${PRIVILEGE_NAME[p.faction]} (stupeň ${p.level}): ${p.stipend} zl. denně a zakázky ${FACTION_INFO[p.faction].short === 'Impérium' ? 'Impéria' : 'Aliance'} +${Math.round(p.priceBonus * 100)} %.`, `${PRIVILEGE_NAME[p.faction]} (level ${p.level}): ${p.stipend} g a day and ${p.faction === 'EMPIRE' ? 'Empire' : 'Alliance'} contracts +${Math.round(p.priceBonus * 100)} %.`);
 }

@@ -7,6 +7,7 @@ import { chance, pick, randInt, randRange, type RngHost } from './rng';
 import { diff } from './difficulty';
 import type { Contract, Faction, GameState, ItemId, Master, MasterTrait, OperationStage, Resource, Role, WorkshopId } from './types';
 import { RESOURCES } from './types';
+import { L } from '../i18n';
 
 export const ECONOMY = {
   startGold: 2600,
@@ -105,18 +106,18 @@ function contractNote(faction: Faction, itemId: ItemId, express: boolean, state:
   const def = CATALOG[itemId];
   if (express) {
     return faction === 'EMPIRE'
-      ? `Rozkaz z fronty u ${node.name}: ${def.short} do zítřka, jinak budou viset kurýři.`
-      : `Telegraf od ${node.name}: ${def.short} potřebujeme do zítřka. Zaplatíme příplatek.`;
+      ? L(`Rozkaz z fronty u ${node.name}: ${def.short} do zítřka, jinak budou viset kurýři.`, `Order from the front at ${node.name}: ${def.short} by tomorrow, or couriers will hang.`)
+      : L(`Telegraf od ${node.name}: ${def.short} potřebujeme do zítřka. Zaplatíme příplatek.`, `Telegraph from ${node.name}: we need ${def.short} by tomorrow. We'll pay a surcharge.`);
   }
   const notesE = [
-    `Pro ${pick(state, ['3. kyrysnický pluk', 'Gardu Severní hvězdy', 'Horské myslivce', 'Prapor arcivévody'])}.`,
-    `Zásobování pro operaci u ${node.name}.`,
-    'Inspektor zbrojnice si šarže převezme osobně.',
+    L(`Pro ${pick(state, ['3. kyrysnický pluk', 'Gardu Severní hvězdy', 'Horské myslivce', 'Prapor arcivévody'])}.`, `For ${pick(state, ['the 3rd Cuirassiers', 'the Northern Star Guard', 'the Mountain Jägers', "the Archduke's Battalion"])}.`),
+    L(`Zásobování pro operaci u ${node.name}.`, `Supplies for the operation at ${node.name}.`),
+    L('Inspektor zbrojnice si šarže převezme osobně.', "The armoury inspector will take over the batches in person."),
   ];
   const notesA = [
-    `Pro ${pick(state, ['Brodské dobrovolníky', 'Přístavní milici', 'Prapor svobodných horníků', 'Lodní pěchotu'])}.`,
-    `Rada přístavu schválila nákup pro úsek ${node.name}.`,
-    'Platba z válečné sbírky měšťanů.',
+    L(`Pro ${pick(state, ['Brodské dobrovolníky', 'Přístavní milici', 'Prapor svobodných horníků', 'Lodní pěchotu'])}.`, `For ${pick(state, ['the Ford Volunteers', 'the Harbour Militia', 'the Free Miners Battalion', 'the Marines'])}.`),
+    L(`Rada přístavu schválila nákup pro úsek ${node.name}.`, `The Harbour Council approved a purchase for the ${node.name} sector.`),
+    L('Platba z válečné sbírky měšťanů.', "Payment from the citizens' war collection."),
   ];
   return pick(state, faction === 'EMPIRE' ? notesE : notesA);
 }
@@ -256,18 +257,18 @@ const LAST: [string, string][] = [
 ];
 const TRAITS: MasterTrait[] = ['STEADY', 'SILENT', 'PRODIGY', 'GREEDY', 'ZEALOT'];
 export const TRAIT_INFO: Record<MasterTrait, { name: string; desc: string }> = {
-  STEADY: { name: 'Rozvážný', desc: 'Ztráty loajality o polovinu menší.' },
-  SILENT: { name: 'Mlčenlivý', desc: 'Sabotáže z jeho dílny se odhalují o třetinu hůř; podstrčené důkazy méně často selžou.' },
-  PRODIGY: { name: 'Zázračné ruce', desc: '+15 % šance na zkrácení výroby navíc.' },
-  GREEDY: { name: 'Hamižný', desc: 'Vyšší mzda, ale za prémie dá víc loajality.' },
-  ZEALOT: { name: 'Zapálený', desc: 'Morální tření dvojnásobné — v obou směrech.' },
+  STEADY: { name: L('Rozvážný', "Prudent"), desc: L('Ztráty loajality o polovinu menší.', "Loyalty losses halved.") },
+  SILENT: { name: L('Mlčenlivý', "Discreet"), desc: L('Sabotáže z jeho dílny se odhalují o třetinu hůř; podstrčené důkazy méně často selžou.', "Sabotage from their workshop is a third harder to detect; planted evidence fails less often.") },
+  PRODIGY: { name: L('Zázračné ruce', "Miracle Hands"), desc: L('+15 % šance na zkrácení výroby navíc.', "+15 % extra chance to shorten production.") },
+  GREEDY: { name: L('Hamižný', "Greedy"), desc: L('Vyšší mzda, ale za prémie dá víc loajality.', "Higher wage, but gives more loyalty for bonuses.") },
+  ZEALOT: { name: L('Zapálený', "Zealous"), desc: L('Morální tření dvojnásobné — v obou směrech.', "Moral friction doubled — both ways.") },
 };
 
 const BIOS: Record<WorkshopId, string[]> = {
-  FORGE: ['Vyučil se u císařských zbrojířů, pak utekl před dluhy.', 'Kalí ocel v moči černého kozla. Prý.', 'Bývalá kovářka loďních řetězů z přístavu.'],
-  CARPENTRY: ['Stavěl katedrální lešení, dokud nespadl z věže.', 'Zná každé vlákno jasanu podle zvuku.', 'Bývalý mistr obléhacích strojů, propuštěn za pití.'],
-  ALCHEMY: ['Má spálené obočí a sbírku zakázaných knih.', 'Studovala v klášteře lékařství, pak síru.', 'Tvrdí, že slyší, kdy směs „chce“ vybuchnout.'],
-  LOGISTICS: ['Bývalý quartýrmistr, který ví, kde se ztrácí zásoby.', 'Zámečnice, která otevřela trezor biskupa.', 'Sedlář ze stepi s talentem na šifry.'],
+  FORGE: [L('Vyučil se u císařských zbrojířů, pak utekl před dluhy.', "Trained with the imperial armourers, then fled from debts."), L('Kalí ocel v moči černého kozla. Prý.', "Tempers steel in a black goat's urine. Supposedly."), L('Bývalá kovářka loďních řetězů z přístavu.', "Former blacksmith of ship chains from the harbour.")],
+  CARPENTRY: [L('Stavěl katedrální lešení, dokud nespadl z věže.', "Built cathedral scaffolding until falling off a tower."), L('Zná každé vlákno jasanu podle zvuku.', "Knows every fibre of ash by its sound."), L('Bývalý mistr obléhacích strojů, propuštěn za pití.', "Former master of siege engines, dismissed for drinking.")],
+  ALCHEMY: [L('Má spálené obočí a sbírku zakázaných knih.', "Has singed eyebrows and a collection of forbidden books."), L('Studovala v klášteře lékařství, pak síru.', "Studied medicine in a convent, then sulfur."), L('Tvrdí, že slyší, kdy směs „chce“ vybuchnout.', "Claims to hear when a mixture \"wants\" to explode.")],
+  LOGISTICS: [L('Bývalý quartýrmistr, který ví, kde se ztrácí zásoby.', "Former quartermaster who knows where supplies go missing."), L('Zámečnice, která otevřela trezor biskupa.', "A locksmith who opened the bishop's vault."), L('Sedlář ze stepi s talentem na šifry.', "A saddler from the steppe with a talent for ciphers.")],
 };
 
 export function generateMaster(host: RngHost & { nextId: number; masters?: Master[]; masterPool?: Master[] }, specialty?: WorkshopId): Master {
@@ -300,9 +301,9 @@ export function generateMaster(host: RngHost & { nextId: number; masters?: Maste
 }
 
 export const SYMPATHY_NAME: Record<Faction | 'NEUTRAL', string> = {
-  EMPIRE: 'Impérium',
-  ALLIANCE: 'Aliance',
-  NEUTRAL: 'Neutrální',
+  EMPIRE: L('Impérium', "Empire"),
+  ALLIANCE: L('Aliance', 'Alliance'),
+  NEUTRAL: L('Neutrální', "Neutral"),
 };
 
 export function enemyName(f: Faction): string {

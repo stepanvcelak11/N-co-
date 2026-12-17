@@ -4,9 +4,10 @@ import { FACTION_INFO } from './campaign';
 import { diff } from './difficulty';
 import { chance, pick, randInt } from './rng';
 import type { Faction, GameState, Lot, RivalState, Sabotage } from './types';
+import { L } from '../i18n';
 
 export const RIVAL = {
-  name: 'Grimmova slévárna',
+  name: L('Grimmova slévárna', "Grimm Foundry"),
   startReputation: 25,
   /** Base daily chance to snatch one unsigned offer. */
   snatchChance: 0.14,
@@ -74,7 +75,7 @@ export function mutRivalDay(s: GameState): string[] {
       battleDays: 0,
       detected: false,
     });
-    out.push(`${r.name} přebrala nepodepsanou zakázku ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`);
+    out.push(L(`${r.name} přebrala nepodepsanou zakázku ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`, `${r.name} took over an unsigned ${FACTION_INFO[c.faction].short} order: ${CATALOG[c.itemId].name} ×${c.qty}.`));
   }
   return out;
 }
@@ -85,22 +86,22 @@ export function rivalTrustDrain(s: GameState): number {
 
 export function mutSabotageRival(s: GameState): string {
   const last = s.flags.rivalSabotageDay ?? -99;
-  if (s.day - last < RIVAL.sabotageCooldown) throw new Error(`Grimmovi jsou ostražití — zkuste to za ${RIVAL.sabotageCooldown - (s.day - last)} d.`);
-  if (s.gold < RIVAL.sabotageCost) throw new Error(`Potřebujete ${RIVAL.sabotageCost} zl.`);
+  if (s.day - last < RIVAL.sabotageCooldown) throw new Error(L(`Grimmovi jsou ostražití — zkuste to za ${RIVAL.sabotageCooldown - (s.day - last)} d.`, `The Grimms are on guard — try again in ${RIVAL.sabotageCooldown - (s.day - last)} d.`));
+  if (s.gold < RIVAL.sabotageCost) throw new Error(L(`Potřebujete ${RIVAL.sabotageCost} zl.`, `You need ${RIVAL.sabotageCost} g.`));
   s.gold -= RIVAL.sabotageCost;
   s.todayLedger.expenses += RIVAL.sabotageCost;
-  s.todayLedger.items.push({ label: 'Noční návštěva u Grimmů', amount: -RIVAL.sabotageCost });
+  s.todayLedger.items.push({ label: L('Noční návštěva u Grimmů', "Night visit to the Grimms"), amount: -RIVAL.sabotageCost });
   s.flags.rivalSabotageDay = s.day;
   const silent = s.masters.some((m) => m.trait === 'SILENT');
   if (chance(s, RIVAL.sabotageSuccess + (silent ? 0.1 : 0))) {
     s.rival.reputation = Math.max(0, s.rival.reputation - RIVAL.sabotageRepLoss);
     s.rival.sabotagedUntil = s.day + RIVAL.sabotageDays;
-    const how = pick(s, ['písek v ložiskách buchar', 'proříznuté měchy výhně', 'vodu v sudech se ledkem', 'zkažený slévárenský písek']);
-    return `Vaši lidé nasypali ${how}. Slévárna stojí ${RIVAL.sabotageDays} dny, pověst Grimmů −${RIVAL.sabotageRepLoss}.`;
+    const how = pick(s, [L('písek v ložiskách buchar', "sand into the hammer bearings"), L('proříznuté měchy výhně', "slit the forge bellows"), 'vodu v sudech se ledkem', L('zkažený slévárenský písek', "spoiled the foundry sand")]);
+    return L(`Vaši lidé nasypali ${how}. Slévárna stojí ${RIVAL.sabotageDays} dny, pověst Grimmů −${RIVAL.sabotageRepLoss}.`, `Your people put ${how}. The foundry stands still for ${RIVAL.sabotageDays} days, Grimm reputation −${RIVAL.sabotageRepLoss}.`);
   }
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + 8);
   s.rival.reputation = Math.min(100, s.rival.reputation + 5);
-  return 'Hlídač Grimmů chytil vašeho učně. Starý Grimm to s potěšením rozhlásil (+8 podezření u obou).';
+  return L('Hlídač Grimmů chytil vašeho učně. Starý Grimm to s potěšením rozhlásil (+8 podezření u obou).', "A Grimm watchman caught your apprentice. Old Grimm gleefully spread the word (+8 suspicion with both).");
 }
 
 export function blackMarketQuote(s: GameState, lot: Lot): number {
@@ -110,21 +111,21 @@ export function blackMarketQuote(s: GameState, lot: Lot): number {
 
 /** Sells a whole lot to the fence. The goods vanish into a random army's arsenal. */
 export function mutBlackMarketSell(s: GameState, lotId: number): string {
-  if (s.flags.smugglerEnemy) throw new Error('Pašeráci s vámi od udání nemluví.');
-  if (s.lastStand) throw new Error('Město je uzavřené.');
+  if (s.flags.smugglerEnemy) throw new Error(L('Pašeráci s vámi od udání nemluví.', "The smugglers won't talk to you since the denunciation."));
+  if (s.lastStand) throw new Error(L('Město je uzavřené.', "The town is sealed off."));
   const lot = s.stock.find((l) => l.id === lotId);
-  if (!lot) throw new Error('Šarže nenalezena.');
+  if (!lot) throw new Error(L('Šarže nenalezena.', "Batch not found."));
   const value = blackMarketQuote(s, lot);
   s.gold += value;
   s.todayLedger.income += value;
-  s.todayLedger.items.push({ label: `Černý trh: ${CATALOG[lot.itemId].short} ×${lot.qty}`, amount: value });
+  s.todayLedger.items.push({ label: L(`Černý trh: ${CATALOG[lot.itemId].short} ×${lot.qty}`, `Black market: ${CATALOG[lot.itemId].short} ×${lot.qty}`), amount: value });
   s.flags.blackMarketHeat = (s.flags.blackMarketHeat ?? 0) + 1;
   s.stock = s.stock.filter((l) => l.id !== lotId);
   const buyer: Faction = pick(s, ['EMPIRE', 'ALLIANCE'] as Faction[]);
   s.arsenal.push({ ...lot, fqty: lot.qty, owner: buyer, fromPlayer: true, battleDays: 0, detected: false });
   for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + BLACK_MARKET.rumourSuspicion);
   s.stats.blackMarketSales += 1;
-  return `Šklíba odvezl ${lotName(lot.itemId, lot.quality)} ×${lot.qty} za ${value} zl. Kam? „Tam, kde platí.“`;
+  return L(`Šklíba odvezl ${lotName(lot.itemId, lot.quality)} ×${lot.qty} za ${value} zl. Kam? „Tam, kde platí.“`, `Šklíba took away ${lotName(lot.itemId, lot.quality)} ×${lot.qty} for ${value} g. Where to? "Where they pay."`);
 }
 
 /** Suspicious factions inspect deliveries. Returns true when a sabotaged lot is caught. */
@@ -143,7 +144,7 @@ export function rollInspection(s: GameState, faction: Faction, lot: Lot): boolea
 }
 
 export function inspectorName(s: GameState, f: Faction): string {
-  const e = ['zbrojmistr Haakon Strell', 'inspektor Otto Brann', 'kapitán zbrojnice Wilma Rauch'];
-  const a = ['přejímačka Tereza Nováková', 'mistr zbrojíř Kliment Jaroš', 'lodní inspektor Sámo Vlček'];
+  const e = [L('zbrojmistr Haakon Strell', 'master-at-arms Haakon Strell'), L('inspektor Otto Brann', 'inspector Otto Brann'), L('kapitán zbrojnice Wilma Rauch', "armoury captain Wilma Rauch")];
+  const a = [L('přejímačka Tereza Nováková', "receiving officer Tereza Nováková"), L('mistr zbrojíř Kliment Jaroš', "master armourer Kliment Jaroš"), L('lodní inspektor Sámo Vlček', "ship inspector Sámo Vlček")];
   return (f === 'EMPIRE' ? e : a)[randInt(s, 0, 2)];
 }

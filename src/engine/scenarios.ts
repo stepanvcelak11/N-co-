@@ -4,31 +4,32 @@ import { createOperation } from './campaign';
 import { diff } from './difficulty';
 import { pick } from './rng';
 import type { Faction, GameState, Scenario } from './types';
+import { L } from '../i18n';
 
 const SCENARIOS: Scenario[] = [
   {
     id: 'iron_winter',
     favored: 'EMPIRE',
-    title: 'Železná zima',
-    text: 'Imperiální veteráni přezimovali v teple pevností a na jaře vyrazili dřív, než Aliance stihla sebrat rekruty. Generál Vane slibuje, že do žní bude stát na molu Svobodného přístavu.',
+    title: L('Železná zima', "Iron Winter"),
+    text: L('Imperiální veteráni přezimovali v teple pevností a na jaře vyrazili dřív, než Aliance stihla sebrat rekruty. Generál Vane slibuje, že do žní bude stát na molu Svobodného přístavu.', "Imperial veterans wintered in warm fortresses and marched in spring before the Alliance could raise recruits. General Vane promises to stand on the pier of the Free Harbour by harvest time."),
   },
   {
     id: 'new_marshal',
     favored: 'EMPIRE',
-    title: 'Nový maršál',
-    text: 'Císař jmenoval maršálem mladého hraběte Ostrova. Jeho pluky pochodují v noci a útočí za úsvitu. Aliance ustupuje a v přístavu se mluví o evakuaci.',
+    title: L('Nový maršál', "The New Marshal"),
+    text: L('Císař jmenoval maršálem mladého hraběte Ostrova. Jeho pluky pochodují v noci a útočí za úsvitu. Aliance ustupuje a v přístavu se mluví o evakuaci.', "The Emperor made the young Count Ostrov marshal. His regiments march by night and attack at dawn. The Alliance is falling back and the harbour talks of evacuation."),
   },
   {
     id: 'harbour_gold',
     favored: 'ALLIANCE',
-    title: 'Zlato z přístavu',
-    text: 'Kupecké domy přístavu otevřely truhlice. Komisařka Lyra najala žoldnéřské setniny z jihu a Aliance poprvé za tři roky útočí. Na hradbách Citadely prý zdvojili hlídky.',
+    title: L('Zlato z přístavu', "Harbour Gold"),
+    text: L('Kupecké domy přístavu otevřely truhlice. Komisařka Lyra najala žoldnéřské setniny z jihu a Aliance poprvé za tři roky útočí. Na hradbách Citadely prý zdvojili hlídky.', "The harbour's merchant houses opened their chests. Commissioner Lyra hired mercenary companies from the south and the Alliance attacks for the first time in three years. They say the Citadel has doubled its watch."),
   },
   {
     id: 'citadel_mutiny',
     favored: 'ALLIANCE',
-    title: 'Vzpoura v Citadele',
-    text: 'V Severní citadele se vzbouřila posádka kvůli žoldu. Vzpouru utopili v krvi, ale imperiální pluky jsou zdecimované a Aliance cítí krev.',
+    title: L('Vzpoura v Citadele', "Mutiny in the Citadel"),
+    text: L('V Severní citadele se vzbouřila posádka kvůli žoldu. Vzpouru utopili v krvi, ale imperiální pluky jsou zdecimované a Aliance cítí krev.', "The Northern Citadel's garrison mutinied over pay. The mutiny was drowned in blood, but the imperial regiments are decimated and the Alliance smells blood."),
   },
 ];
 
@@ -61,9 +62,9 @@ export function mutApplyScenario(s: GameState): Scenario {
 
 export function edgeLabel(edge: number | undefined): string {
   const e = edge ?? 0;
-  if (e >= 0.25) return 'drtivá převaha';
-  if (e >= 0.12) return 'převaha';
-  if (e >= 0.04) return 'mírná převaha';
-  if (e <= -0.08) return 'oslabená armáda';
-  return 'vyrovnaná';
+  if (e >= 0.25) return L('drtivá převaha', "crushing edge");
+  if (e >= 0.12) return L('převaha', "upper hand");
+  if (e >= 0.04) return L('mírná převaha', "slight edge");
+  if (e <= -0.08) return L('oslabená armáda', "weakened army");
+  return L('vyrovnaná', "even");
 }

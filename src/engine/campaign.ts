@@ -16,91 +16,92 @@ import type {
   Role,
   Weather,
 } from './types';
+import { L } from '../i18n';
 
 export const NODES: NodeDef[] = [
   {
     id: 0,
-    name: 'Severní Citadela',
+    name: L('Severní Citadela', "Northern Citadel"),
     terrain: 'CITADEL',
     x: 70,
     y: 120,
     stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE', 'LAST_STAND'],
     defenseBonus: 1.45,
     income: 260,
-    description: 'Hlavní město Severního impéria. Čtyři prstence hradeb a katedrála z čedičové lávy.',
+    description: L('Hlavní město Severního impéria. Čtyři prstence hradeb a katedrála z čedičové lávy.', "Capital of the Northern Empire. Four rings of walls and a cathedral of basalt."),
   },
   {
     id: 1,
-    name: 'Železné doly',
+    name: L('Železné doly', "Iron Mines"),
     terrain: 'MINES',
     x: 210,
     y: 250,
     stages: ['AMBUSH', 'TUNNEL_FIGHT', 'CONSOLIDATION'],
     defenseBonus: 1.12,
     income: 140,
-    description: 'Horský průsmyk a štoly. Kdo drží doly, určuje cenu železa.',
+    description: L('Horský průsmyk a štoly. Kdo drží doly, určuje cenu železa.', "A mountain pass and its galleries. Whoever holds the mines sets the price of iron."),
   },
   {
     id: 2,
-    name: 'Hraniční pevnost',
+    name: L('Hraniční pevnost', "Border Fortress"),
     terrain: 'FORTRESS',
     x: 350,
     y: 110,
     stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE'],
     defenseBonus: 1.3,
     income: 60,
-    description: 'Hvězdicová pevnost s dělostřeleckými baštami. Brána do impéria.',
+    description: L('Hvězdicová pevnost s dělostřeleckými baštami. Brána do impéria.', "A star fort with artillery bastions. The gate to the Empire."),
   },
   {
     id: 3,
-    name: 'Kamenný most',
+    name: L('Kamenný most', "Stone Bridge"),
     terrain: 'BRIDGE',
     x: 500,
     y: 220,
     stages: ['SCOUTING', 'CROSSING', 'HOLD_LINE'],
     defenseBonus: 1.12,
     income: 80,
-    description: 'Sedm oblouků přes Rudou řeku. Pod mostem leží Železný Brod — vaše město.',
+    description: L('Sedm oblouků přes Rudou řeku. Pod mostem leží Železný Brod — vaše město.', "Seven arches over the Red River. Below the bridge lies Ironford, your town."),
   },
   {
     id: 4,
-    name: 'Šeptající bažiny',
+    name: L('Šeptající bažiny', "Whispering Marshes"),
     terrain: 'SWAMP',
     x: 650,
     y: 110,
     stages: ['SCOUTING', 'CROSSING', 'HOLD_LINE'],
     defenseBonus: 1.1,
     income: 40,
-    description: 'Rašeliniště, bludičky a utopené vesnice. Plátová zbroj tu je rakev.',
+    description: L('Rašeliniště, bludičky a utopené vesnice. Plátová zbroj tu je rakev.', "Peat bogs, will-o'-the-wisps and drowned villages. Plate armour here is a coffin."),
   },
   {
     id: 5,
-    name: 'Uhelné pánve',
+    name: L('Uhelné pánve', "Coal Basins"),
     terrain: 'COALFIELDS',
     x: 790,
     y: 250,
     stages: ['AMBUSH', 'TUNNEL_FIGHT', 'CONSOLIDATION'],
     defenseBonus: 1.12,
     income: 140,
-    description: 'Haldy, koksovny a šachty. Kdo drží pánve, určuje cenu uhlí.',
+    description: L('Haldy, koksovny a šachty. Kdo drží pánve, určuje cenu uhlí.', "Slag heaps, coke ovens and shafts. Whoever holds the basins sets the price of coal."),
   },
   {
     id: 6,
-    name: 'Svobodný přístav',
+    name: L('Svobodný přístav', "Free Harbour"),
     terrain: 'PORT',
     x: 930,
     y: 120,
     stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE', 'LAST_STAND'],
     defenseBonus: 1.4,
     income: 260,
-    description: 'Hlavní město Svobodné aliance. Doky, burza a řetěz přes ústí zálivu.',
+    description: L('Hlavní město Svobodné aliance. Doky, burza a řetěz přes ústí zálivu.', "Capital of the Free Alliance. Docks, an exchange and a chain across the bay."),
   },
 ];
 
 export const CAPITAL: Record<Faction, number> = { EMPIRE: 0, ALLIANCE: 6 };
 export const FACTION_INFO: Record<Faction, { name: string; short: string; envoy: string; color: string; adj: string }> = {
-  EMPIRE: { name: 'Severní impérium', short: 'Impérium', envoy: 'Generál Vane', color: '#b84438', adj: 'imperiální' },
-  ALLIANCE: { name: 'Svobodná aliance', short: 'Aliance', envoy: 'Komisařka Lyra', color: '#388265', adj: 'alianční' },
+  EMPIRE: { name: L('Severní impérium', "Northern Empire"), short: L('Impérium', "Empire"), envoy: L('Generál Vane', "General Vane"), color: '#b84438', adj: L('imperiální', "imperial") },
+  ALLIANCE: { name: L('Svobodná aliance', "Free Alliance"), short: L('Aliance', "Alliance"), envoy: L('Komisařka Lyra', "Commissioner Lyra"), color: '#388265', adj: L('alianční', "allied") },
 };
 
 export const BATTLE = {
@@ -228,23 +229,23 @@ export function computeSide(
   let defenseBonus = role === 'DEFENSE' ? node.defenseBonus : 1;
   if (role === 'DEFENSE' && opposingSmoke && (stage === 'APPROACH' || stage === 'CROSSING' || stage === 'SCOUTING')) {
     defenseBonus = 1;
-    lines.push({ side: faction, tone: 'bad', text: `Dýmovnice útočníka zahalily pole — ${FACTION_INFO[faction].short} ztrácí výhodu opevnění.` });
+    lines.push({ side: faction, tone: 'bad', text: L(`Dýmovnice útočníka zahalily pole — ${FACTION_INFO[faction].short} ztrácí výhodu opevnění.`, `The attacker's smoke shrouds the field: ${FACTION_INFO[faction].short} loses the advantage of its fortifications.`) });
   }
   const edge = fs.edge ?? 0;
   const base = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * defenseBonus * (1 + edge);
-  if (edge >= 0.1) lines.push({ side: faction, tone: 'good', text: `${FACTION_INFO[faction].short} má válečnou převahu — veteráni, plné sklady a sebevědomí velení (×${(1 + edge).toFixed(2)}).` });
-  else if (edge <= -0.08) lines.push({ side: faction, tone: 'bad', text: `${FACTION_INFO[faction].short} bojuje s nováčky a prázdnými sklady (×${(1 + edge).toFixed(2)}).` });
+  if (edge >= 0.1) lines.push({ side: faction, tone: 'good', text: L(`${FACTION_INFO[faction].short} má válečnou převahu — veteráni, plné sklady a sebevědomí velení (×${(1 + edge).toFixed(2)}).`, `${FACTION_INFO[faction].short} has the upper hand: veterans, full depots and confident command (×${(1 + edge).toFixed(2)}).`) });
+  else if (edge <= -0.08) lines.push({ side: faction, tone: 'bad', text: L(`${FACTION_INFO[faction].short} bojuje s nováčky a prázdnými sklady (×${(1 + edge).toFixed(2)}).`, `${FACTION_INFO[faction].short} fights with recruits and empty depots (×${(1 + edge).toFixed(2)}).`) });
   // Rubber band: long supply lines weaken the attacker, home ground steels the defender.
   const distHome = Math.abs(node.id - CAPITAL[faction]);
   if (role === 'ATTACK' && distHome > 2) {
     const supply = Math.max(0.6, 1 - BATTLE.supplyPenaltyPerNode * (distHome - 2));
     multiplierPre *= supply;
-    lines.push({ side: faction, tone: 'bad', text: `Zásobovací linie se táhnou přes ${distHome} uzly — vozy nestíhají (×${supply.toFixed(2)}).` });
+    lines.push({ side: faction, tone: 'bad', text: L(`Zásobovací linie se táhnou přes ${distHome} uzly — vozy nestíhají (×${supply.toFixed(2)}).`, `Supply lines stretch across ${distHome} territories and the wagons cannot keep up (×${supply.toFixed(2)}).`) });
   }
   if (role === 'DEFENSE' && distHome < 3) {
     const home = 1 + BATTLE.homeBonusPerNode * (3 - distHome);
     multiplierPre *= home;
-    lines.push({ side: faction, tone: 'good', text: `Obránci bojují za vlastní domovy (×${home.toFixed(2)}).` });
+    lines.push({ side: faction, tone: 'good', text: L(`Obránci bojují za vlastní domovy (×${home.toFixed(2)}).`, `The defenders fight for their own homes (×${home.toFixed(2)}).`) });
   }
 
   let items = 0;
@@ -265,7 +266,7 @@ export function computeSide(
         lines.push({
           side: faction,
           tone: 'sabotage',
-          text: `Šarže #${lot.id} ${name} (${Math.round(lot.fqty)} ks): ${def.failureText}. Na troskách zůstaly stopy síry.`,
+          text: L(`Šarže #${lot.id} ${name} (${Math.round(lot.fqty)} ks): ${def.failureText}. Na troskách zůstaly stopy síry.`, `Batch #${lot.id} ${name} (${Math.round(lot.fqty)} pcs): ${def.failureText}. Traces of sulfur were left on the wreckage.`),
         });
         fs.morale = Math.max(5, fs.morale - BATTLE.brittleMorale);
         suspicionGain += 22;
@@ -279,20 +280,20 @@ export function computeSide(
       if (!lot.detected && chance(state, 0.3 * det)) {
         lot.detected = true;
         suspicionGain += 4;
-        lines.push({ side: faction, tone: 'sabotage', text: `Zbrojíři si stěžují, že ${name} z šarže #${lot.id} „táhnou doleva“. Zatím to svádějí na nováčky.` });
+        lines.push({ side: faction, tone: 'sabotage', text: L(`Zbrojíři si stěžují, že ${name} z šarže #${lot.id} „táhnou doleva“. Zatím to svádějí na nováčky.`, `Armourers complain that ${name} from batch #${lot.id} "pull to the left". For now they blame the recruits.`) });
       }
     } else if (lot.sabotage === 'BACKDOOR_FLAW' && ctx > 0.05) {
       backdoor = true;
       if (!lot.detected && chance(state, 0.35 * det)) {
         lot.detected = true;
         suspicionGain += 10;
-        lines.push({ side: faction, tone: 'sabotage', text: `Nepřítel jako by znal slabinu šarže #${lot.id} (${name}). Polní kaplan mluví o zradě.` });
+        lines.push({ side: faction, tone: 'sabotage', text: L(`Nepřítel jako by znal slabinu šarže #${lot.id} (${name}). Polní kaplan mluví o zradě.`, `The enemy seemed to know the weakness of batch #${lot.id} (${name}). The field chaplain talks of treason.`) });
       }
     }
     if (lot.quality === 'SUBSTITUTE' && !lot.detected && lot.battleDays >= 1 && chance(state, 0.18 * det)) {
       lot.detected = true;
       suspicionGain += 5;
-      lines.push({ side: faction, tone: 'sabotage', text: `${name} (šarže #${lot.id}) se opotřebovaly podezřele rychle — náhražkový kov.` });
+      lines.push({ side: faction, tone: 'sabotage', text: L(`${name} (šarže #${lot.id}) se opotřebovaly podezřele rychle — náhražkový kov.`, `${name} (batch #${lot.id}) wore out suspiciously fast: substitute metal.`) });
     }
     const p = def.basePower * lot.fqty * ctx * QUALITY_INFO[lot.quality].powerMult * sabMult;
     items += p;
@@ -309,11 +310,11 @@ export function computeSide(
   const ciphers = sumQty(state.arsenal, faction, 'cipher_wheels', true);
   if (ciphers >= 0.9) {
     multiplier += BATTLE.cipherBonus;
-    lines.push({ side: faction, tone: 'good', text: `Šifrovací válce drží spojení mezi prapory (+15 % koordinace).` });
+    lines.push({ side: faction, tone: 'good', text: L(`Šifrovací válce drží spojení mezi prapory (+15 % koordinace).`, `Cipher wheels keep the battalions in touch (+15 % coordination).`) });
   }
   if (fs.intelBonusDays > 0) {
     multiplier += BATTLE.intelBonus;
-    lines.push({ side: faction, tone: 'good', text: `Koupené zpravodajství odhalilo rozestavení nepřítele (+15 %).` });
+    lines.push({ side: faction, tone: 'good', text: L(`Koupené zpravodajství odhalilo rozestavení nepřítele (+15 %).`, `Bought intelligence revealed the enemy's deployment (+15 %).`) });
   }
   const hasMedicine = sumQty(state.arsenal, faction, 'field_medicine', true) >= 0.9;
   const hasWinterGear = sumQty(state.arsenal, faction, 'winter_gear', true) >= 0.9;
@@ -321,10 +322,10 @@ export function computeSide(
     const pont = sumQty(state.arsenal, faction, 'pontoons', true);
     if (stage === 'CROSSING' && pont < 0.9) {
       multiplier *= BATTLE.pontoonPenalty;
-      lines.push({ side: faction, tone: 'bad', text: `Bez pontonů se útočníci brodí po prsa v proudu (−50 %).` });
+      lines.push({ side: faction, tone: 'bad', text: L(`Bez pontonů se útočníci brodí po prsa v proudu (−50 %).`, `Without pontoons the attackers wade chest-deep in the current (−50 %).`) });
     } else if (stage === 'HOLD_LINE' && pont < 0.9) {
       multiplier *= 0.8;
-      lines.push({ side: faction, tone: 'bad', text: `Posily nemají přes vodu jak dorazit (−20 %).` });
+      lines.push({ side: faction, tone: 'bad', text: L(`Posily nemají přes vodu jak dorazit (−20 %).`, `Reinforcements have no way across the water (−20 %).`) });
     }
   }
   if ((state.weather === 'FROST' || node.terrain === 'MINES') && !hasWinterGear) {
@@ -332,7 +333,7 @@ export function computeSide(
     lines.push({
       side: faction,
       tone: 'bad',
-      text: state.weather === 'FROST' ? `Mráz bere prsty i odvahu — chybí zimní výstroj (−15 %).` : `Ledový vítr v průsmyku vysiluje vojáky bez výstroje (−15 %).`,
+      text: state.weather === 'FROST' ? L(`Mráz bere prsty i odvahu — chybí zimní výstroj (−15 %).`, `Frost takes fingers and courage: no winter gear (−15 %).`) : L(`Ledový vítr v průsmyku vysiluje vojáky bez výstroje (−15 %).`, `The icy wind in the pass exhausts soldiers without winter gear (−15 %).`),
     });
   }
 
@@ -357,18 +358,18 @@ export function computeSide(
 }
 
 const stageVictoryLines: Partial<Record<OperationStage, string[]>> = {
-  APPROACH: ['Kolony se probily přes zorané pole až k příkopu.', 'Obránci kropili pole šípy, ale linie postoupila.'],
-  BOMBARDMENT: ['Kameny praků otevřely v bastionu černou díru.', 'Kuše smetly hradbu, obránci se kryjí za cimbuřím.'],
-  BREACH: ['Brána povolila po čtyřicátém úderu beranidla.', 'Obrněnci se natlačili do trhliny v hradbě.'],
-  URBAN_MELEE: ['Ulice hoří, každý dům se dobývá zvlášť.', 'V zádveří kostela se bojovalo nožem a ohněm.'],
-  SCOUTING: ['Hlídky našly brod pod pátým obloukem.', 'Zvědové zmapovali hlídky na protějším břehu.'],
-  CROSSING: ['Pontony se zakously do bahna druhého břehu.', 'Řeka byla rudá, ale předvoj se uchytil.'],
-  HOLD_LINE: ['Lesy pík odrazily tři protiútoky.', 'Předmostí se drží, i když se zákopy plní vodou.'],
-  AMBUSH: ['Kuše ze skal rozprášily zásobovací kolonu.', 'Průsmyk zavalily kameny a nepřítel uvízl.'],
-  TUNNEL_FIGHT: ['V šachtách se bojovalo při světle hořící smoly.', 'Horníci ukázali tajnou chodbu za linii.'],
-  CONSOLIDATION: ['Ženisté vztyčili palisády kolem těžních věží.', 'Poslední ohniska odporu vyhořela.'],
-  LAST_STAND: ['Poslední prstenec hradeb se otřásá.', 'Gardisté bojují na schodech paláce.'],
-  ATTRITION: ['Zákopy se plní blátem a mrtvými. Nikdo neustoupil.', 'Hlad a úplavice zabíjejí víc než meče.'],
+  APPROACH: [L('Kolony se probily přes zorané pole až k příkopu.', "The columns fought across the ploughed field to the moat."), L('Obránci kropili pole šípy, ale linie postoupila.', "The defenders sprayed the field with arrows, but the line advanced.")],
+  BOMBARDMENT: [L('Kameny praků otevřely v bastionu černou díru.', "Trebuchet stones tore a black hole in the bastion."), L('Kuše smetly hradbu, obránci se kryjí za cimbuřím.', "Crossbows swept the wall; the defenders hide behind the battlements.")],
+  BREACH: [L('Brána povolila po čtyřicátém úderu beranidla.', "The gate gave way at the ram's fortieth blow."), L('Obrněnci se natlačili do trhliny v hradbě.', "Armoured men crammed into the breach.")],
+  URBAN_MELEE: [L('Ulice hoří, každý dům se dobývá zvlášť.', "The streets burn; every house is taken one by one."), L('V zádveří kostela se bojovalo nožem a ohněm.', "They fought with knives and fire in the church porch.")],
+  SCOUTING: [L('Hlídky našly brod pod pátým obloukem.', "Patrols found a ford under the fifth arch."), L('Zvědové zmapovali hlídky na protějším břehu.', "Scouts mapped the pickets on the far bank.")],
+  CROSSING: [L('Pontony se zakously do bahna druhého břehu.', "The pontoons bit into the mud of the far bank."), L('Řeka byla rudá, ale předvoj se uchytil.', "The river ran red, but the vanguard held on.")],
+  HOLD_LINE: [L('Lesy pík odrazily tři protiútoky.', "Forests of pikes threw back three counter-attacks."), L('Předmostí se drží, i když se zákopy plní vodou.', "The bridgehead holds, though the trenches fill with water.")],
+  AMBUSH: [L('Kuše ze skal rozprášily zásobovací kolonu.', "Crossbows from the rocks scattered a supply column."), L('Průsmyk zavalily kameny a nepřítel uvízl.', "Rocks blocked the pass and the enemy got stuck.")],
+  TUNNEL_FIGHT: [L('V šachtách se bojovalo při světle hořící smoly.', "They fought in the shafts by the light of burning pitch."), L('Horníci ukázali tajnou chodbu za linii.', "Miners showed a secret tunnel behind the line.")],
+  CONSOLIDATION: [L('Ženisté vztyčili palisády kolem těžních věží.', "Sappers raised palisades around the headframes."), L('Poslední ohniska odporu vyhořela.', "The last pockets of resistance burned out.")],
+  LAST_STAND: [L('Poslední prstenec hradeb se otřásá.', "The last ring of walls is shaking."), L('Gardisté bojují na schodech paláce.', "Guardsmen fight on the palace steps.")],
+  ATTRITION: [L('Zákopy se plní blátem a mrtvými. Nikdo neustoupil.', "The trenches fill with mud and the dead. Nobody gave ground."), L('Hlad a úplavice zabíjejí víc než meče.', "Hunger and dysentery kill more than swords.")],
 };
 
 export function shiftEdge(state: GameState, f: Faction, d: number) {
@@ -401,11 +402,11 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
   const lines: BattleLine[] = [];
   if (A.backdoor) {
     pDef *= 1 + BATTLE.backdoorBonus;
-    lines.push({ side: def, tone: 'sabotage', text: `${FACTION_INFO[def].short} využívá konstrukční slabinu nepřátelské výzbroje (+25 % síly).` });
+    lines.push({ side: def, tone: 'sabotage', text: L(`${FACTION_INFO[def].short} využívá konstrukční slabinu nepřátelské výzbroje (+25 % síly).`, `${FACTION_INFO[def].short} exploits a hidden flaw in the enemy's weapons (+25 % strength).`) });
   }
   if (D.backdoor) {
     pAtt *= 1 + BATTLE.backdoorBonus;
-    lines.push({ side: att, tone: 'sabotage', text: `${FACTION_INFO[att].short} útočí přesně tam, kde má obránce vadnou výzbroj (+25 % síly).` });
+    lines.push({ side: att, tone: 'sabotage', text: L(`${FACTION_INFO[att].short} útočí přesně tam, kde má obránce vadnou výzbroj (+25 % síly).`, `${FACTION_INFO[att].short} strikes exactly where the defender's weapons are faulty (+25 % strength).`) });
   }
 
   const before = op.progress;
@@ -435,19 +436,19 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
   const la = lossFor(A, attWon);
   const ld = lossFor(D, !attWon);
 
-  const flavour = pick(state, stageVictoryLines[stage] ?? ['Boj pokračuje.']);
+  const flavour = pick(state, stageVictoryLines[stage] ?? [L('Boj pokračuje.', "The fighting goes on.")]);
   lines.unshift({
     side: attWon ? att : def,
     tone: 'neutral',
-    text: `${STAGE_INFO[stage].name} u ${node.name} (${WEATHER_INFO[state.weather].name.toLowerCase()}): ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} získává navrch (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`,
+    text: L(`${STAGE_INFO[stage].name}, ${node.name} (${WEATHER_INFO[state.weather].name.toLowerCase()}): ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} získává navrch (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`, `${STAGE_INFO[stage].name} at ${node.name} (${WEATHER_INFO[state.weather].name.toLowerCase()}): ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} gains the upper hand (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`),
   });
   lines.push(...A.lines, ...D.lines);
-  if (A.hasMedicine) lines.push({ side: att, tone: 'good', text: `Polní masti zachránily mnoho raněných (ztráty −45 %).` });
-  if (D.hasMedicine) lines.push({ side: def, tone: 'good', text: `Ranhojiči obránců mají dost mastí (ztráty −45 %).` });
+  if (A.hasMedicine) lines.push({ side: att, tone: 'good', text: L(`Polní masti zachránily mnoho raněných (ztráty −45 %).`, `Field salves saved many of the wounded (losses −45 %).`) });
+  if (D.hasMedicine) lines.push({ side: def, tone: 'good', text: L(`Ranhojiči obránců mají dost mastí (ztráty −45 %).`, `The defenders' surgeons have plenty of salves (losses −45 %).`) });
   lines.push({
     side: 'NEUTRAL',
     tone: 'neutral',
-    text: `Ztráty: ${FACTION_INFO[att].short} −${la.troopLoss.toFixed(1)} % vojska, ${FACTION_INFO[def].short} −${ld.troopLoss.toFixed(1)} % vojska.`,
+    text: L(`Ztráty: ${FACTION_INFO[att].short} −${la.troopLoss.toFixed(1)} % vojska, ${FACTION_INFO[def].short} −${ld.troopLoss.toFixed(1)} % vojska.`, `Losses: ${FACTION_INFO[att].short} −${la.troopLoss.toFixed(1)} % troops, ${FACTION_INFO[def].short} −${ld.troopLoss.toFixed(1)} % troops.`),
   });
 
   // Suspicion from sabotage evidence lands on the faction that suffered it.

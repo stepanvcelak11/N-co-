@@ -1,5 +1,6 @@
 // Difficulty presets. No dependencies so every engine module can import it.
 import type { DifficultyId } from './types';
+import { L } from '../i18n';
 
 export interface DifficultyDef {
   id: DifficultyId;
@@ -22,8 +23,8 @@ export interface DifficultyDef {
 export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
   APPRENTICE: {
     id: 'APPRENTICE',
-    name: 'Učeň',
-    desc: 'Víc zlata na startu, levnější mzdy, slepší inspektoři a líná konkurence.',
+    name: L('Učeň', "Apprentice"),
+    desc: L('Víc zlata na startu, levnější mzdy, slepší inspektoři a líná konkurence.', "More starting gold, cheaper wages, blinder inspectors and lazy rivals."),
     startGold: 3300,
     wageMult: 0.85,
     detectMult: 0.7,
@@ -34,8 +35,8 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
   },
   MASTER: {
     id: 'MASTER',
-    name: 'Mistr',
-    desc: 'Vyvážená válka, jak ji navrhl autor.',
+    name: L('Mistr', "Master"),
+    desc: L('Vyvážená válka, jak ji navrhl autor.', "A balanced war, as the designer intended."),
     startGold: 2600,
     wageMult: 1,
     detectMult: 1,
@@ -46,8 +47,8 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
   },
   GUILDMASTER: {
     id: 'GUILDMASTER',
-    name: 'Cechmistr',
-    desc: 'Málo zlata, drahé mzdy, ostražité armády a nemilosrdná slévárna Grimmů.',
+    name: L('Cechmistr', "Guildmaster"),
+    desc: L('Málo zlata, drahé mzdy, ostražité armády a nemilosrdná slévárna Grimmů.', "Little gold, expensive wages, watchful armies and the merciless Grimm foundry."),
     startGold: 1900,
     wageMult: 1.15,
     detectMult: 1.35,
@@ -58,8 +59,8 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
   },
   IRON: {
     id: 'IRON',
-    name: 'Železná pěst',
-    desc: 'Pro veterány. Jedna armáda drtí druhou, fronta je u bran, zlata je málo a každá chyba se trestá.',
+    name: L('Železná pěst', "Iron Fist"),
+    desc: L('Pro veterány. Jedna armáda drtí druhou, fronta je u bran, zlata je málo a každá chyba se trestá.', "For veterans. One army crushes the other, the front is at the gates, gold is scarce and every mistake is punished."),
     startGold: 1600,
     wageMult: 1.2,
     detectMult: 1.5,

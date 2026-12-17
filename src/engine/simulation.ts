@@ -59,6 +59,7 @@ import type {
 } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
 import { LABOURER_WAGE, STARTING_TECH, TECH_BY_ITEM, isKnown, workshopOpen, mutLabourerShop, newLabourer, researchCost, researchDays, techState } from './tech';
+import { L, days as dayWord, num } from '../i18n';
 
 export const SAVE_VERSION = 2;
 
@@ -86,7 +87,7 @@ function fail(state: GameState, message: string): ActionResult {
 }
 
 function act(state: GameState, fn: (d: GameState) => string): ActionResult {
-  if (state.ending) return fail(state, 'Hra skončila.');
+  if (state.ending) return fail(state, L('Hra skončila.', "The game is over."));
   const d = clone(state);
   try {
     const message = fn(d);
@@ -183,7 +184,7 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
   starter.sympathy = 'NEUTRAL';
   starter.name = 'Hanuš Kladivo';
   starter.trait = 'STEADY';
-  starter.bio = 'Starý mistr vaší rodiny. Kul ještě pro vašeho otce.';
+  starter.bio = L('Starý mistr vaší rodiny. Kul ještě pro vašeho otce.', "Your family's old master. He forged for your father.");
   s.masters.push(starter);
   s.workshops.FORGE.masterId = starter.id;
   for (const ws of ['CARPENTRY', 'ALCHEMY', 'LOGISTICS', 'FORGE'] as WorkshopId[]) s.masterPool.push(generateMaster(s, ws));
@@ -196,8 +197,8 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
   const created = mutGenerateContracts(s);
   harvestIntel(s, created.map((c) => ({ f: c.faction, item: c.itemId })));
   const sc = mutApplyScenario(s);
-  chron(s, 'WAR', `Válka vstupuje do 3. roku. ${sc.title}: ${FACTION_INFO[sc.favored].name} má převahu a chystá útok na ${NODES[s.operation.nodeId].name}.`, 'warn');
-  chron(s, 'WORKSHOP', 'Zdědili jste manufakturu U Kovadliny v Železném Brodě. Mistr Hanuš drží kovárnu.', 'neutral');
+  chron(s, 'WAR', L(`Válka vstupuje do 3. roku. ${sc.title}: ${FACTION_INFO[sc.favored].name} má převahu a chystá útok na ${NODES[s.operation.nodeId].name}.`, `The war enters its third year. ${sc.title}: ${FACTION_INFO[sc.favored].name} has the upper hand and is preparing to attack ${NODES[s.operation.nodeId].name}.`), 'warn');
+  chron(s, 'WORKSHOP', L('Zdědili jste manufakturu U Kovadliny v Železném Brodě. Mistr Hanuš drží kovárnu.', "You have inherited the Anvil manufactory in Ironford. Master Hanuš runs the forge."), 'neutral');
   return s;
 }
 
@@ -205,7 +206,7 @@ function harvestIntel(s: GameState, orders: { f: Faction; item: ItemId }[]) {
   for (const o of orders) {
     if (!CATALOG[o.item].strategic) continue;
     const shard = mutCreateIntel(s, o.f, o.item);
-    if (shard) chron(s, 'INTRIGUE', `Zpravodajský střípek: ${shard.text}`, 'neutral');
+    if (shard) chron(s, 'INTRIGUE', L(`Zpravodajský střípek: ${shard.text}`, `Intelligence fragment: ${shard.text}`), 'neutral');
   }
 }
 
@@ -264,13 +265,13 @@ export function isExposed(s: GameState, f: Faction): boolean {
 
 export function buyMaterial(state: GameState, res: Resource, qty: number): ActionResult {
   return act(state, (d) => {
-    if (qty <= 0) throw new Error('Neplatné množství.');
+    if (qty <= 0) throw new Error(L('Neplatné množství.', "Invalid quantity."));
     const cost = d.prices[res] * qty;
     if (d.gold < cost) throw new Error(`Nedostatek zlata (${cost} zl.).`);
     d.gold -= cost;
     d.materials[res] += qty;
     d.todayLedger.expenses += cost;
-    d.todayLedger.items.push({ label: `Nákup: ${RESOURCE_INFO[res].name} ×${qty}`, amount: -cost });
+    d.todayLedger.items.push({ label: L(`Nákup: ${RESOURCE_INFO[res].name} ×${qty}`, `Purchase: ${RESOURCE_INFO[res].name} ×${qty}`), amount: -cost });
     d.flags[`pressure_${res}`] = (d.flags[`pressure_${res}`] ?? 0) + Math.max(0, qty - 4);
     return `Nakoupeno ${qty}× ${RESOURCE_INFO[res].name} za ${cost} zl.`;
   });
@@ -278,13 +279,13 @@ export function buyMaterial(state: GameState, res: Resource, qty: number): Actio
 
 export function sellMaterial(state: GameState, res: Resource, qty: number): ActionResult {
   return act(state, (d) => {
-    if (qty <= 0 || d.materials[res] < qty) throw new Error('Nemáte tolik suroviny.');
+    if (qty <= 0 || d.materials[res] < qty) throw new Error(L('Nemáte tolik suroviny.', "You don't have that much material."));
     const gain = Math.floor(d.prices[res] * ECONOMY.sellBackRatio * qty);
     d.gold += gain;
     d.materials[res] -= qty;
     d.todayLedger.income += gain;
     d.todayLedger.items.push({ label: `Prodej: ${RESOURCE_INFO[res].name} ×${qty}`, amount: gain });
-    return `Prodáno ${qty}× ${RESOURCE_INFO[res].name} za ${gain} zl.`;
+    return L(`Prodáno ${qty}× ${RESOURCE_INFO[res].name} za ${gain} zl.`, `Sold ${qty}× ${RESOURCE_INFO[res].name} for ${gain} g.`);
   });
 }
 
@@ -292,22 +293,22 @@ export function sellMaterial(state: GameState, res: Resource, qty: number): Acti
 
 export function startResearch(state: GameState, itemId: ItemId): ActionResult {
   return act(state, (d) => {
-    if (!d.tech) throw new Error('Všechny recepty už znáte.');
+    if (!d.tech) throw new Error(L('Všechny recepty už znáte.', "You already know every recipe."));
     const st = techState(d, itemId);
-    if (st === 'known') throw new Error('Tento recept už znáte.');
-    if (d.tech.researching) throw new Error(`Rýsovna už pracuje na: ${CATALOG[d.tech.researching.item].name}.`);
+    if (st === 'known') throw new Error(L('Tento recept už znáte.', "You already know this recipe."));
+    if (d.tech.researching) throw new Error(L(`Rýsovna už pracuje na: ${CATALOG[d.tech.researching.item].name}.`, `The drafting room is already working on: ${CATALOG[d.tech.researching.item].name}.`));
     if (st === 'locked') {
       const miss = TECH_BY_ITEM[itemId].requires.filter((r) => !isKnown(d, r)).map((r) => CATALOG[r].short);
-      throw new Error(`Nejprve vyviňte: ${miss.join(', ')}.`);
+      throw new Error(L(`Nejprve vyviňte: ${miss.join(', ')}.`, `First develop: ${miss.join(', ')}.`));
     }
     const cost = researchCost(d, itemId);
-    if (d.gold < cost) throw new Error(`Vývoj stojí ${cost} zl.`);
+    if (d.gold < cost) throw new Error(L(`Vývoj stojí ${cost} zl.`, `Research costs ${cost} g.`));
     const days = researchDays(d, itemId);
     d.gold -= cost;
     d.todayLedger.expenses += cost;
-    d.todayLedger.items.push({ label: `Vývoj: ${CATALOG[itemId].short}`, amount: -cost });
+    d.todayLedger.items.push({ label: L(`Vývoj: ${CATALOG[itemId].short}`, `Research: ${CATALOG[itemId].short}`), amount: -cost });
     d.tech.researching = { item: itemId, daysLeft: days, daysTotal: days, boosted: !!d.workshops[CATALOG[itemId].workshop].masterId };
-    return `Rýsovna začíná vyvíjet: ${CATALOG[itemId].name} (${days} ${days === 1 ? 'den' : days < 5 ? 'dny' : 'dní'}).`;
+    return L(`Rýsovna začíná vyvíjet: ${CATALOG[itemId].name} (${days} ${days === 1 ? 'den' : days < 5 ? 'dny' : 'dní'}).`, `The drafting room starts developing: ${CATALOG[itemId].name} (${dayWord(days)}).`);
   });
 }
 
@@ -320,7 +321,7 @@ function progressResearch(s: GameState) {
   s.tech!.researching = null;
   const ws = CATALOG[r.item].workshop;
   const first = s.tech!.known.filter((id) => CATALOG[id].workshop === ws).length === 1;
-  chron(s, 'WORKSHOP', `Rýsovna dokončila vývoj: ${CATALOG[r.item].name}.${first ? ` Otevírá se ${WORKSHOP_INFO[ws].name}!` : ''}`, 'good');
+  chron(s, 'WORKSHOP', L(`Rýsovna dokončila vývoj: ${CATALOG[r.item].name}.`, `The drafting room finished: ${CATALOG[r.item].name}.`) + (first ? L(` Otevírá se ${WORKSHOP_INFO[ws].name}!`, ` The ${WORKSHOP_INFO[ws].name} opens!`) : ''), 'good');
 }
 
 export function buildSite(state: GameState, res: Resource): ActionResult {
@@ -328,15 +329,15 @@ export function buildSite(state: GameState, res: Resource): ActionResult {
     const lvl = siteLevel(d, res);
     if (lvl >= SITE_MAX) throw new Error(`${SITES[res].name} je na maximu.`);
     const cost = SITES[res].cost[lvl];
-    if (d.gold < cost) throw new Error(`Stavba stojí ${cost} zl.`);
+    if (d.gold < cost) throw new Error(L(`Stavba stojí ${cost} zl.`, `Construction costs ${cost} g.`));
     d.gold -= cost;
     d.todayLedger.expenses += cost;
-    d.todayLedger.items.push({ label: `Rozšíření: ${SITES[res].name}`, amount: -cost });
+    d.todayLedger.items.push({ label: L(`Rozšíření: ${SITES[res].name}`, `Expansion: ${SITES[res].name}`), amount: -cost });
     d.sites = { ...(d.sites ?? {}), [res]: lvl + 1 };
     const out = (lvl + 1) * SITES[res].out;
     return lvl === 0
-      ? `${SITES[res].name} postaven. Každé ráno +${out} ${RESOURCE_INFO[res].name.toLowerCase()} (údržba ${SITES[res].upkeep} zl./den).`
-      : `${SITES[res].name} rozšířen na úroveň ${lvl + 1}: +${out}/den.`;
+      ? L(`${SITES[res].name} postaven. Každé ráno +${out} ${RESOURCE_INFO[res].name.toLowerCase()} (údržba ${SITES[res].upkeep} zl./den).`, `${SITES[res].name} built. Every morning +${out} ${RESOURCE_INFO[res].name.toLowerCase()} (upkeep ${SITES[res].upkeep} g/day).`)
+      : L(`${SITES[res].name} rozšířen na úroveň ${lvl + 1}: +${out}/den.`, `${SITES[res].name} expanded to level ${lvl + 1}: +${out}/day.`);
   });
 }
 
@@ -344,38 +345,38 @@ export const GUARD_HIRE = 90;
 
 export function hireGuard(state: GameState): ActionResult {
   return act(state, (d) => {
-    if (d.guards >= 6) throw new Error('Víc stráží se do dílny nevejde (max 6).');
-    if (d.gold < GUARD_HIRE) throw new Error(`Závdavek strážného je ${GUARD_HIRE} zl.`);
+    if (d.guards >= 6) throw new Error(L('Víc stráží se do dílny nevejde (max 6).', "No more guards fit in the workshop (max 6)."));
+    if (d.gold < GUARD_HIRE) throw new Error(L(`Závdavek strážného je ${GUARD_HIRE} zl.`, `A guard's advance is ${GUARD_HIRE} g.`));
     d.gold -= GUARD_HIRE;
     d.todayLedger.expenses += GUARD_HIRE;
-    d.todayLedger.items.push({ label: 'Žoldnéř — závdavek', amount: -GUARD_HIRE });
+    d.todayLedger.items.push({ label: L('Žoldnéř — závdavek', "Mercenary — advance"), amount: -GUARD_HIRE });
     d.guards += 1;
-    return `Strážný najat (${ECONOMY.guardWage} zl./den). Stráží teď ${d.guards}.`;
+    return L(`Strážný najat (${ECONOMY.guardWage} zl./den). Stráží teď ${d.guards}.`, `Guard hired (${ECONOMY.guardWage} g/day). Guards now: ${d.guards}.`);
   });
 }
 
 export function dismissGuard(state: GameState): ActionResult {
   return act(state, (d) => {
-    if (d.guards <= 0) throw new Error('Žádnou stráž nemáte.');
+    if (d.guards <= 0) throw new Error(L('Žádnou stráž nemáte.', "You have no guards."));
     d.guards -= 1;
-    return `Strážný propuštěn. Stráží zbývá ${d.guards}.`;
+    return L(`Strážný propuštěn. Stráží zbývá ${d.guards}.`, `Guard dismissed. Guards left: ${d.guards}.`);
   });
 }
 
 export function hireLabourer(state: GameState): ActionResult {
   return act(state, (d) => {
     d.labourer = d.labourer ?? newLabourer();
-    if (d.labourer.hired) throw new Error('Nádeníka už máte.');
+    if (d.labourer.hired) throw new Error(L('Nádeníka už máte.', "You already have a labourer."));
     d.labourer.hired = true;
-    return `Nádeník Vojta nastoupil (${LABOURER_WAGE} zl./den). Každé ráno doplní suroviny podle vašeho seznamu.`;
+    return L(`Nádeník Vojta nastoupil (${LABOURER_WAGE} zl./den). Každé ráno doplní suroviny podle vašeho seznamu.`, `Vojta the labourer has started (${LABOURER_WAGE} g/day). Every morning he restocks materials from your list.`);
   });
 }
 
 export function dismissLabourer(state: GameState): ActionResult {
   return act(state, (d) => {
-    if (!d.labourer?.hired) throw new Error('Žádného nádeníka nemáte.');
+    if (!d.labourer?.hired) throw new Error(L('Žádného nádeníka nemáte.', "You have no labourer."));
     d.labourer.hired = false;
-    return 'Nádeník propuštěn. Suroviny si zase nakupujete sami.';
+    return L('Nádeník propuštěn. Suroviny si zase nakupujete sami.', "Labourer dismissed. You buy materials yourself again.");
   });
 }
 
@@ -404,15 +405,15 @@ export interface ProductionRequest {
 export function enqueueProduction(state: GameState, req: ProductionRequest): ActionResult {
   return act(state, (d) => {
     const def = CATALOG[req.itemId];
-    if (def.workshop !== req.workshop) throw new Error('Tento výrobek patří do jiné dílny.');
-    if (!isKnown(d, req.itemId)) throw new Error(`${def.name}: recept zatím neznáte — vyviňte ho v Rýsovně.`);
+    if (def.workshop !== req.workshop) throw new Error(L('Tento výrobek patří do jiné dílny.', "This product belongs to a different workshop."));
+    if (!isKnown(d, req.itemId)) throw new Error(L(`${def.name}: recept zatím neznáte — vyviňte ho v Rýsovně.`, `${def.name}: you don't know the recipe yet — develop it in the drafting room.`));
     const cap = capacityOf(d, req.workshop);
-    if (req.qty < 1 || req.qty > cap) throw new Error(`Dílna zvládne ${cap} ks na zakázku.`);
-    if (d.workshops[req.workshop].queue.length >= 3) throw new Error('Fronta dílny je plná (max. 3 zakázky).');
-    if (req.sabotage !== 'NONE' && !req.intendedFor) throw new Error('U sabotáže určete, pro koho je šarže určena.');
+    if (req.qty < 1 || req.qty > cap) throw new Error(L(`Dílna zvládne ${cap} ks na zakázku.`, `The workshop can handle ${cap} pcs per order.`));
+    if (d.workshops[req.workshop].queue.length >= 3) throw new Error(L('Fronta dílny je plná (max. 3 zakázky).', "The workshop queue is full (max. 3 orders)."));
+    if (req.sabotage !== 'NONE' && !req.intendedFor) throw new Error(L('U sabotáže určete, pro koho je šarže určena.', "For sabotage, choose who the batch is for."));
     const mats = scaledMaterials(req.itemId, req.quality, req.sabotage, req.qty);
     for (const [r, n] of Object.entries(mats) as [Resource, number][]) {
-      if (d.materials[r] < n) throw new Error(`Chybí ${RESOURCE_INFO[r].name}: potřeba ${n}, máte ${d.materials[r]}.`);
+      if (d.materials[r] < n) throw new Error(L(`Chybí ${RESOURCE_INFO[r].name}: potřeba ${n}, máte ${d.materials[r]}.`, `Missing ${RESOURCE_INFO[r].name}: need ${n}, you have ${d.materials[r]}.`));
     }
     for (const [r, n] of Object.entries(mats) as [Resource, number][]) d.materials[r] -= n;
     const master = masterOf(d, req.workshop);
@@ -434,10 +435,10 @@ export function enqueueProduction(state: GameState, req: ProductionRequest): Act
     };
     d.workshops[req.workshop].queue.push(order);
     const friction = mutMasterFriction(d, master, order);
-    let msg = `Zadáno: ${lotName(req.itemId, req.quality)} ×${req.qty} (${days} ${days === 1 ? 'den' : 'dny'}).`;
-    if (shortened) msg += ` ${master!.name} slibuje práci o den dřív.`;
+    let msg = L(`Zadáno: ${lotName(req.itemId, req.quality)} ×${req.qty} (${days} ${days === 1 ? 'den' : 'dny'}).`, `Ordered: ${lotName(req.itemId, req.quality)} ×${req.qty} (${dayWord(days)}).`);
+    if (shortened) msg += L(` ${master!.name} slibuje práci o den dřív.`, ` ${master!.name} promises the work a day early.`);
     if (friction) msg += ` ${friction}`;
-    if (req.sabotage !== 'NONE') chron(d, 'WORKSHOP', `Tajná zakázka: ${lotName(req.itemId, req.quality)} se skrytou vadou (${SABOTAGE_INFO[req.sabotage].name}).`, 'warn');
+    if (req.sabotage !== 'NONE') chron(d, 'WORKSHOP', L(`Tajná zakázka: ${lotName(req.itemId, req.quality)} se skrytou vadou (${SABOTAGE_INFO[req.sabotage].name}).`, `Secret order: ${lotName(req.itemId, req.quality)} with a hidden flaw (${SABOTAGE_INFO[req.sabotage].name}).`), 'warn');
     return msg;
   });
 }
@@ -458,10 +459,10 @@ export function enqueueBatches(state: GameState, req: ProductionRequest): Action
   const cap = capacityOf(state, req.workshop);
   if (req.qty <= cap) return enqueueProduction(state, req);
   const plan = productionPlan(state, req.workshop, req.itemId, req.qty);
-  if (!plan.fits) return fail(state, `Na ${req.qty} ks potřebujete ${plan.batches} dávky po ${cap} ks, ale ve frontě jsou volná místa jen ${plan.freeSlots}.`);
+  if (!plan.fits) return fail(state, L(`Na ${req.qty} ks potřebujete ${plan.batches} dávky po ${cap} ks, ale ve frontě jsou volná místa jen ${plan.freeSlots}.`, `For ${req.qty} pcs you need ${plan.batches} batches of ${cap} pcs, but the queue has only ${plan.freeSlots} free slots.`));
   const mats = scaledMaterials(req.itemId, req.quality, req.sabotage, req.qty);
   for (const [r, n] of Object.entries(mats) as [Resource, number][]) {
-    if (state.materials[r] < n) return fail(state, `Chybí ${RESOURCE_INFO[r].name}: potřeba ${n}, máte ${state.materials[r]}.`);
+    if (state.materials[r] < n) return fail(state, L(`Chybí ${RESOURCE_INFO[r].name}: potřeba ${n}, máte ${state.materials[r]}.`, `Missing ${RESOURCE_INFO[r].name}: need ${n}, you have ${state.materials[r]}.`));
   }
   let cur = state;
   let left = req.qty;
@@ -473,35 +474,35 @@ export function enqueueBatches(state: GameState, req: ProductionRequest): Action
     left -= q;
   }
   const days = plan.batches * CATALOG[req.itemId].productionDays;
-  return { state: cur, ok: true, message: `Zadáno ${req.qty}× ${CATALOG[req.itemId].short} ve ${plan.batches} dávkách — poslední hotová za ${plan.busy + days} ${plan.busy + days === 1 ? 'den' : plan.busy + days < 5 ? 'dny' : 'dní'}.` };
+  return { state: cur, ok: true, message: L(`Zadáno ${req.qty}× ${CATALOG[req.itemId].short} ve ${plan.batches} dávkách — poslední hotová za ${plan.busy + days} ${plan.busy + days === 1 ? 'den' : plan.busy + days < 5 ? 'dny' : 'dní'}.`, `Ordered ${req.qty}× ${CATALOG[req.itemId].short} in ${plan.batches} batches — the last one ready in ${dayWord(plan.busy + days)}.`) };
 }
 
 export function cancelOrder(state: GameState, ws: WorkshopId, orderId: number): ActionResult {
   return act(state, (d) => {
     const q = d.workshops[ws].queue;
     const idx = q.findIndex((o) => o.id === orderId);
-    if (idx < 0) throw new Error('Zakázka nenalezena.');
+    if (idx < 0) throw new Error(L('Zakázka nenalezena.', "Order not found."));
     const o = q[idx];
     const started = idx === 0 && o.daysRemaining < o.daysTotal;
     const mats = scaledMaterials(o.itemId, o.quality, o.sabotage, o.qty);
     const refund = started ? 0.5 : 1;
     for (const [r, n] of Object.entries(mats) as [Resource, number][]) d.materials[r] += Math.floor(n * refund);
     q.splice(idx, 1);
-    return started ? 'Zakázka zrušena, polovina surovin zachráněna.' : 'Zakázka zrušena, suroviny vráceny.';
+    return started ? L('Zakázka zrušena, polovina surovin zachráněna.', "Order cancelled, half the materials saved.") : L('Zakázka zrušena, suroviny vráceny.', "Order cancelled, materials returned.");
   });
 }
 
 export function upgradeWorkshop(state: GameState, ws: WorkshopId): ActionResult {
   return act(state, (d) => {
     const w = d.workshops[ws];
-    if (w.level >= 3) throw new Error('Dílna je na maximu.');
+    if (w.level >= 3) throw new Error(L('Dílna je na maximu.', "The workshop is at its maximum."));
     const cost = WORKSHOP_INFO[ws].upgradeCost[w.level];
-    if (d.gold < cost) throw new Error(`Rozšíření stojí ${cost} zl.`);
+    if (d.gold < cost) throw new Error(L(`Rozšíření stojí ${cost} zl.`, `The expansion costs ${cost} g.`));
     d.gold -= cost;
     d.todayLedger.expenses += cost;
-    d.todayLedger.items.push({ label: `Rozšíření: ${WORKSHOP_INFO[ws].name}`, amount: -cost });
+    d.todayLedger.items.push({ label: L(`Rozšíření: ${WORKSHOP_INFO[ws].name}`, `Expansion: ${WORKSHOP_INFO[ws].name}`), amount: -cost });
     w.level += 1;
-    chron(d, 'WORKSHOP', `${WORKSHOP_INFO[ws].name} rozšířena na úroveň ${w.level} (${WORKSHOP_CAPACITY[w.level]} ks na zakázku).`, 'good');
+    chron(d, 'WORKSHOP', L(`${WORKSHOP_INFO[ws].name} rozšířena na úroveň ${w.level} (${WORKSHOP_CAPACITY[w.level]} ks na zakázku).`, `${WORKSHOP_INFO[ws].name} expanded to level ${w.level} (${WORKSHOP_CAPACITY[w.level]} pcs per order).`), 'good');
     return `${WORKSHOP_INFO[ws].name}: kapacita ${WORKSHOP_CAPACITY[w.level]} ks.`;
   });
 }
@@ -511,17 +512,17 @@ export function upgradeWorkshop(state: GameState, ws: WorkshopId): ActionResult 
 export function hireMaster(state: GameState, masterId: string): ActionResult {
   return act(state, (d) => {
     const m = d.masterPool.find((x) => x.id === masterId);
-    if (!m) throw new Error('Kandidát nenalezen.');
+    if (!m) throw new Error(L('Kandidát nenalezen.', "Candidate not found."));
     const w = d.workshops[m.specialty];
-    if (w.masterId) throw new Error(`${WORKSHOP_INFO[m.specialty].name} už mistra má.`);
+    if (w.masterId) throw new Error(L(`${WORKSHOP_INFO[m.specialty].name} už mistra má.`, `${WORKSHOP_INFO[m.specialty].name} already has a master.`));
     const researchingHere = d.tech?.researching && CATALOG[d.tech.researching.item].workshop === m.specialty;
     if (!workshopOpen(d, m.specialty) && !researchingHere)
-      throw new Error(`${WORKSHOP_INFO[m.specialty].name} je zavřená. Nejdřív v Rýsovně vyviňte její první recept (mistr pak vývoj zkrátí o den).`);
+      throw new Error(L(`${WORKSHOP_INFO[m.specialty].name} je zavřená. Nejdřív v Rýsovně vyviňte její první recept (mistr pak vývoj zkrátí o den).`, `${WORKSHOP_INFO[m.specialty].name} is closed. First develop its first recipe in the drafting room (a master then shortens research by a day).`));
     const fee = m.dailyWage * 3;
-    if (d.gold < fee) throw new Error(`Nástupné je ${fee} zl.`);
+    if (d.gold < fee) throw new Error(L(`Nástupné je ${fee} zl.`, `The signing fee is ${fee} g.`));
     d.gold -= fee;
     d.todayLedger.expenses += fee;
-    d.todayLedger.items.push({ label: `Nástupné: ${m.name}`, amount: -fee });
+    d.todayLedger.items.push({ label: L(`Nástupné: ${m.name}`, `Signing fee: ${m.name}`), amount: -fee });
     d.masterPool = d.masterPool.filter((x) => x.id !== masterId);
     d.masters.push(m);
     w.masterId = m.id;
@@ -530,8 +531,8 @@ export function hireMaster(state: GameState, masterId: string): ActionResult {
       rs.daysLeft -= 1;
       rs.boosted = true;
     }
-    chron(d, 'WORKSHOP', `${m.name} ${m.female ? 'nastoupila' : 'nastoupil'} do dílny ${WORKSHOP_INFO[m.specialty].name}.`, 'good');
-    return `${m.name} ${m.female ? 'přijata' : 'přijat'}. Nástupné ${fee} zl.`;
+    chron(d, 'WORKSHOP', L(`${m.name} ${m.female ? 'nastoupila' : 'nastoupil'} do dílny ${WORKSHOP_INFO[m.specialty].name}.`, `${m.name} has joined the ${WORKSHOP_INFO[m.specialty].name}.`), 'good');
+    return L(`${m.name} ${m.female ? 'přijata' : 'přijat'}. Nástupné ${fee} zl.`, `${m.name} hired. Signing fee ${fee} g.`);
   });
 }
 
@@ -544,9 +545,9 @@ export function dismissMaster(state: GameState, masterId: string): ActionResult 
     // Disgruntled ex-masters talk
     if (m.loyalty < 40 && m.sympathy !== 'NEUTRAL') {
       d.factions[m.sympathy].suspicion = Math.min(100, d.factions[m.sympathy].suspicion + 8);
-      chron(d, 'INTRIGUE', `${m.name} ${m.female ? 'odešla rozhořčená' : 'odešel rozhořčený'} a mluví v krčmách (+8 podezření ${FACTION_INFO[m.sympathy].short}).`, 'warn');
+      chron(d, 'INTRIGUE', L(`${m.name} ${m.female ? 'odešla rozhořčená' : 'odešel rozhořčený'} a mluví v krčmách (+8 podezření ${FACTION_INFO[m.sympathy].short}).`, `${m.name} left in anger and is talking in the taverns (+8 suspicion ${FACTION_INFO[m.sympathy].short}).`), 'warn');
     }
-    return `${m.name} ${m.female ? 'propuštěna' : 'propuštěn'}.`;
+    return L(`${m.name} ${m.female ? 'propuštěna' : 'propuštěn'}.`, `${m.name} dismissed.`);
   });
 }
 
@@ -555,10 +556,10 @@ export function payBonus(state: GameState, masterId: string): ActionResult {
     const m = d.masters.find((x) => x.id === masterId);
     if (!m) throw new Error('Mistr nenalezen.');
     const cost = 150;
-    if (d.gold < cost) throw new Error('Prémie stojí 150 zl.');
+    if (d.gold < cost) throw new Error(L('Prémie stojí 150 zl.', "A bonus costs 150 g."));
     d.gold -= cost;
     d.todayLedger.expenses += cost;
-    d.todayLedger.items.push({ label: `Prémie: ${m.name}`, amount: -cost });
+    d.todayLedger.items.push({ label: L(`Prémie: ${m.name}`, `Bonus: ${m.name}`), amount: -cost });
     const gain = m.trait === 'GREEDY' ? 22 : 15;
     m.loyalty = Math.min(100, m.loyalty + gain);
     return `${m.name}: loajalita +${gain}.`;
@@ -570,15 +571,15 @@ export function payBonus(state: GameState, masterId: string): ActionResult {
 export function deliver(state: GameState, contractId: number, lotId: number, qty?: number): ActionResult {
   return act(state, (d) => {
     const c = d.contracts.find((x) => x.id === contractId);
-    if (!c) throw new Error('Zakázka nenalezena.');
-    if (isExposed(d, c.faction)) throw new Error('Frakce s vámi neobchoduje.');
+    if (!c) throw new Error(L('Zakázka nenalezena.', "Order not found."));
+    if (isExposed(d, c.faction)) throw new Error(L('Frakce s vámi neobchoduje.', "The faction won't trade with you."));
     const lot = d.stock.find((l) => l.id === lotId);
-    if (!lot) throw new Error('Šarže nenalezena.');
-    if (lot.itemId !== c.itemId) throw new Error('Šarže neodpovídá zakázce.');
+    if (!lot) throw new Error(L('Šarže nenalezena.', "Batch not found."));
+    if (lot.itemId !== c.itemId) throw new Error(L('Šarže neodpovídá zakázce.', "The batch doesn't match the order."));
     if (c.minQuality === 'STANDARD' && lot.quality === 'SUBSTITUTE')
-      throw new Error('Inspektor odmítá náhražky — zakázka vyžaduje standard.');
+      throw new Error(L('Inspektor odmítá náhražky — zakázka vyžaduje standard.', "The inspector refuses substitutes — the order requires standard quality."));
     const n = Math.min(qty ?? lot.qty, lot.qty, c.qty - c.delivered);
-    if (n <= 0) throw new Error('Nic k dodání.');
+    if (n <= 0) throw new Error(L('Nic k dodání.', "Nothing to deliver."));
     const fs = d.factions[c.faction];
     // Suspicious armies put deliveries on the test bench before paying.
     if (rollInspection(d, c.faction, lot)) {
@@ -587,7 +588,7 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
       fs.trust = Math.max(0, fs.trust - INSPECTION.trust);
       d.stats.confiscated += 1;
       const who = inspectorName(d, c.faction);
-      const msg = `Přejímka! ${who} ${/Wilma|Tereza|přejímačka/.test(who) ? 'rozlomila' : 'rozlomil'} vzorek šarže #${lot.id} — ${lotName(lot.itemId, lot.quality)} zabavena bez zaplacení (+${INSPECTION.suspicion} podezření, −${INSPECTION.trust} důvěry).`;
+      const msg = L(`Přejímka! ${who} ${/Wilma|Tereza|přejímačka/.test(who) ? 'rozlomila' : 'rozlomil'} vzorek šarže #${lot.id} — ${lotName(lot.itemId, lot.quality)} zabavena bez zaplacení (+${INSPECTION.suspicion} podezření, −${INSPECTION.trust} důvěry).`, `Inspection! ${who} broke a sample of batch #${lot.id} — ${lotName(lot.itemId, lot.quality)} confiscated without payment (+${INSPECTION.suspicion} suspicion, −${INSPECTION.trust} trust).`);
       chron(d, 'INTRIGUE', msg, 'bad');
       checkImmediateLoss(d);
       return msg;
@@ -615,15 +616,15 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
     d.flags[`deliv_${c.faction}`] = (d.flags[`deliv_${c.faction}`] ?? 0) + value;
     d.stats.batchesDelivered += 1;
     if (lot.sabotage !== 'NONE') d.stats.sabotagedDelivered += 1;
-    let msg = `Dodáno ${n}× ${lotName(lot.itemId, lot.quality)} → ${FACTION_INFO[c.faction].short} za ${value} zl.`;
-    if (inBonds > 0) msg += ` (${inBonds} zl. vyplaceno ve válečných dluhopisech)`;
+    let msg = L(`Dodáno ${n}× ${lotName(lot.itemId, lot.quality)} → ${FACTION_INFO[c.faction].short} za ${value} zl.`, `Delivered ${n}× ${lotName(lot.itemId, lot.quality)} → ${FACTION_INFO[c.faction].short} for ${value} g.`);
+    if (inBonds > 0) msg += L(` (${inBonds} zl. vyplaceno ve válečných dluhopisech)`, ` (${inBonds} g paid in war bonds)`);
     if (lot.quality === 'SUBSTITUTE' && chance(d, 0.1)) {
       fs.suspicion = Math.min(100, fs.suspicion + 5);
-      msg += ' Přejímací důstojník si všiml lehčí váhy (+5 podezření).';
+      msg += L(' Přejímací důstojník si všiml lehčí váhy (+5 podezření).', " The receiving officer noticed the lighter weight (+5 suspicion).");
     }
     if (c.delivered >= c.qty) {
       d.contracts = d.contracts.filter((x) => x.id !== c.id);
-      chron(d, 'TRADE', `Splněna ${c.express ? 'expresní ' : ''}zakázka pro ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`, 'good');
+      chron(d, 'TRADE', L(`Splněna ${c.express ? 'expresní ' : ''}zakázka pro ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`, `Completed ${c.express ? 'express ' : ''}order for ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`), 'good');
     }
     return msg;
   });
@@ -632,18 +633,18 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
 export function acceptContract(state: GameState, contractId: number): ActionResult {
   return act(state, (d) => {
     const c = d.contracts.find((x) => x.id === contractId);
-    if (!c) throw new Error('Zakázka nenalezena.');
-    if (c.accepted) throw new Error('Smlouva už je podepsána.');
+    if (!c) throw new Error(L('Zakázka nenalezena.', "Order not found."));
+    if (c.accepted) throw new Error(L('Smlouva už je podepsána.', "The contract is already signed."));
     c.accepted = true;
     d.factions[c.faction].trust = Math.min(100, d.factions[c.faction].trust + 0.5);
-    return `Podepsáno: ${CATALOG[c.itemId].name} ×${c.qty} do ${c.deadlineDay}. dne. Nesplnění poškodí důvěru.`;
+    return L(`Podepsáno: ${CATALOG[c.itemId].name} ×${c.qty} do ${c.deadlineDay}. dne. Nesplnění poškodí důvěru.`, `Signed: ${CATALOG[c.itemId].name} ×${c.qty} by day ${c.deadlineDay}. Failing it will damage trust.`);
   });
 }
 
 export const HAGGLE: Record<HaggleTier, { name: string; bonus: number; base: number; trustLoss: number; cancel: number }> = {
-  MODEST: { name: 'Skromně (+10 %)', bonus: 0.1, base: 0.5, trustLoss: 3, cancel: 0 },
-  FIRM: { name: 'Pevně (+20 %)', bonus: 0.2, base: 0.2, trustLoss: 6, cancel: 0.25 },
-  GREEDY: { name: 'Chamtivě (+35 %)', bonus: 0.35, base: 0.02, trustLoss: 10, cancel: 0.45 },
+  MODEST: { name: L('Skromně (+10 %)', "Modestly (+10 %)"), bonus: 0.1, base: 0.5, trustLoss: 3, cancel: 0 },
+  FIRM: { name: L('Pevně (+20 %)', "Firmly (+20 %)"), bonus: 0.2, base: 0.2, trustLoss: 6, cancel: 0.25 },
+  GREEDY: { name: L('Chamtivě (+35 %)', "Greedily (+35 %)"), bonus: 0.35, base: 0.02, trustLoss: 10, cancel: 0.45 },
 };
 
 export function haggleChance(s: GameState, contractId: number, tier: HaggleTier): number {
@@ -657,23 +658,23 @@ export function haggleChance(s: GameState, contractId: number, tier: HaggleTier)
 export function haggle(state: GameState, contractId: number, tier: HaggleTier = 'FIRM'): ActionResult {
   return act(state, (d) => {
     const c = d.contracts.find((x) => x.id === contractId);
-    if (!c) throw new Error('Zakázka nenalezena.');
-    if (c.haggled) throw new Error('O této zakázce už se smlouvalo.');
+    if (!c) throw new Error(L('Zakázka nenalezena.', "Order not found."));
+    if (c.haggled) throw new Error(L('O této zakázce už se smlouvalo.', "This order has already been haggled over."));
     const p = haggleChance(d, contractId, tier);
     c.haggled = true;
     const fs = d.factions[c.faction];
     const h = HAGGLE[tier];
     if (chance(d, p)) {
       c.pricePerUnit = Math.round(c.pricePerUnit * (1 + h.bonus));
-      return `${FACTION_INFO[c.faction].envoy} neochotně přikývne. Cena +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} zl./ks).`;
+      return L(`${FACTION_INFO[c.faction].envoy} neochotně přikývne. Cena +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} zl./ks).`, `${FACTION_INFO[c.faction].envoy} reluctantly nods. Price +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} g/pc).`);
     }
     fs.trust = Math.max(0, fs.trust - h.trustLoss);
     checkImmediateLoss(d);
     if (chance(d, h.cancel)) {
       d.contracts = d.contracts.filter((x) => x.id !== c.id);
-      return `„Chamtivost je hřích, obchodníku.“ Zakázka stažena a důvěra −${h.trustLoss}.`;
+      return L(`„Chamtivost je hřích, obchodníku.“ Zakázka stažena a důvěra −${h.trustLoss}.`, `"Greed is a sin, merchant." Order withdrawn and trust −${h.trustLoss}.`);
     }
-    return `Smlouvání selhalo. Důvěra −${h.trustLoss}.`;
+    return L(`Smlouvání selhalo. Důvěra −${h.trustLoss}.`, `Haggling failed. Trust −${h.trustLoss}.`);
   });
 }
 
@@ -696,7 +697,7 @@ export function sellToBlackMarket(state: GameState, lotId: number): ActionResult
 export function sellIntel(state: GameState, shardId: number): ActionResult {
   return act(state, (d) => {
     const msg = mutSellIntel(d, shardId);
-    chron(d, 'INTRIGUE', `Prodáno zpravodajství. ${msg}`, 'warn');
+    chron(d, 'INTRIGUE', L(`Prodáno zpravodajství. ${msg}`, `Intelligence sold. ${msg}`), 'warn');
     return msg;
   });
 }
@@ -720,17 +721,17 @@ export function plantEvidence(state: GameState, f: Faction): ActionResult {
 export function buyBonds(state: GameState, f: Faction, amount = ECONOMY.bondTranche): ActionResult {
   return act(state, (d) => {
     const fs = d.factions[f];
-    if (isExposed(d, f)) throw new Error('Frakce s vámi neobchoduje.');
-    if (fs.trust < 30) throw new Error('Pokladník vám nevěří (důvěra < 30).');
-    if (d.gold < amount) throw new Error(`Potřebujete ${amount} zl.`);
+    if (isExposed(d, f)) throw new Error(L('Frakce s vámi neobchoduje.', "The faction won't trade with you."));
+    if (fs.trust < 30) throw new Error(L('Pokladník vám nevěří (důvěra < 30).', "The treasurer doesn't trust you (trust < 30)."));
+    if (d.gold < amount) throw new Error(L(`Potřebujete ${amount} zl.`, `You need ${amount} g.`));
     d.gold -= amount;
     fs.treasury += amount;
     fs.bondsHeld += amount;
     fs.trust = Math.min(100, fs.trust + 2.5 * (amount / 1000));
     d.todayLedger.expenses += amount;
     d.todayLedger.items.push({ label: `Dluhopisy ${FACTION_INFO[f].short}`, amount: -amount });
-    chron(d, 'FINANCE', `Koupeny válečné dluhopisy ${FACTION_INFO[f].short} za ${amount} zl.`, 'neutral');
-    return `Dluhopisy za ${amount} zl. Kupon ${Math.round(ECONOMY.bondCoupon * 1000) / 10} % denně. Pokladna ${FACTION_INFO[f].short} posílena.`;
+    chron(d, 'FINANCE', L(`Koupeny válečné dluhopisy ${FACTION_INFO[f].short} za ${amount} zl.`, `Bought war bonds of ${FACTION_INFO[f].short} for ${amount} g.`), 'neutral');
+    return L(`Dluhopisy za ${amount} zl. Kupon ${Math.round(ECONOMY.bondCoupon * 1000) / 10} % denně. Pokladna ${FACTION_INFO[f].short} posílena.`, `Bonds for ${amount} g. Coupon ${Math.round(ECONOMY.bondCoupon * 1000) / 10} % a day. The ${FACTION_INFO[f].short} treasury is strengthened.`);
   });
 }
 
@@ -738,15 +739,15 @@ export function redeemBonds(state: GameState, f: Faction, amount = ECONOMY.bondT
   return act(state, (d) => {
     const fs = d.factions[f];
     const a = Math.min(amount, fs.bondsHeld);
-    if (a <= 0) throw new Error('Nemáte dluhopisy.');
+    if (a <= 0) throw new Error(L('Nemáte dluhopisy.', "You have no bonds."));
     const payout = Math.round(a * 0.9);
-    if (fs.treasury < payout) throw new Error('Pokladna frakce nemá na výplatu.');
+    if (fs.treasury < payout) throw new Error(L('Pokladna frakce nemá na výplatu.', "The faction treasury can't pay out."));
     fs.treasury -= payout;
     fs.bondsHeld -= a;
     d.gold += payout;
     d.todayLedger.income += payout;
-    d.todayLedger.items.push({ label: `Odprodej dluhopisů ${FACTION_INFO[f].short}`, amount: payout });
-    return `Dluhopisy odprodány za ${payout} zl. (90 %).`;
+    d.todayLedger.items.push({ label: L(`Odprodej dluhopisů ${FACTION_INFO[f].short}`, `Sale of ${FACTION_INFO[f].short} bonds`), amount: payout });
+    return L(`Dluhopisy odprodány za ${payout} zl. (90 %).`, `Bonds sold for ${payout} g (90 %).`);
   });
 }
 
@@ -754,15 +755,15 @@ export function redeemBonds(state: GameState, f: Faction, amount = ECONOMY.bondT
 
 export function resolveEvent(state: GameState, optionIndex: number): ActionResult {
   return act(state, (d) => {
-    if (!d.pendingEventId) throw new Error('Žádná událost.');
+    if (!d.pendingEventId) throw new Error(L('Žádná událost.', "No event."));
     const ev = getEvent(d.pendingEventId);
     if (!ev) {
       d.pendingEventId = null;
       return '';
     }
     const opt = ev.options[optionIndex];
-    if (!opt) throw new Error('Neplatná volba.');
-    if (opt.available && !opt.available(d)) throw new Error('Tuto volbu si nemůžete dovolit.');
+    if (!opt) throw new Error(L('Neplatná volba.', "Invalid choice."));
+    if (opt.available && !opt.available(d)) throw new Error(L('Tuto volbu si nemůžete dovolit.', "You can't afford this choice."));
     const outcome = opt.apply(d);
     d.pendingEventId = null;
     chron(d, 'EVENT', `${ev.title}: ${outcome}`, 'neutral');
@@ -775,54 +776,54 @@ export function resolveEvent(state: GameState, optionIndex: number): ActionResul
 
 export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: string }> = {
   TYCOON: {
-    title: 'Válečný magnát',
+    title: L('Válečný magnát', "War Magnate"),
     win: true,
-    text: 'Čtyřicet pět dní ocele a krve. Válka pokračuje, ale vaše jmění je větší než pokladna obou mocností. Železný Brod vám patří — a s ním i ti, kdo budou válčit příště.',
+    text: L('Čtyřicet pět dní ocele a krve. Válka pokračuje, ale vaše jmění je větší než pokladna obou mocností. Železný Brod vám patří — a s ním i ti, kdo budou válčit příště.', "Forty-five days of steel and blood. The war goes on, but your fortune is bigger than the treasuries of both powers. Ironford belongs to you — and with it those who will wage the next war."),
   },
   PEACE: {
-    title: 'Architekt vynuceného míru',
+    title: L('Architekt vynuceného míru', "Architect of an Enforced Peace"),
     win: true,
-    text: 'Vyhladovělé armády stojí proti sobě na Kamenném mostě. Ani jedna nemá čím zaplatit další den. Ve sklepě vaší dílny se podepisuje mír, o jehož skutečném autorovi nikdy nikdo nenapíše.',
+    text: L('Vyhladovělé armády stojí proti sobě na Kamenném mostě. Ani jedna nemá čím zaplatit další den. Ve sklepě vaší dílny se podepisuje mír, o jehož skutečném autorovi nikdy nikdo nenapíše.', "Starving armies face each other on the Stone Bridge. Neither can pay for another day. In the cellar of your workshop a peace is being signed whose true author no one will ever write about."),
   },
   SHADOW: {
-    title: 'Stínový vládce',
+    title: L('Stínový vládce', "Shadow Ruler"),
     win: true,
-    text: 'Generál i komisařka vám věří víc než svým vládám — a jejich vlády vám dluží víc, než kdy splatí. Nemusíte nosit korunu. Stačí držet jejich dluhopisy.',
+    text: L('Generál i komisařka vám věří víc než svým vládám — a jejich vlády vám dluží víc, než kdy splatí. Nemusíte nosit korunu. Stačí držet jejich dluhopisy.', "The general and the commissar trust you more than their own governments — and their governments owe you more than they will ever repay. You need no crown. Holding their bonds is enough."),
   },
   ABYSS_TREASON: {
-    title: 'Pád do propasti — Velezrada',
+    title: L('Pád do propasti — Velezrada', "Into the Abyss — High Treason"),
     win: false,
-    text: 'Za úsvitu vás odvedli na náměstí. Kat měl čepel z vaší dílny. Zlomila se až na třetí pokus.',
+    text: L('Za úsvitu vás odvedli na náměstí. Kat měl čepel z vaší dílny. Zlomila se až na třetí pokus.', "At dawn they led you to the square. The executioner's blade came from your workshop. It only broke on the third try."),
   },
   ABYSS_BANKRUPT: {
-    title: 'Pád do propasti — Bankrot',
+    title: L('Pád do propasti — Bankrot', "Into the Abyss — Bankruptcy"),
     win: false,
-    text: 'Mistři odcházejí s nářadím místo mzdy. Výhně vyhasly, věřitelé pečetí vrata. Manufaktura U Kovadliny jde v dražbě za zlomek ceny.',
+    text: L('Mistři odcházejí s nářadím místo mzdy. Výhně vyhasly, věřitelé pečetí vrata. Manufaktura U Kovadliny jde v dražbě za zlomek ceny.', "The masters leave with tools instead of wages. The forges have gone cold, creditors seal the gates. The Anvil manufactory goes to auction for a fraction of its price."),
   },
   ABYSS_CAPITAL: {
-    title: 'Pád do propasti — Dobytí hlavního města',
+    title: L('Pád do propasti — Dobytí hlavního města', "Into the Abyss — Fall of the Capital"),
     win: false,
-    text: 'Hlavní město padlo. Vítězná mocnost už neutrálního zbrojíře nepotřebuje — vaše dílna je znárodněna a vy kujete pro dobyvatele v řetězech.',
+    text: L('Hlavní město padlo. Vítězná mocnost už neutrálního zbrojíře nepotřebuje — vaše dílna je znárodněna a vy kujete pro dobyvatele v řetězech.', "The capital has fallen. The victorious power no longer needs a neutral armourer — your workshop is nationalised and you forge for the conqueror in chains."),
   },
   LAST_STAND_SURVIVED: {
-    title: 'Poslední vzdor — Přežití',
+    title: L('Poslední vzdor — Přežití', "Last Stand — Survival"),
     win: true,
-    text: 'Tři dny jste drželi vlastní dílnu proti dvěma armádám. Čtvrtý den se trestné oddíly stáhly — válka je potřebovala jinde. Jste zchudlý, nenáviděný a naživu. Legenda Brodu.',
+    text: L('Tři dny jste drželi vlastní dílnu proti dvěma armádám. Čtvrtý den se trestné oddíly stáhly — válka je potřebovala jinde. Jste zchudlý, nenáviděný a naživu. Legenda Brodu.', "For three days you held your own workshop against two armies. On the fourth day the punitive detachments withdrew — the war needed them elsewhere. You are impoverished, hated and alive. A legend of Ironford."),
   },
   LAST_STAND_FALLEN: {
-    title: 'Poslední vzdor — Pád dílny',
+    title: L('Poslední vzdor — Pád dílny', "Last Stand — Fall of the Workshop"),
     win: false,
-    text: 'Vrata povolila třetí noci. Poslední, co jste viděli, byl karmínový a měděný prapor vlající nad jednou střechou — poprvé v této válce společně.',
+    text: L('Vrata povolila třetí noci. Poslední, co jste viděli, byl karmínový a měděný prapor vlající nad jednou střechou — poprvé v této válce společně.', "The gates gave way on the third night. The last thing you saw was a crimson and copper banner flying over a single roof — together for the first time in this war."),
   },
   TRIAL_DONE: {
-    title: 'Zkouška dokončena',
+    title: L('Zkouška dokončena', "Trial Complete"),
     win: true,
-    text: 'Patnáct dní ve Železném Brodě je za vámi. Znáte výheň, vyslance, frontu i stín, který vrhá sabotáž. Opravdová válka trvá 45 dní a nikdo vás v ní nepovede za ruku.',
+    text: L('Patnáct dní ve Železném Brodě je za vámi. Znáte výheň, vyslance, frontu i stín, který vrhá sabotáž. Opravdová válka trvá 45 dní a nikdo vás v ní nepovede za ruku.', "Fifteen days in Ironford are behind you. You know the forge, the envoys, the front and the shadow cast by sabotage. The real war lasts 45 days and no one will hold your hand in it."),
   },
   SURVIVOR: {
-    title: 'Šedý obchodník',
+    title: L('Šedý obchodník', "Grey Merchant"),
     win: false,
-    text: 'Přežili jste 45 dní, ale jmění nestačí na to, aby z vás udělalo pána. Válka jde dál a vy s ní — jako jeden z mnoha.',
+    text: L('Přežili jste 45 dní, ale jmění nestačí na to, aby z vás udělalo pána. Válka jde dál a vy s ní — jako jeden z mnoha.', "You survived 45 days, but your fortune is not enough to make you a lord. The war goes on and so do you — as one of many."),
   },
 };
 
@@ -858,11 +859,11 @@ export function checkEndings(s: GameState): void {
   }
   if (s.day > s.maxDays) {
     if (s.tutorial) {
-      setEnding(s, 'TRIAL_DONE', `Za ${s.maxDays} dní jste vydělali ${Math.round(netWorth(s) - DIFFICULTY[s.difficulty].startGold).toLocaleString('cs-CZ')} zl. čistého. Teď víte, jak to chodí.`);
+      setEnding(s, 'TRIAL_DONE', L(`Za ${s.maxDays} dní jste vydělali ${Math.round(netWorth(s) - DIFFICULTY[s.difficulty].startGold).toLocaleString('cs-CZ')} zl. čistého. Teď víte, jak to chodí.`, `In ${s.maxDays} days you earned ${num(netWorth(s) - DIFFICULTY[s.difficulty].startGold)} g net. Now you know how it works.`));
       return;
     }
-    if (netWorth(s) >= VICTORY.tycoonNetWorth) setEnding(s, 'TYCOON', `Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`);
-    else setEnding(s, 'SURVIVOR', `Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`);
+    if (netWorth(s) >= VICTORY.tycoonNetWorth) setEnding(s, 'TYCOON', L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`));
+    else setEnding(s, 'SURVIVOR', L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`));
   }
 }
 
@@ -883,17 +884,17 @@ function applyPendingEffects(s: GameState) {
         const amount = Number(e.data?.amount ?? 0);
         s.gold -= amount;
         s.todayLedger.expenses += amount;
-        s.todayLedger.items.push({ label: 'Splátka úvěru Vorlů', amount: -amount });
+        s.todayLedger.items.push({ label: L('Splátka úvěru Vorlů', "Vorel loan repayment"), amount: -amount });
         s.flags.loanActive = 0;
-        chron(s, 'FINANCE', `Bankovní dům Vorlů si vybral ${amount} zl.`, 'warn');
+        chron(s, 'FINANCE', L(`Bankovní dům Vorlů si vybral ${amount} zl.`, `The Vorel banking house collected ${amount} g.`), 'warn');
         break;
       }
       case 'spy_check': {
         const f = (e.data?.faction as Faction) ?? 'EMPIRE';
         if (chance(s, 0.4)) {
           s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + 20);
-          chron(s, 'INTRIGUE', `Tobiášovi páni porovnali jeho opisy se skutečností. Lež prasklá (+20 podezření ${FACTION_INFO[f].short}).`, 'bad');
-        } else chron(s, 'INTRIGUE', 'Falešné knihy prošly. Tobiáš dostal pochvalu od svých pánů.', 'good');
+          chron(s, 'INTRIGUE', L(`Tobiášovi páni porovnali jeho opisy se skutečností. Lež prasklá (+20 podezření ${FACTION_INFO[f].short}).`, `Tobiáš's masters compared his copies with reality. The lie is exposed (+20 suspicion ${FACTION_INFO[f].short}).`), 'bad');
+        } else chron(s, 'INTRIGUE', L('Falešné knihy prošly. Tobiáš dostal pochvalu od svých pánů.', "The false books passed. Tobiáš was praised by his masters."), 'good');
         break;
       }
     }
@@ -921,7 +922,7 @@ function produce(s: GameState) {
         stealth: master?.trait === 'SILENT' || undefined,
       };
       s.stock.push(lot);
-      chron(s, 'WORKSHOP', `Hotovo: ${lotName(lot.itemId, lot.quality)} ×${lot.qty} (šarže #${lot.id}).`, 'neutral');
+      chron(s, 'WORKSHOP', L(`Hotovo: ${lotName(lot.itemId, lot.quality)} ×${lot.qty} (šarže #${lot.id}).`, `Done: ${lotName(lot.itemId, lot.quality)} ×${lot.qty} (batch #${lot.id}).`), 'neutral');
     }
   }
 }
@@ -939,17 +940,17 @@ function factionFinances(s: GameState) {
         fs.treasury -= coupon;
         s.gold += coupon;
         s.todayLedger.income += coupon;
-        s.todayLedger.items.push({ label: `Kupon dluhopisů ${FACTION_INFO[f].short}`, amount: coupon });
+        s.todayLedger.items.push({ label: L(`Kupon dluhopisů ${FACTION_INFO[f].short}`, `${FACTION_INFO[f].short} bond coupon`), amount: coupon });
         fs.defaulted = false;
       } else if (!fs.defaulted) {
         fs.defaulted = true;
-        chron(s, 'FINANCE', `${FACTION_INFO[f].name} nesplatila kupon dluhopisů! Jejich hodnota klesá na polovinu.`, 'bad');
+        chron(s, 'FINANCE', L(`${FACTION_INFO[f].name} nesplatila kupon dluhopisů! Jejich hodnota klesá na polovinu.`, `${FACTION_INFO[f].name} failed to pay the bond coupon! Their value drops by half.`), 'bad');
       }
     }
     if (fs.treasury < 0) {
       fs.morale = Math.max(5, fs.morale - 2);
       fs.troops = Math.max(20, fs.troops - 1);
-      if (s.day % 3 === 0) chron(s, 'WAR', `${FACTION_INFO[f].short}: žold se nevyplácí, vojáci dezertují.`, 'warn');
+      if (s.day % 3 === 0) chron(s, 'WAR', L(`${FACTION_INFO[f].short}: žold se nevyplácí, vojáci dezertují.`, `${FACTION_INFO[f].short}: pay isn't coming, soldiers are deserting.`), 'warn');
     }
     // Faction memory decays
     fs.recentFailures = Math.max(0, fs.recentFailures - 0.34);
@@ -987,7 +988,7 @@ function expireContracts(s: GameState) {
     if (!c.accepted || c.express) continue;
     const penalty = Math.min(9, 3 + missing * 1.5) * (c.delivered > 0 ? 0.6 : 1);
     s.factions[c.faction].trust = Math.max(0, s.factions[c.faction].trust - penalty);
-    chron(s, 'TRADE', `Propadla zakázka ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} (chybí ${missing} ks, důvěra −${penalty.toFixed(0)}).`, 'bad');
+    chron(s, 'TRADE', L(`Propadla zakázka ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} (chybí ${missing} ks, důvěra −${penalty.toFixed(0)}).`, `Order lapsed for ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} (${missing} pcs missing, trust −${penalty.toFixed(0)}).`), 'bad');
   }
   s.intel = s.intel.filter((i) => i.expiresDay >= s.day);
 }
@@ -1010,8 +1011,8 @@ function regroup(s: GameState) {
 
 /** Ends the current day: battle, production, economy, AI, events, endings. Pure. */
 export function endDay(state: GameState): ActionResult {
-  if (state.ending) return fail(state, 'Hra skončila.');
-  if (state.pendingEventId) return fail(state, 'Nejprve rozhodněte o události dne.');
+  if (state.ending) return fail(state, L('Hra skončila.', "The game is over."));
+  if (state.pendingEventId) return fail(state, L('Nejprve rozhodněte o události dne.', "First decide on today's event."));
   const s = clone(state);
   const log: string[] = [];
 
@@ -1019,7 +1020,7 @@ export function endDay(state: GameState): ActionResult {
   const wages = dailyWages(s);
   s.gold -= wages;
   s.todayLedger.expenses += wages;
-  s.todayLedger.items.push({ label: 'Mzdy, nájem, stráže a údržba', amount: -wages });
+  s.todayLedger.items.push({ label: L('Mzdy, nájem, stráže a údržba', "Wages, rent, guards and upkeep"), amount: -wages });
 
   if (s.lastStand) {
     const r = mutResolveLastStand(s);
@@ -1036,7 +1037,7 @@ export function endDay(state: GameState): ActionResult {
         chron(s, 'WAR', `${FACTION_INFO[op.attacker].name} zahajuje operaci: ${NODES[op.nodeId].name} (${op.stages.length} dny).`, 'neutral');
     } else {
       const report = mutResolveBattleDay(s);
-      const shattered = report.lines.filter((l) => l.tone === 'sabotage' && l.text.includes('stopy síry'));
+      const shattered = report.lines.filter((l) => l.tone === 'sabotage' && (l.text.includes('stopy síry') || l.text.includes('Traces of sulfur')));
       if (shattered.length) {
         s.flags.lastShatterDay = s.day;
         const victim = shattered[0].side;
@@ -1047,9 +1048,9 @@ export function endDay(state: GameState): ActionResult {
         report.outcome = outcome;
         const n = NODES[report.nodeId].name;
         const att = FACTION_INFO[report.attacker].short;
-        if (outcome === 'CAPTURED') chron(s, 'WAR', `${att} dobylo uzel ${n}! Fronta se posouvá.`, 'warn');
-        else if (outcome === 'REPELLED') chron(s, 'WAR', `Útok ${att} u ${n} odražen. Obránci přecházejí do protiútoku.`, 'warn');
-        else chron(s, 'WAR', `Pat u ${n}. Obě armády krvácí v zákopech.`, 'neutral');
+        if (outcome === 'CAPTURED') chron(s, 'WAR', L(`${att} dobylo uzel ${n}! Fronta se posouvá.`, `${att} captured node ${n}! The front moves.`), 'warn');
+        else if (outcome === 'REPELLED') chron(s, 'WAR', L(`Útok ${att} u ${n} odražen. Obránci přecházejí do protiútoku.`, `The ${att} attack at ${n} was repulsed. The defenders counter-attack.`), 'warn');
+        else chron(s, 'WAR', L(`Pat u ${n}. Obě armády krvácí v zákopech.`, `Stalemate at ${n}. Both armies bleed in the trenches.`), 'neutral');
       }
       s.reports.push(report);
       if (s.reports.length > 30) s.reports.shift();
@@ -1083,9 +1084,9 @@ export function endDay(state: GameState): ActionResult {
   s.balanceLog = [...(s.balanceLog ?? []), { day: s.day, v: Math.round(warTension(s).pressure * 1000) / 1000 }].slice(-90);
   if (!s.ending) {
     const priv = mutPayPrivilege(s);
-    if (priv) chron(s, 'FINANCE', priv, priv.startsWith('Výsada vítěze zanikla') ? 'warn' : 'good');
+    if (priv) chron(s, 'FINANCE', priv, (priv.startsWith('Výsada vítěze zanikla') || priv.startsWith("The winner's privilege has lapsed")) ? 'warn' : 'good');
     const made = mutSitesProduce(s);
-    if (made) chron(s, 'TRADE', made, made.includes('Stojí') ? 'warn' : 'good');
+    if (made) chron(s, 'TRADE', made, (made.includes('Stojí') || made.includes('Idle:')) ? 'warn' : 'good');
     const shop = mutLabourerShop(s);
     if (shop) chron(s, 'TRADE', shop, 'neutral');
   }
@@ -1102,7 +1103,7 @@ export function endDay(state: GameState): ActionResult {
   s.stats.peakGold = Math.max(s.stats.peakGold, s.gold);
   const last = s.reports[s.reports.length - 1];
   if (last && last.day === state.day) log.push(last.lines[0]?.text ?? '');
-  return { state: s, ok: true, message: log.join(' ') || `Den ${s.day} začíná.` };
+  return { state: s, ok: true, message: log.join(' ') || L(`Den ${s.day} začíná.`, `Day ${s.day} begins.`) };
 }
 
 // ---------------------------------------------------------------- forecasts for UI
@@ -1136,9 +1137,9 @@ export function exportSave(state: GameState): string {
 
 export function importSave(json: string): GameState {
   const parsed = JSON.parse(json) as { game?: string; version?: number; state?: GameState };
-  if (parsed.game !== 'balance-of-iron' || !parsed.state) throw new Error('Soubor není uložená hra Balance of Iron.');
+  if (parsed.game !== 'balance-of-iron' || !parsed.state) throw new Error(L('Soubor není uložená hra Balance of Iron.', "The file is not a saved Balance of Iron game."));
   const st = parsed.state;
-  if (typeof st.day !== 'number' || !st.factions || !st.workshops) throw new Error('Poškozená uložená hra.');
+  if (typeof st.day !== 'number' || !st.factions || !st.workshops) throw new Error(L('Poškozená uložená hra.', "Corrupted save."));
   return migrateSave(st);
 }
 

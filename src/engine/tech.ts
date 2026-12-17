@@ -4,6 +4,7 @@
 import { CATALOG, ITEM_IDS, RESOURCE_INFO } from './catalog';
 import type { GameState, ItemId, Labourer, Resource, WorkshopId } from './types';
 import { RESOURCES } from './types';
+import { L } from '../i18n';
 
 export const STARTING_TECH: ItemId[] = ['light_blades', 'halberds'];
 
@@ -108,20 +109,20 @@ export function mutLabourerShop(s: GameState): string | null {
     if (!need) continue;
     const p = s.prices[r];
     if (l.cheapOnly && p > RESOURCE_INFO[r].basePrice * CHEAP_LIMIT) {
-      skipped.push(`${RESOURCE_INFO[r].name} (drahé)`);
+      skipped.push(L(`${RESOURCE_INFO[r].name} (drahé)`, `${RESOURCE_INFO[r].name} (too dear)`));
       continue;
     }
     const afford = Math.floor(Math.max(0, s.gold - l.reserve) / p);
     const qty = Math.min(need, afford);
     if (qty <= 0) {
-      skipped.push(`${RESOURCE_INFO[r].name} (rezerva)`);
+      skipped.push(L(`${RESOURCE_INFO[r].name} (rezerva)`, `${RESOURCE_INFO[r].name} (reserve)`));
       continue;
     }
     const cost = qty * p;
     s.gold -= cost;
     s.materials[r] += qty;
     s.todayLedger.expenses += cost;
-    s.todayLedger.items.push({ label: `Nádeník: ${RESOURCE_INFO[r].name} ×${qty}`, amount: -cost });
+    s.todayLedger.items.push({ label: L(`Nádeník: ${RESOURCE_INFO[r].name} ×${qty}`, `Labourer: ${RESOURCE_INFO[r].name} ×${qty}`), amount: -cost });
     s.flags[`pressure_${r}`] = (s.flags[`pressure_${r}`] ?? 0) + Math.max(0, qty - 4);
     bought.push({ res: r, qty, cost });
   }
@@ -129,5 +130,5 @@ export function mutLabourerShop(s: GameState): string | null {
   if (!bought.length && !skipped.length) return null;
   const spent = bought.reduce((a, b) => a + b.cost, 0);
   const parts = bought.map((b) => `${RESOURCE_INFO[b.res].name} ×${b.qty}`).join(', ');
-  return `Nádeník nakoupil${parts ? `: ${parts} za ${spent} zl.` : ' nic.'}${skipped.length ? ` Vynechal: ${skipped.join(', ')}.` : ''}`;
+  return L(`Nádeník nakoupil${parts ? `: ${parts} za ${spent} zl.` : ' nic.'}${skipped.length ? ` Vynechal: ${skipped.join(', ')}.` : ''}`, `Labourer bought${parts ? `: ${parts} for ${spent} g` : ' nothing'}.${skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''}`);
 }
