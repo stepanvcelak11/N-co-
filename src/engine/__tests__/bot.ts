@@ -254,4 +254,4 @@ export const BALANCER_SHARK: BotStrategy = {
 };
 
 /** rng, day and gold after playGame(4242, SHARK, 30): must match in Czech and in English. */
-export const LANG_FINGERPRINT = [-1704593883, 31, 6157];
+export const LANG_FINGERPRINT = [-1704593883, 31, 5882];

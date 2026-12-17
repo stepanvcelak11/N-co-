@@ -1,22 +1,19 @@
 import { DayCard } from '../components/DayCard';
 import { VarietyCard } from '../components/VarietyCard';
 import { GENERAL_TRAITS } from '../engine/mods';
-import { BetCard } from '../components/BetCard';
 import { FrontNews } from '../components/FrontNews';
 import { PrivilegeCard } from '../components/PrivilegeCard';
-import { isKnown } from '../engine/tech';
 import { useEffect, useState } from 'react';
 import { STATUS } from '../theme';
-import { CATALOG, STAGE_INFO, contextMultiplier } from '../engine/catalog';
+import { STAGE_INFO } from '../engine/catalog';
 import { FACTION_INFO, nodes, currentStage, enemyOf } from '../engine/campaign';
 import { forecastBattle } from '../engine/simulation';
 import type { BattleReport, Faction, GameState } from '../engine/types';
-import { ITEM_IDS } from '../engine/catalog';
 import { useGame } from '../store/gameStore';
 import { SHORT, WarMap } from '../art/warMap';
 import { edgeLabel } from '../engine/scenarios';
 import { CHART, ForceBars } from '../art/charts';
-import { ItemIcon, Coin } from '../art/icons';
+import { Coin } from '../art/icons';
 import { InfoTip, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 import { L } from '../i18n';
 
@@ -65,9 +62,6 @@ export function MapView() {
   const reports = [...game.reports].reverse();
   const report = reports[reportIdx];
   const timeline = [...op.stages, ...Array.from({ length: op.extraDays }, () => 'ATTRITION' as const)];
-  const bestItems = ITEM_IDS.map((id) => ({ id, m: contextMultiplier(id, stage, node.terrain, game.weather, 'ATTACK') }))
-    .sort((a, b) => b.m - a.m)
-    .slice(0, 3);
   const hud = {
     title: `${FACTION_INFO[op.attacker].short} ⚔ ${node.name}`,
     sub: op.regroupDays > 0 ? L('přeskupení · útok začne zítra', 'regrouping · attack starts tomorrow') : `${L('Den', 'Day')} ${op.stageIndex + 1}/${total}: ${STAGE_INFO[stage].name}`,
@@ -129,7 +123,7 @@ export function MapView() {
           {tab === 'news' ? (
             <>
               <div className="mb-2">
-                <FrontNews game={game} compact={!wide} />
+                <FrontNews game={game} compact />
               </div>
               {report ? (
                 <>
@@ -146,7 +140,16 @@ export function MapView() {
                       <ForceBars report={report} />
                     </div>
                   )}
-                  <ReportLines report={report} max={wide ? 99 : 5} />
+                  <details className="group rounded border border-slate-edge bg-coal/30 px-1.5 py-1">
+                    <summary className="cursor-pointer list-none text-[10px] uppercase tracking-wide text-ash hover:text-parchment">
+                      <span className="group-open:hidden">▸ </span>
+                      <span className="hidden group-open:inline">▾ </span>
+                      {L('Průběh bitvy podrobně', 'Battle details')}
+                    </summary>
+                    <div className="mt-1">
+                      <ReportLines report={report} max={99} />
+                    </div>
+                  </details>
                 </>
               ) : (
                 <ForecastBlock att={fc.att} def={fc.def} attacker={op.attacker} />
@@ -188,69 +191,108 @@ export function MapView() {
       >
         <DayCard game={game} />
         <VarietyCard game={game} />
-        <div>
-          <div className="mb-1 flex flex-wrap gap-1">
-            {timeline.map((s, i) => {
-              const done = op.regroupDays === 0 && i < op.stageIndex;
-              const now = op.regroupDays === 0 && i === op.stageIndex;
-              return (
-                <span key={i} className={cx('rounded-sm border px-1.5 py-0.5 text-[10px] tab:text-[11px]', now ? 'border-brass bg-brass/15 text-brass' : done ? 'border-slate-edge text-ash line-through' : 'border-slate-edge text-parchment/95')}>
-                  {i + 1}. {STAGE_INFO[s].name}
-                </span>
-              );
-            })}
-            <InfoTip>{op.regroupDays > 0 ? L('Armády se přeskupují, bojovat se začne zítra.', 'The armies are regrouping; fighting starts tomorrow.') : STAGE_INFO[stage].desc}</InfoTip>
-          </div>
-          <div className="space-y-1">
-            {([op.attacker, defender] as Faction[]).map((f) => (
-              <SideRow key={f} game={game} f={f} attack={f === op.attacker} />
-            ))}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] text-ash tab:text-[11px]">
-            <span title={L('Dnes nejvíc zabírá', 'Works best today')}>✨</span>
-            {bestItems.map((b) => (
-              <span key={b.id} className="flex items-center gap-1 rounded border border-brass/40 bg-brass/5 py-0.5 pl-0.5 pr-1.5" title={CATALOG[b.id].name}>
-                <ItemIcon id={b.id} size={18} />
-                <span className="text-parchment">{CATALOG[b.id].short}</span>
-                {!isKnown(game, b.id) && <span title={L('Recept zatím neznáte (Rýsovna)', 'Recipe not known yet (drafting room)')}>🔒</span>}
-                <span className="font-mono text-brass">×{b.m.toFixed(1)}</span>
+        <div className="flex flex-wrap items-center gap-1">
+          {timeline.map((st, i) => {
+            const done = op.regroupDays === 0 && i < op.stageIndex;
+            const now = op.regroupDays === 0 && i === op.stageIndex;
+            return (
+              <span key={i} className={cx('rounded-sm border px-1.5 py-0.5 text-[10px] tab:text-[11px]', now ? 'border-brass bg-brass/15 text-brass' : done ? 'border-slate-edge text-ash line-through' : 'border-slate-edge text-parchment/95')}>
+                {i + 1}. {STAGE_INFO[st].name}
               </span>
-            ))}
-          </div>
+            );
+          })}
+          <InfoTip>{op.regroupDays > 0 ? L('Armády se přeskupují, bojovat se začne zítra.', 'The armies are regrouping; fighting starts tomorrow.') : STAGE_INFO[stage].desc}</InfoTip>
         </div>
-        <BetCard game={game} />
+        <ArmyCompare game={game} power={power} attacker={op.attacker} />
       </Panel>
       </div>
     </div>
   );
 }
 
-/** One compact line per side: morale, manpower and momentum as pills. */
-function SideRow({ game, f, attack }: { game: GameState; f: Faction; attack: boolean }) {
-  const fs = game.factions[f];
-  const e = fs.edge ?? 0;
-  const m = Math.round(fs.morale);
-  const g = game.generals?.[f];
+/** The two armies side by side: every row is one clearly named measure, bars grow outwards. */
+function ArmyCompare({ game, power, attacker }: { game: GameState; power: Record<Faction, number>; attacker: Faction }) {
+  const E = game.factions.EMPIRE;
+  const A = game.factions.ALLIANCE;
+  const tot = Math.max(1, power.EMPIRE + power.ALLIANCE);
+  const rows: { icon: string; label: string; tip: string; e: number; a: number; max: number; fmt: (v: number) => string }[] = [
+    {
+      icon: '⚔',
+      label: L('Síla na zítřek', 'Strength tomorrow'),
+      tip: L('Kolik z celkové síly obou armád připadne na stranu v zítřejším střetu. Vaše dodávky ji posunou.', "Each side's share of both armies' strength in tomorrow's clash. Your deliveries move it."),
+      e: (power.EMPIRE / tot) * 100,
+      a: (power.ALLIANCE / tot) * 100,
+      max: 100,
+      fmt: (v) => `${Math.round(v)}%`,
+    },
+    {
+      icon: '👥',
+      label: L('Vojáci', 'Soldiers'),
+      tip: L('Živá síla armády. Klesá ztrátami v boji, doplňuje se posilami.', "The army's manpower. Battle losses lower it, reinforcements refill it."),
+      e: E.troops,
+      a: A.troops,
+      max: Math.max(120, E.troops, A.troops),
+      fmt: (v) => `${Math.round(v)}`,
+    },
+    {
+      icon: '❤',
+      label: L('Morálka', 'Morale'),
+      tip: L('Chuť bojovat. Roste vítězstvími a dobrými zbraněmi, padá porážkami a sabotáží.', 'Will to fight. Victories and good arms raise it, defeats and sabotage lower it.'),
+      e: E.morale,
+      a: A.morale,
+      max: 100,
+      fmt: (v) => `${Math.round(v)}`,
+    },
+  ];
+  const side = (f: Faction) => {
+    const g = game.generals?.[f];
+    const e = game.factions[f].edge ?? 0;
+    return (
+      <div className={cx('min-w-0 flex-1', f === 'ALLIANCE' && 'text-right')}>
+        <div className="truncate font-display text-[13px] font-bold tab:text-sm" style={{ color: FACTION_INFO[f].color }}>
+          {f === attacker && game.operation.regroupDays === 0 ? '⚔ ' : ''}
+          {FACTION_INFO[f].short}
+        </div>
+        <div className={cx('flex flex-wrap gap-1', f === 'ALLIANCE' && 'justify-end')}>
+          {g && (
+            <Pill kind="muted" title={`${g.name}: ${GENERAL_TRAITS[g.trait].name}. ${GENERAL_TRAITS[g.trait].desc}`}>
+              {GENERAL_TRAITS[g.trait].icon} {GENERAL_TRAITS[g.trait].name}
+            </Pill>
+          )}
+          {Math.abs(e) >= 0.04 && (
+            <Pill kind={e > 0 ? 'good' : 'bad'} title={L('Válečná hybnost: vítězství posilují armádu, pomalu vyprchává.', 'War momentum: victories strengthen the army; it slowly fades.')}>
+              {e > 0 ? '▲' : '▼'} {edgeLabel(e)}
+            </Pill>
+          )}
+        </div>
+      </div>
+    );
+  };
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded px-1.5 py-1 text-[10px] tab:text-[11px]" style={{ background: `${FACTION_INFO[f].color}14`, boxShadow: `inset 3px 0 0 ${FACTION_INFO[f].color}` }}>
-      <b className="mr-auto" style={{ color: FACTION_INFO[f].color }}>
-        {attack ? '⚔' : '🛡'} {FACTION_INFO[f].short}
-      </b>
-      {g && (
-        <Pill kind="muted" title={`${g.name}: ${GENERAL_TRAITS[g.trait].name}. ${GENERAL_TRAITS[g.trait].desc}`}>
-          {GENERAL_TRAITS[g.trait].icon} {GENERAL_TRAITS[g.trait].name}
-        </Pill>
-      )}
-      <Pill kind={m < 40 ? 'bad' : m < 65 ? 'warn' : 'good'} title={L('Morálka', 'Morale')}>
-        ❤ {m}
-      </Pill>
-      <Pill kind="muted" title={L('Živá síla', 'Manpower')}>
-        👥 {Math.round(fs.troops)} %
-      </Pill>
-      <Pill kind={e >= 0.1 ? 'good' : e <= -0.08 ? 'bad' : 'muted'} title={L('Válečná hybnost: veteráni, sklady, velení. Roste vítězstvími, pomalu vyprchává.', 'War momentum: veterans, supplies, command. Grows with victories, slowly fades.')}>
-        {edgeLabel(fs.edge)} {e >= 0 ? '+' : ''}
-        {Math.round(e * 100)}%
-      </Pill>
+    <div className="rounded border border-slate-edge bg-coal/40 p-1.5">
+      <div className="mb-1 flex items-start gap-2">
+        {side('EMPIRE')}
+        {side('ALLIANCE')}
+      </div>
+      <div className="space-y-1.5">
+        {rows.map((r) => (
+          <div key={r.label} title={r.tip}>
+            <div className="text-center text-[10px] leading-tight text-ash tab:text-[11px]">
+              <span aria-hidden>{r.icon}</span> {r.label}
+            </div>
+            <div className="grid grid-cols-[2.2rem_1fr_1fr_2.2rem] items-center gap-1">
+              <span className="text-right font-mono text-[11px] text-parchment tab:text-xs">{r.fmt(r.e)}</span>
+              <div className="flex h-3 justify-end overflow-hidden rounded-l-full bg-[#0f0905]">
+                <div className="h-full rounded-l-full" style={{ width: `${Math.min(100, (r.e / r.max) * 100)}%`, background: CHART.EMPIRE }} />
+              </div>
+              <div className="h-3 overflow-hidden rounded-r-full bg-[#0f0905]">
+                <div className="h-full rounded-r-full" style={{ width: `${Math.min(100, (r.a / r.max) * 100)}%`, background: CHART.ALLIANCE }} />
+              </div>
+              <span className="font-mono text-[11px] text-parchment tab:text-xs">{r.fmt(r.a)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -260,8 +302,8 @@ function MapLegend() {
   return (
     <InfoTip label={L('legenda', 'legend')} className="relative">
       {L(
-        'Barva provincie = kdo ji drží (červená Impérium, zelená Aliance). Erb uprostřed = co v ní je, korunka = hlavní město, číslo pod názvem = denní příjem. Červená čára se zoubky = fronta, zoubky míří na obránce; velká šipka = útok. Žetony = armády: síla na zítřejší střet v %, pruh morálky, tečky = živá síla, pod nimi zbraně v arzenálu (žlutá tečka = i od vás). Tečkované čáry = zásobování z hlavních měst.',
-        'Province colour = who holds it (red Empire, green Alliance). Emblem = what is there, crown = capital, number under the name = daily income. Red toothed line = the front, the teeth point at the defender; big arrow = the attack. Counters = armies: strength for tomorrow\'s clash in %, morale bar, dots = manpower, weapons in the arsenal below (yellow dot = some are yours). Dotted lines = supply from the capitals.',
+        'Barva provincie = kdo ji drží (červená Impérium, zelená Aliance). Erb uprostřed = co v ní je, korunka = hlavní město, číslo pod názvem = denní příjem. Červená čára se zoubky = fronta, zoubky míří na obránce, 💥 = místo bitvy. Žetony = armády a jejich síla na zítřejší střet v %. Čtverečky nahoře = kolik provincií strana drží. Tečkované čáry = zásobování z hlavních měst.',
+        'Province colour = who holds it (red Empire, green Alliance). Emblem = what is there, crown = capital, number under the name = daily income. Red toothed line = the front, the teeth point at the defender, 💥 = where the battle is. Counters = armies and their strength in tomorrow\'s clash in %. Squares at the top = how many provinces a side holds. Dotted lines = supply from the capitals.',
       )}
     </InfoTip>
   );

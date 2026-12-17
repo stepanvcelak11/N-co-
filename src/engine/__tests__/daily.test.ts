@@ -18,10 +18,10 @@ function withMod(s: GameState, mod: DayModId): GameState {
 }
 
 describe('ráz dne a úkoly dne', () => {
-  it('první den je všední a má tři úkoly; první je pomoct slabší straně', () => {
+  it('první den je všední a má jednu výzvu: pomoct slabší straně', () => {
     const s = fresh();
     expect(dayMod(s)).toBe('CALM');
-    expect(s.daily?.goals.length).toBe(3);
+    expect(s.daily?.goals.length).toBe(1);
     expect(s.daily?.goals[0].kind).toBe('DELIVER');
     expect(s.daily?.goals[0].faction).toBe(weakerSide(s));
   });

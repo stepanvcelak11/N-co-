@@ -1,4 +1,4 @@
-// Dnešní den: today's character and the three goals with their rewards.
+// Dnešní den: today's character and the daily challenge with its reward.
 import { DAY_MODS, GOAL_INFO, dayMod, goalProgress, goalText, rewardText } from '../engine/daily';
 import type { GameState } from '../engine/types';
 import { cx } from './ui';
@@ -14,8 +14,8 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
       className="rounded-md border p-1.5 text-[10px] tab:p-2 tab:text-[11px]"
       style={{ borderColor: `${c}88`, background: `linear-gradient(110deg, ${c}2e, ${c}0a 55%, transparent)`, boxShadow: `inset 4px 0 0 ${c}` }}
     >
-      <div className="flex items-start gap-2">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-xl tab:h-10 tab:w-10" style={{ background: `${c}33`, boxShadow: `0 0 12px ${c}55` }} aria-hidden>
+      <div className={cx('flex gap-2', dayMod(game) === 'CALM' ? 'items-center' : 'items-start')}>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-lg" style={{ background: `${c}33`, boxShadow: `0 0 12px ${c}55` }} aria-hidden>
           {mod.icon}
         </span>
         <div className="min-w-0 flex-1">
@@ -24,14 +24,14 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
               {mod.name}
             </b>
           </div>
-          <p className={cx('leading-snug text-parchment/95', compact && 'line-clamp-2')}>{mod.text}</p>
+          {dayMod(game) !== 'CALM' && <p className="line-clamp-2 leading-snug text-parchment/95" title={mod.text}>{mod.text}</p>}
         </div>
       </div>
       {goals.length > 0 && (
         <>
           <div className="mt-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-ash">
             <span aria-hidden>🎯</span>
-            <span>{L('Úkoly', 'Goals')}</span>
+            <span>{L('Výzva dne', 'Daily challenge')}</span>
             <span className="h-px flex-1 bg-slate-edge" />
           </div>
           {compact ? (

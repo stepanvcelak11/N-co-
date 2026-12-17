@@ -1,9 +1,8 @@
 // "Zpravodaj z fronty": a few short sentences on what is happening at the front
 // and why, so the player does not have to decode bars and multipliers.
-import { CATALOG, STAGE_INFO, contextMultiplier } from './catalog';
+import { CATALOG, STAGE_INFO } from './catalog';
 import { FACTION_INFO, nodes, currentStage, enemyOf } from './campaign';
 import { warTension } from './advisor';
-import { knownItems } from './tech';
 import type { Faction, GameState, ItemId } from './types';
 import { L } from '../i18n';
 
@@ -70,14 +69,6 @@ export function frontNews(s: GameState): NewsLine[] {
     const st = currentStage(op);
     const total = op.stages.length + op.extraDays;
     out.push({ icon: '📍', text: L(`Dnes útočí ${short(att)}. Cíl: ${node.name}, den ${op.stageIndex + 1} z ${total}: ${STAGE_INFO[st].name}. ${short(def)} se brání.`, `${short(att)} attacks today. Target: ${node.name}, day ${op.stageIndex + 1} of ${total}: ${STAGE_INFO[st].name}. ${short(def)} defends.`), tone: 'info', side: att });
-    const known = knownItems(s);
-    const top = known
-      .map((id) => ({ id, m: Math.max(contextMultiplier(id, st, node.terrain, s.weather, 'ATTACK'), contextMultiplier(id, st, node.terrain, s.weather, 'DEFENSE')) }))
-      .filter((x) => x.m >= 1.1)
-      .sort((a, b) => b.m - a.m)
-      .slice(0, 2);
-    if (top.length) out.push({ icon: '💡', text: L(`Z vašich receptů se dnes nejvíc hodí: ${top.map((t) => CATALOG[t.id].name).join(', ')}.`, `Your recipes best suited for today: ${top.map((t) => CATALOG[t.id].name).join(', ')}.`), tone: 'good' });
-    else out.push({ icon: '💡', text: L('Žádný z vašich receptů se do dnešní fáze zvlášť nehodí. Možná je čas na Rýsovnu.', "None of your recipes particularly suits today's phase. Maybe it's time for the drafting room."), tone: 'warn' });
   }
 
   // 3. Outlook.

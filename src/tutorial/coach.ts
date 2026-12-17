@@ -188,9 +188,9 @@ export const COACH: CoachStep[] = [
   {
     id: 'daycard',
     day: 3,
-    title: L('Ráz dne a úkoly dne', 'Day character and daily goals'),
+    title: L('Ráz dne a výzva dne', 'Day character and daily challenge'),
     text: () =>
-      L('Nahoře na Mapě je karta Dnešní den. Každý den má jiný ráz (trhový den, Grimmův konvoj, noc bez měsíce…), který na den ohne jedno pravidlo. Pod ním jsou tři úkoly dne s odměnou, vyplácí se večer. Vedou vás k nástrojům, které byste jinak minuli, třeba k noční návštěvě u konkurence.', 'At the top of the Map is the Today card. Every day has its own character (market day, Grimm\'s convoy, a moonless night…) that bends one rule for the day. Below it are three daily goals with a reward, paid in the evening. They lead you to tools you would otherwise miss, such as a night visit to the competition.'),
+      L('Nahoře na Mapě je karta Dnešní den. Každý den má jiný ráz (trhový den, Grimmův konvoj, noc bez měsíce…), který na den ohne jedno pravidlo. Pod ním je výzva dne: těžší úkol se slušnou odměnou, vyplácí se večer. Nemusíte ji plnit, ale když válka drží rovnováhu, vyplatí se.', 'At the top of the Map is the Today card. Every day has its own character (market day, Grimm\'s convoy, a moonless night…) that bends one rule for the day. Below it is the daily challenge: a harder task with a decent reward, paid in the evening. You do not have to do it, but when the war is in balance it pays off.'),
     target: (c) => (c.view === 'map' ? 'day-card' : 'nav-map'),
   },
   {

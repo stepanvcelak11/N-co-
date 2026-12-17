@@ -5,9 +5,8 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 // arrow, the armies are counters like on a board game. The same drawing serves
 // upright (tablet/desktop: Impérium north) and lying (phones: Impérium west).
 import { BATTLE, CAPITAL, FACTION_INFO, NODES, nodes } from '../engine/campaign';
-import type { Faction, GameState, ItemId, Terrain } from '../engine/types';
+import type { Faction, GameState, Terrain } from '../engine/types';
 import { L, isEn } from '../i18n';
-import { ItemIcon } from './icons';
 
 const INK = '#3a2a18';
 const INK_SOFT = '#6b5638';
@@ -207,58 +206,25 @@ const Landscape = memo(function Landscape({ f, terrains }: { f: Frame; terrains:
 });
 
 // ---------------------------------------------------------------- tokens
-function armyInfo(game: GameState, f: Faction) {
-  const lots = game.arsenal.filter((a) => a.owner === f && a.fqty > 0.05);
-  const total = lots.reduce((a, l) => a + l.fqty, 0);
-  const mine = lots.filter((l) => l.fromPlayer).reduce((a, l) => a + l.fqty, 0);
-  const by = new Map<ItemId, number>();
-  for (const l of lots) by.set(l.itemId, (by.get(l.itemId) ?? 0) + l.fqty);
-  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id);
-  return { total, mine, top };
-}
 
-/** Army counter: who, strength share for tomorrow, morale bar, manpower pips, weapons. */
-function Token({ game, f, x, y, share, attack, k, chipUp }: { game: GameState; f: Faction; x: number; y: number; share: number | null; attack: boolean; k: number; chipUp: boolean }) {
-  const fs = game.factions[f];
+/** Army counter: who it is and how strong it is in tomorrow's clash (share of both armies). */
+function Token({ f, x, y, share, attack, k }: { f: Faction; x: number; y: number; share: number | null; attack: boolean; k: number }) {
   const color = TINT[f];
-  const morale = Math.max(0, Math.min(100, fs.morale));
-  const pips = Math.max(1, Math.min(12, Math.round(fs.troops / 9)));
-  const info = armyInfo(game, f);
-  const mc = morale < 40 ? '#ff5f4f' : morale < 65 ? '#ffae3d' : '#3fd68f';
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`} className="pointer-events-none">
-      <rect x="-66" y="-30" width="132" height="62" rx="9" fill="#000" opacity="0.25" transform="translate(3 4)" />
-      <rect x="-66" y="-30" width="132" height="62" rx="9" fill={color} stroke={INK} strokeWidth="2.5" />
-      <rect x="-62" y="-26" width="124" height="54" rx="6" fill="none" stroke={PAPER} strokeOpacity="0.55" strokeWidth="1.2" />
-      <text x="-44" y="10" textAnchor="middle" fontSize="28" fontFamily={FONT}>
+      <rect x="-56" y="-23" width="112" height="46" rx="9" fill="#000" opacity="0.25" transform="translate(3 4)" />
+      <rect x="-56" y="-23" width="112" height="46" rx="9" fill={color} stroke={INK} strokeWidth="2.5" />
+      <rect x="-52" y="-19" width="104" height="38" rx="6" fill="none" stroke={PAPER} strokeOpacity="0.55" strokeWidth="1.2" />
+      <text x="-36" y="9" textAnchor="middle" fontSize="24" fontFamily={FONT}>
         {attack ? '⚔' : '🛡'}
       </text>
-      <text x="-22" y="-11" fontSize="12.5" fontWeight="700" fill={PAPER} fontFamily={FONT}>
+      <text x="-18" y="-4" fontSize="12" fontWeight="700" fill={PAPER} fontFamily={FONT}>
         {FACTION_INFO[f].short}
       </text>
       {share !== null && (
-        <text x="58" y="9" textAnchor="end" fontSize="16" fontWeight="800" fill="#fff8e6" fontFamily={MONO}>
+        <text x="-18" y="15" fontSize="16" fontWeight="800" fill="#fff8e6" fontFamily={MONO}>
           {Math.round(share * 100)}%
         </text>
-      )}
-      <rect x="-22" y="0" width="40" height="6" rx="3" fill="#00000055" />
-      <rect x="-22" y="0" width={0.4 * morale} height="6" rx="3" fill={mc} />
-      {Array.from({ length: pips }, (_, i) => (
-        <circle key={i} cx={-19 + i * 6.6} cy="17" r="2.4" fill={PAPER} opacity="0.9" />
-      ))}
-      {info.total > 0.5 && (
-        <g transform={`translate(0 ${chipUp ? -46 : 46})`}>
-          <rect x={-(info.top.length * 10 + 26)} y="-12" width={info.top.length * 20 + 52} height="24" rx="12" fill={PAPER} stroke={INK} strokeWidth="1.5" />
-          {info.top.map((id, i) => (
-            <g key={id} transform={`translate(${-(info.top.length * 10 + 20) + i * 20} -10)`}>
-              <ItemIcon id={id} size={20} />
-            </g>
-          ))}
-          <text x={info.top.length * 10 + 20} y="5" textAnchor="end" fontSize="13" fontWeight="700" fill={INK} fontFamily={MONO}>
-            {Math.round(info.total)}
-          </text>
-          {info.mine > 0.5 && <circle cx={info.top.length * 10 + 26} cy="-10" r="5" fill="#ffcc4d" stroke={INK} strokeWidth="1.5" />}
-        </g>
       )}
     </g>
   );
@@ -316,7 +282,6 @@ export function WarMap({
   const progress = Math.max(-100, Math.min(100, op.progress));
   const tLine = fromId === fid ? seatT(fid) : tb + (seatT(fid) - tb) * Math.max(-0.4, Math.min(0.95, progress / 100));
   const toward = Math.sign(seatT(fid) - tb) || 1; // +t is toward the defender's side when 1
-  const sArrow = SEAT_S[fid] < 0.5 ? (portrait ? 0.8 : 0.86) : portrait ? 0.2 : 0.14;
   const k = Math.max(0.9, Math.min(1.25, unit * 0.9)); // tokens and seats: readable size
   const fsz = Math.max(15, 12.5 * unit); // label size: at least 12.5 CSS px
   const total = power ? Math.max(1, power.EMPIRE + power.ALLIANCE) : 0;
@@ -349,43 +314,40 @@ export function WarMap({
     const c = P(t + toward * 0.022, s);
     return pathOf([a, c, b]);
   });
-  // Attack arrow in the column of the attacked seat: it points at the node under attack.
   const sA = SEAT_S[fid];
-  const tTail = tLine - toward * (portrait ? 0.1 : 0.08);
-  const arrow = (() => {
-    const w0 = portrait ? 0.03 : 0.045;
-    const head = portrait ? 0.05 : 0.075;
-    const tHeadBase = tLine - toward * 0.045;
-    const pts: [number, number][] = [
-      P(tTail, sA - w0 * 0.6),
-      P(tHeadBase, sA - w0),
-      P(tHeadBase, sA - head),
-      P(tLine, sA),
-      P(tHeadBase, sA + head),
-      P(tHeadBase, sA + w0),
-      P(tTail, sA + w0 * 0.6),
-    ];
-    return pathOf(pts);
-  })();
   // The two armies face each other right across the front line, beside the seat.
-  const gap = portrait ? (34 * k + 10) / A : (68 * k + 10) / A;
-  const tAtt = Math.max(0.06, Math.min(0.94, tLine - toward * gap));
-  const tDef = Math.max(0.06, Math.min(0.94, tLine + toward * gap));
-  const clampY = (xy: [number, number]): [number, number] => (portrait ? xy : [xy[0], Math.max(36 * k, Math.min(H - 36 * k, xy[1]))]);
-  const [attX, attY] = clampY(P(tAtt, sArrow));
-  const [defX, defY] = clampY(P(tDef, sArrow));
+  // They stand in the middle of the map, just stepping aside if the contested seat is there.
+  const gap = portrait ? (26 * k + 8) / A : (60 * k + 8) / A;
+  const tAtt = Math.max(0.05, Math.min(0.95, tLine - toward * gap));
+  const tDef = Math.max(0.05, Math.min(0.95, tLine + toward * gap));
+  // Search outward from the centre for a column where neither counter covers any seat.
+  const sTok = (() => {
+    const hw = 58 * k, hh = 25 * k, rr = 27 * k + 14; // token half-size, seat ring radius
+    const seats = NODES.map((_, i) => P(seatT(i), SEAT_S[i]));
+    const clear = (sv: number) =>
+      [tAtt, tDef].every((t) => {
+        const [tx, ty] = P(t, sv);
+        return seats.every(([sx, sy]) => {
+          const dx = Math.max(0, Math.abs(sx - tx) - hw);
+          const dy = Math.max(0, Math.abs(sy - ty) - hh);
+          return dx * dx + dy * dy > rr * rr;
+        });
+      });
+    for (let d = 0; d <= 0.36; d += 0.01) {
+      if (clear(0.5 - d)) return 0.5 - d;
+      if (clear(0.5 + d)) return 0.5 + d;
+    }
+    return SEAT_S[fid] < 0.5 ? 0.8 : 0.2;
+  })();
+  const clampY = (xy: [number, number]): [number, number] => (portrait ? xy : [xy[0], Math.max(28 * k, Math.min(H - 28 * k, xy[1]))]);
+  const [attX, attY] = clampY(P(tAtt, sTok));
+  const [defX, defY] = clampY(P(tDef, sTok));
   // Army counters must not cover a seat's name: such a name goes above its medallion.
   const hitsToken = (x0: number, x1: number, y0: number, y1: number) =>
     [
       [attX, attY],
       [defX, defY],
-    ].some(([tx, ty]) => x1 > tx - 68 * k && x0 < tx + 68 * k && y1 > ty - 32 * k && y0 < ty + 34 * k) ||
-    (fighting && (() => {
-      // ...nor by the attack arrow.
-      const [ax0, ay0] = P(tTail, sA - 0.08);
-      const [ax1, ay1] = P(tLine, sA + 0.08);
-      return x1 > Math.min(ax0, ax1) && x0 < Math.max(ax0, ax1) && y1 > Math.min(ay0, ay1) && y0 < Math.max(ay0, ay1);
-    })());
+    ].some(([tx, ty]) => x1 > tx - 60 * k && x0 < tx + 60 * k && y1 > ty - 26 * k && y0 < ty + 28 * k);
   const [clX, clY] = P(tLine, sA);
   // Supply lines from each capital to the front.
   const supply = (['EMPIRE', 'ALLIANCE'] as Faction[]).map((x) => {
@@ -395,13 +357,12 @@ export function WarMap({
   });
   // Territory counts and income for the HUD.
   const held = (x: Faction) => game.nodeOwner.filter((o) => o === x).length;
-  const income = (x: Faction) => map.reduce((a, n) => a + (game.nodeOwner[n.id] === x ? n.income : 0), 0);
   const pctE = 50 + ((attacker === 'EMPIRE' ? 1 : -1) * op.progress) / 2;
   const hs = band / (narrow ? 96 : 74); // HUD scale
   // Narrow upright map: title, full-width bar, then stats in rows below.
   const R = narrow
-    ? { title: 20, bar: 29, sub: 66, name: 56, inc: 72, pow: 88, bw: 0.92 }
-    : { title: 22, bar: 31, sub: 62, name: 24, inc: 44, pow: 62, bw: 0.56 };
+    ? { title: 20, bar: 29, sub: 60, name: 76, inc: 92, pow: 92, bw: 0.92 }
+    : { title: 22, bar: 31, sub: 62, name: 26, inc: 50, pow: 62, bw: 0.5 };
   return (
     <div ref={box} className={portrait ? 'h-full w-full' : 'w-full'}>
       <svg
@@ -466,17 +427,21 @@ export function WarMap({
             return (
               <g key={x}>
                 <text x={tx} y={-band + R.name * hs} textAnchor={anchor} fontSize={(narrow ? 13 : 15) * hs} fontWeight="700" fill={x === 'EMPIRE' ? '#ff8a76' : '#5fe0a8'}>
-                  {FACTION_INFO[x].short} {held(x)}/7
+                  {FACTION_INFO[x].short}
                 </text>
-                <text x={tx} y={-band + R.inc * hs} textAnchor={anchor} fontSize={(narrow ? 11 : 12) * hs} fill="#cdb48a" fontFamily={MONO}>
-                  +{income(x)}
-                  {L(' zl./den', ' g/day')}
-                </text>
-                {power && (
-                  <text x={tx} y={-band + R.pow * hs} textAnchor={anchor} fontSize={(narrow ? 11 : 12) * hs} fill="#cdb48a" fontFamily={MONO}>
-                    {L('síla', 'power')} {Math.round((shareOf(x) ?? 0) * 100)}%
+                <g>
+                  <title>{L(`Území: ${held(x)} ze 7 provincií`, `Territory: ${held(x)} of 7 provinces`)}</title>
+                  {Array.from({ length: 7 }, (_, i) => {
+                    const sq = 10 * hs;
+                    const step = sq + 3 * hs;
+                    const own = i < held(x);
+                    const sx = left ? tx + i * step : tx - (i + 1) * step + 3 * hs;
+                    return <rect key={i} x={sx} y={-band + R.inc * hs - sq + 2 * hs} width={sq} height={sq} rx={2 * hs} fill={own ? TINT[x] : 'none'} stroke={own ? '#fff8e6' : '#8a6a3a'} strokeWidth={own ? 1 : 1.4} />;
+                  })}
+                  <text x={left ? tx + 7 * 13 * hs + 4 * hs : tx - 7 * 13 * hs - 4 * hs} y={-band + R.inc * hs} textAnchor={anchor} fontSize={(narrow ? 11 : 12) * hs} fill="#e9dfc7" fontFamily={MONO}>
+                    {held(x)}/7
                   </text>
-                )}
+                </g>
               </g>
             );
           })}
@@ -512,7 +477,6 @@ export function WarMap({
           {teeth.map((d, i) => (
             <path key={i} d={d} fill="#a3241a" />
           ))}
-          {fighting && <path d={arrow} fill={TINT[attacker]} fillOpacity="0.85" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />}
           {/* capture / repel marks on the edge */}
           {fromId !== fid &&
             [-BATTLE.winThreshold, BATTLE.winThreshold].map((th) => {
@@ -581,8 +545,8 @@ export function WarMap({
           );
         })}
         {/* armies */}
-        <Token game={game} f={defender} x={defX} y={defY} share={shareOf(defender)} attack={false} k={k} chipUp={portrait && tDef < tLine} />
-        <Token game={game} f={attacker} x={attX} y={attY} share={shareOf(attacker)} attack={fighting} k={k} chipUp={portrait && tAtt < tLine} />
+        <Token f={defender} x={defX} y={defY} share={shareOf(defender)} attack={false} k={k} />
+        <Token f={attacker} x={attX} y={attY} share={shareOf(attacker)} attack={fighting} k={k} />
         {fighting && (
           <g transform={`translate(${clX} ${clY}) scale(${k})`} className="pointer-events-none">
             <g className="animate-[clash_0.9s_ease-in-out_infinite]">

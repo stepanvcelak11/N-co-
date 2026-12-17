@@ -469,7 +469,17 @@ Cíl: aby se dvě hry nehrály stejně. Vše se losuje jen v „Nové válce“ 
 - **Počasí odstraněno.** Hráč stejně vyrábí podle toho, co armády objednávají, takže denní hod počasím byl jen šum. Zůstala zima: od 31. dne (a v horském průsmyku) bez zimní výstroje ztráty; událost Ledová noc přichází v zimě. Starší uložené hry se převedou na jasno.
 - Válka bez počasí byla méně rozhodná (nečinný hráč viděl pád města ve 33 % místo 47 % her), proto denní šum bitvy 7→8 a hybnost za vítězství 0,03→0,04 (teď 53 %).
 
-## 24. Nápady do budoucna
+## 24. Méně čtení, víc obrazu (18. iterace)
+Hráč: „strašně moc textů, všechno musím číst“. Zásada: každé číslo má ikonu a jméno, podrobnosti jsou schované za ⓘ nebo rozbalovačem.
+- **Mapa:** armády stojí uprostřed mapy u fronty a uhnou jen tak, aby nezakryly žádný uzel. Žeton ukazuje jen stranu a sílu v %. Šipka útoku zmizela (místo bitvy značí 💥). V hlavičce je území jako 7 čtverečků (kolik provincií strana drží) a průběh bitvy jako pruh. Příjem a „síla“ z hlavičky zmizely.
+- **Panel Dnes:** ráz dne (text jen když není všední den), **jedna výzva dne** místo tří úkolů (těžší, 70–180 zl., nejčastěji dodat 5–8 ks slabší straně; první dva dny vždy dodávka), tajná zakázka, fáze operace a zrcadlové porovnání armád: síla na zítřek, vojáci, morálka, každý řádek pojmenovaný. Zmizely „dnes se nejvíc hodí“ zbraně, hráč stejně vyrábí podle zakázek. Sázky se přestěhovaly do Města.
+- **Hlášení:** zpravodajství má nejvýš 3 věty, podrobný průběh bitvy je pod rozbalovačem.
+- **Sklad:** šarže jsou dlaždice (ikona, ×počet, tečky = čekající zakázka). Klepnutím se ukáže pruh s prodejem ve městě a na černém trhu.
+- **Audienční síň:** místo budíků s ručkou přes číslo čtyři pojmenované pruhy (důvěra, podezření, pokladna, dluhopisy). Karty zakázek mají tmavé pozadí, barva zůstala jen v proužku. Pult zpravodajství je kartový: Grimmova slévárna (stav, přebrané zakázky, úbytek důvěry, síla, noční návštěva s šancí), zachycené zprávy jako „🦅 → ⚓ + cena“, zametání stop (kruh podezření a dvě dlaždice akcí s účinkem, rizikem a cenou), dluhopisy jako štos listin s denním úrokem. Každá sekce má ⓘ.
+- **Město:** zdroje surovin bez výpočtu návratnosti, větší karty přes celou výšku. Nákup surovin (Správa) a stavba zdrojů (Město) jsou oddělené, na trhu zbyl jen štítek 🏭 +N/den.
+- **Správa:** popisky „skladem / koupit / prodat 5“, u mistrů „věrnost“, „/den“, „% rychleji“ a strana sympatií slovem. Stráž je nahoře jako karta se štíty a jmény výhod.
+
+## 25. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

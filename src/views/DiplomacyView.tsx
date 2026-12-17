@@ -7,14 +7,13 @@ import { MOOD_INFO, envoyLine, envoyMood } from '../engine/envoys';
 import { ESPIONAGE, forgerCost } from '../engine/espionage';
 import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel } from '../engine/simulation';
 import { inspectionRisk, RIVAL, rivalTrustDrain } from '../engine/rival';
-import { DIFFICULTY } from '../engine/difficulty';
 import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
 import { WORKSHOPS } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { EnvoyPortrait } from '../art/portraits';
-import { Dial, CHART } from '../art/charts';
+import { CHART, Ring } from '../art/charts';
 import { ItemIcon, Coin } from '../art/icons';
-import { Btn, DeadlinePill, Empty, InfoTip, Meter, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
+import { Btn, DeadlinePill, Empty, InfoTip, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
 import { LotTags } from './WorkshopView';
 import { L, GOLD } from '../i18n';
 
@@ -35,8 +34,9 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
   const inTime = plan ? plan.fits && plan.finishDay <= c.deadlineDay : true;
   return (
     <li
-      className={cx('rounded border p-1.5', c.express ? 'border-warn/60 bg-warn/10' : c.accepted ? '' : 'border-slate-edge bg-slate-raised/40')}
-      style={{ boxShadow: `inset 3px 0 0 ${c.express ? '#ffae3d' : fc}`, ...(c.accepted && !c.express ? { borderColor: `${fc}99`, background: `${fc}14` } : {}) }}
+      className="rounded border bg-[#1a1009] p-1.5"
+      title={c.note}
+      style={{ boxShadow: `inset 4px 0 0 ${c.express ? '#ffae3d' : fc}`, borderColor: c.express ? '#ffae3d99' : c.accepted ? `${fc}99` : '#6b4e2c' }}
     >
       <div className="flex items-center gap-1.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-edge bg-[#1a1009]">
@@ -82,7 +82,6 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
           <DeadlinePill days={left} />
         </span>
       </div>
-      <p className="mt-0.5 text-[10px] italic text-ash">{c.note}</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {!c.accepted && !c.express && (
           <span data-tut={`sign-${c.faction}`} className="inline-flex">
@@ -173,18 +172,16 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
           <p className="mt-0.5 text-[10px] italic leading-snug text-parchment/95 tab:text-[11px]">{envoyLine(game, f)}</p>
         </div>
       </div>
-      <div className="mt-1.5 flex items-start justify-around">
-        <Dial value={fs.trust} color={CHART[f]} label={L("Důvěra", "Trust")} danger={fs.trust < 15} />
-        <Dial value={fs.suspicion} color={fs.suspicion >= 70 ? '#ef5a44' : '#f08a24'} label={L("Podezření", "Suspicion")} danger={fs.suspicion >= 85} />
-      </div>
-      <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1">
-        <Meter value={Math.max(0, fs.treasury)} max={15000} color="#e8b04a" label={L("Pokladna", "Treasury")} right={`${fmt(fs.treasury)} ${GOLD}`} />
-        <Meter value={fs.bondsHeld} max={8000} color="#d2be96" label={L("Vaše dluhopisy", "Your bonds")} right={`${fmt(fs.bondsHeld)}${fs.defaulted ? ' ⚠' : ''}`} />
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        <StatBar icon="🤝" label={L('Důvěra', 'Trust')} value={fs.trust} color={CHART[f]} tip={L('Jak moc vám strana věří. Vysoká důvěra = lepší ceny a víc zakázek, pod 15 přestane obchodovat.', 'How much the side trusts you. High trust = better prices and more orders; below 15 it stops trading.')} />
+        <StatBar icon="🔍" label={L('Podezření', 'Suspicion')} value={fs.suspicion} color={suspColor(fs.suspicion)} tip={L('Jak moc tuší, že zbrojíte i nepříteli. Na 100 vás obviní. Snížíte ho na Pultu zpravodajství.', 'How strongly they suspect you also arm the enemy. At 100 they accuse you. Lower it at the Intelligence desk.')} />
+        <StatBar icon="💰" label={L('Pokladna', 'Treasury')} value={Math.min(100, (Math.max(0, fs.treasury) / 15000) * 100)} shown={fmt(fs.treasury)} color="#e8b04a" tip={L('Kolik zlata má armáda na zaplacení vašich dodávek. Prázdná pokladna platí dluhopisy.', "How much gold the army has to pay for your deliveries. An empty treasury pays in bonds.")} />
+        <StatBar icon="📜" label={L('Vaše dluhopisy', 'Your bonds')} value={Math.min(100, (fs.bondsHeld / 8000) * 100)} shown={`${fmt(fs.bondsHeld)}${fs.defaulted ? ' ⚠' : ''}`} color="#d2be96" tip={L('Půjčili jste této straně. Každý den vám platí úrok, na konci války ho splatí (poražený nemusí).', 'You lent this side money. It pays you interest every day and repays at the end of the war (the loser may not).')} />
       </div>
       {exposed && <p className="mt-1 rounded border border-empire/60 bg-empire/10 p-1 text-[10px] text-[#f0a69c]">{L(`Odhalen! Frakce s vámi neobchoduje do ${fs.exposedUntil}. dne.`, `Exposed! The faction won't trade with you until day ${fs.exposedUntil}.`)}</p>}
       <div className="mt-2 mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
         <span>{L('Zakázky', 'Orders')} ({contracts.length})</span>
-        <span className="normal-case">{L('nepodepsané nabídky propadají bez sankce', "unsigned offers lapse without penalty")}</span>
+        <InfoTip>{L('Nabídku podepište, pak vyrobte a dodejte do termínu. Nepodepsané nabídky propadají bez sankce. Expres platí +50 %, ale chce zboží hned.', 'Sign an offer, then make and deliver it before the deadline. Unsigned offers lapse without penalty. Express pays +50 % but wants the goods right away.')}</InfoTip>
       </div>
       {contracts.length ? <ul className="space-y-1">{contracts.map((c) => <ContractCard key={c.id} c={c} game={game} />)}</ul> : <Empty>{L('Žádné zakázky.', "No orders.")}</Empty>}
     </Panel>
@@ -199,35 +196,56 @@ function RivalBox({ game }: { game: GameState }) {
   const convoy = isMod(game, 'GRIMM_CONVOY');
   const shut = r.sabotagedUntil > game.day;
   const rep = Math.round(r.reputation);
+  const odds = Math.round((RIVAL.sabotageSuccess + (convoy ? 0.15 : 0)) * 100);
   return (
-    <div data-tut="intel" className="rounded border border-[#5d4b7a]/60 bg-[#5d4b7a]/10 p-1.5">
-      <div className="flex items-center gap-1">
-        <span className="text-base">🏭</span>
-        <span className="font-display text-xs text-[#c9b5ec]">{r.name}</span>
-        {r.cartel && <Tag color="#e8b04a">{L('kartel', "cartel")}</Tag>}
-        {shut && <Tag color="#34b98b">{L(`stojí do ${r.sabotagedUntil}. d`, `idle until day ${r.sabotagedUntil}`)}</Tag>}
-        <span className="ml-auto text-[10px] text-ash">{DIFFICULTY[game.difficulty].name}</span>
+    <div data-tut="intel" className="rounded border border-[#8f7bb8]/60 bg-[#1a1009] p-1.5" style={{ boxShadow: 'inset 4px 0 0 #8f7bb8' }}>
+      <div className="flex items-center gap-2">
+        <span className={cx('relative grid h-12 w-12 shrink-0 place-items-center rounded-full text-2xl', shut ? 'grayscale' : '')} style={{ background: 'radial-gradient(circle at 35% 30%, #8f7bb855, #120b06)', boxShadow: 'inset 0 0 0 2px #8f7bb8aa' }} aria-hidden>
+          🏭
+          {!shut && <span className="absolute -top-1 right-0 animate-pulse text-xs opacity-80">💨</span>}
+          {shut && <span className="absolute -top-1 right-0 text-[10px] text-[#9fe0bf]">zZ</span>}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
+            <span className="truncate font-display text-[13px] text-[#d9c8f5]">{r.name}</span>
+            <InfoTip>
+              {L(
+                'Konkurenční slévárna. Když nabídku nepodepíšete včas, Grimmovi ji přeberou. Čím vyšší jejich síla, tím víc vám ukusují důvěru u vyslanců. Noční návštěvou je na pár dní zastavíte; nezdar přidá podezření u obou stran.',
+                "A rival foundry. If you don't sign an offer in time, the Grimms take it. The stronger they are, the more they eat into your trust with the envoys. A night visit stops them for a few days; a failure adds suspicion with both sides.",
+              )}
+            </InfoTip>
+            {r.cartel && <Tag color="#e8b04a">{L('kartel', 'cartel')}</Tag>}
+          </div>
+          <div className="mt-0.5 flex flex-wrap gap-1">
+            <Pill kind={shut ? 'good' : 'warn'}>{shut ? L(`💤 stojí do ${r.sabotagedUntil}. dne`, `💤 idle until day ${r.sabotagedUntil}`) : L('🔥 pracuje', '🔥 working')}</Pill>
+            <Pill kind="muted" title={L('Nabídky, které vám Grimmovi přebrali', 'Offers the Grimms took from you')}>
+              📄 {r.contractsTaken}
+            </Pill>
+            {!shut && (
+              <Pill kind="bad" title={L('Kolik důvěry u vyslanců denně ztrácíte kvůli Grimmům', 'Trust you lose with the envoys each day because of the Grimms')}>
+                🤝 −{rivalTrustDrain(game).toFixed(1)}/{L('den', 'day')}
+              </Pill>
+            )}
+          </div>
+        </div>
       </div>
-      <div className="mt-1">
-        <Meter value={rep} color={rep > 60 ? '#ee5f4c' : '#8f7bb8'} label={L("Pověst konkurence", "Competitor's reputation")} right={`${rep} %`} />
+      <div className="mt-1.5">
+        <StatBar icon="⚒" label={L('Síla konkurence', "Rival's strength")} value={rep} color={rep > 60 ? '#ee5f4c' : '#8f7bb8'} tip={L('Pověst Grimmů. Roste s každou přebranou zakázkou.', "The Grimms' reputation. It grows with every order they take.")} />
       </div>
-      <p className="mt-0.5 text-[10px] leading-snug text-ash">
-        {shut
-          ? L('Výhně Grimmů vychladly. Nepodepsané nabídky jsou dočasně v bezpečí.', "The Grimm forges have gone cold. Unsigned offers are safe for now.")
-          : L(`Grimmovi odchytávají nepodepsané nabídky (${r.contractsTaken} dosud) a jejich pověst ukusuje důvěru vyslanců (−${rivalTrustDrain(game).toFixed(2)}/den).`, `The Grimms snap up unsigned offers (${r.contractsTaken} so far) and their reputation nibbles at the envoys' trust (−${rivalTrustDrain(game).toFixed(2)}/day).`)}
-      </p>
-      <Btn
-        small
-        variant="warn"
-        className="mt-1 w-full"
-        disabled={cooldown > 0 || game.gold < cost || shut}
-        onClick={() => run(sabotageRival, 'hammer')}
-        title={L(`${Math.round((RIVAL.sabotageSuccess + (convoy ? 0.15 : 0)) * 100)} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`, `${Math.round((RIVAL.sabotageSuccess + (convoy ? 0.15 : 0)) * 100)} % success (+10 % with a Discreet master). Failure: +8 suspicion with both.`)}
-      >
-        {cooldown > 0 ? L(`🌙 Noční návštěva za ${cooldown} d`, `🌙 Night visit in ${cooldown} d`) : <CostLabel label={L("🌙 Noční návštěva u Grimmů", "🌙 Night visit to the Grimms")} cost={cost} />}
+      <Btn small variant="warn" className="mt-1.5 w-full" disabled={cooldown > 0 || game.gold < cost || shut} onClick={() => run(sabotageRival, 'hammer')} title={L(`${odds} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`, `${odds} % success (+10 % with a Discreet master). Failure: +8 suspicion with both.`)}>
+        {cooldown > 0 ? L(`🌙 Noční návštěva za ${cooldown} d`, `🌙 Night visit in ${cooldown} d`) : <CostLabel label={L(`🌙 Noční návštěva · ${odds} %`, `🌙 Night visit · ${odds} %`)} cost={cost} />}
       </Btn>
-      {convoy && !shut && <p className="mt-1 rounded bg-[#ff5f4f22] px-1.5 py-0.5 text-[10px] text-[#f3c0b8]">🛒 {L('Grimmův konvoj: dnes za poloviční cenu, bez čekání a s vyšší šancí.', "Grimm's convoy: today at half price, no waiting and a better chance.")}</p>}
+      {convoy && !shut && <p className="mt-1 rounded bg-[#ff5f4f22] px-1.5 py-0.5 text-[10px] text-[#f3c0b8]">🛒 {L('Grimmův konvoj: dnes za poloviční cenu a s vyšší šancí.', "Grimm's convoy: half price today, with a better chance.")}</p>}
     </div>
+  );
+}
+
+/** Small faction badge for the flow graphics. */
+function Side({ f }: { f: Faction }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-semibold" style={{ background: `${CHART[f]}26`, color: CHART[f], boxShadow: `inset 0 0 0 1px ${CHART[f]}66` }}>
+      {f === 'EMPIRE' ? '🦅' : '⚓'} {FACTION_INFO[f].short}
+    </span>
   );
 }
 
@@ -235,81 +253,162 @@ function IntelDesk({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const cost = forgerCost(game);
   return (
-    <Panel icon="🕯️" title={L("Pult zpravodajství", "Intelligence desk")} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
+    <Panel icon="🕯️" title={L('Pult zpravodajství', 'Intelligence desk')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-2 overflow-y-auto p-1.5 tab:p-2">
       <RivalBox game={game} />
+
       <div>
-        <SectionHead icon="🕯" color="#c08cff" title={L("Zpravodajské střípky", "Intelligence fragments")} hint={L("prodejte zprávu soupeři té strany, o které je", "sell a report to the rival of the side it's about")} />
+        <SectionHead
+          icon="🕯"
+          color="#c08cff"
+          title={L('Zachycené zprávy', 'Intercepted reports')}
+          info={L(
+            `Když strana objedná strategickou zbraň, dozvíte se to. Zprávu prodáte jejímu nepříteli: kupec má v další fázi bitvy +15 %. ${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko, že se to provalí (+${ESPIONAGE.intelLeakAmount} podezření u zrazené strany).`,
+            `When a side orders a strategic weapon, you hear about it. Sell the report to its enemy: the buyer gets +15 % in the next battle phase. ${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % risk it leaks (+${ESPIONAGE.intelLeakAmount} suspicion with the betrayed side).`,
+          )}
+        />
         {game.intel.length === 0 ? (
-          <Empty>{L('Když frakce objedná strategické vybavení (pontony, praky, beranidla, pláty, šifry), dozvíte se o tom.', 'When a faction orders strategic equipment (pontoons, catapults, rams, plates, ciphers), you will hear about it.')}</Empty>
+          <Empty>{L('Zatím žádné. Přijdou, až některá strana objedná pontony, praky, beranidla, pláty nebo šifry.', 'None yet. They come when a side orders pontoons, catapults, rams, plate or ciphers.')}</Empty>
         ) : (
-          <ul className="space-y-1">
+          <ul className="grid gap-1 sm:grid-cols-2">
             {game.intel.map((i) => {
               const buyer = enemyOf(i.about);
               return (
-                <li key={i.id} className="rounded border border-slate-edge bg-[#22160c] p-1.5 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${CHART[buyer]}` }}>
-                  <p className="italic text-parchment/90">„{i.text}“</p>
-                  <div className="mt-1 flex items-center gap-1">
-                    <Tag color={FACTION_INFO[i.about].color}>o {FACTION_INFO[i.about].short}</Tag>
-                    <span className="text-[10px] text-ash">{L(`platí do ${i.expiresDay}. dne`, `valid until day ${i.expiresDay}`)}</span>
-                    <Btn small className="ml-auto" variant={buyer === 'EMPIRE' ? 'empire' : 'alliance'} disabled={isExposed(game, buyer)} onClick={() => run((s) => sellIntel(s, i.id), 'coins')}>
-                      <CostLabel label={L(`Prodat → ${FACTION_INFO[buyer].short}`, `Sell → ${FACTION_INFO[buyer].short}`)} cost={i.value} />
-                    </Btn>
+                <li key={i.id} className="rounded border border-slate-edge bg-[#1a1009] p-1.5" title={i.text}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-[#c08cff]/50 bg-[#c08cff]/10">{i.itemId ? <ItemIcon id={i.itemId} size={26} /> : <span className="text-lg">🕯</span>}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1 text-[10px]">
+                        <Side f={i.about} />
+                        <span className="text-ash">➜</span>
+                        <Side f={buyer} />
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-ash">⏳ {L(`do ${i.expiresDay}. dne`, `until day ${i.expiresDay}`)}</div>
+                    </div>
                   </div>
+                  <Btn small className="mt-1 w-full" variant={buyer === 'EMPIRE' ? 'empire' : 'alliance'} disabled={isExposed(game, buyer)} onClick={() => run((s) => sellIntel(s, i.id), 'coins')}>
+                    <CostLabel label={L(`Prodat ${FACTION_INFO[buyer].short}`, `Sell to ${FACTION_INFO[buyer].short}`)} cost={i.value} />
+                  </Btn>
                 </li>
               );
             })}
           </ul>
         )}
-        <div className="mt-1 text-[10px] text-ash">{L('Jak funguje prodej zpráv', 'How selling intel works')}<InfoTip>{L('Kupec získá +15 % v příští fázi bitvy. ', "The buyer gains +15 % in the next battle phase. ")} {L(`${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+${ESPIONAGE.intelLeakAmount} podezření u zrazené strany).`, `${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % risk of a leak (+${ESPIONAGE.intelLeakAmount} suspicion with the betrayed side).`)}</InfoTip></div>
       </div>
+
       <div>
-        <SectionHead icon="🔍" color="#ffae3d" title={L("Manipulace s podezřením", "Managing suspicion")} hint={L(`padělatel −${ESPIONAGE.forgerReduction} · důkazy −${ESPIONAGE.plantReduction} (riziko) · při 100 % vás obviní`, `forger −${ESPIONAGE.forgerReduction} · evidence −${ESPIONAGE.plantReduction} (risk) · at 100 % they accuse you`)} />
-        <div className="grid grid-cols-2 gap-1">
-          {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => (
-            <div key={f} className="space-y-1 rounded border p-1.5" style={{ borderColor: `${CHART[f]}55`, background: `${CHART[f]}0f`, boxShadow: `inset 3px 0 0 ${CHART[f]}` }}>
-              <div className="flex items-center justify-between text-[10px] font-semibold" style={{ color: CHART[f] }}>
-                <span>{FACTION_INFO[f].short}</span>
-                <span className="font-mono" style={{ color: suspColor(game.factions[f].suspicion) }}>
-                  🔍 {Math.round(game.factions[f].suspicion)} %
-                </span>
+        <SectionHead
+          icon="🧹"
+          color="#ffae3d"
+          title={L('Zametání stop', 'Covering your tracks')}
+          info={L(
+            `Podezření roste, když zbrojíte oběma stranám nebo sabotujete. Na 100 vás strana obviní. Padělatel přepíše účetní knihy (−${ESPIONAGE.forgerReduction}, příště zdraží). Podstrčené důkazy svedou vinu na důstojníka (−${ESPIONAGE.plantReduction}), ale v ${Math.round(ESPIONAGE.plantBackfire * 100)} % se to provalí.`,
+            `Suspicion grows when you arm both sides or sabotage. At 100 the side accuses you. A forger rewrites the ledgers (−${ESPIONAGE.forgerReduction}, dearer next time). Planted evidence pins the blame on an officer (−${ESPIONAGE.plantReduction}), but ${Math.round(ESPIONAGE.plantBackfire * 100)} % of the time it backfires.`,
+          )}
+        />
+        <div className="grid grid-cols-2 gap-1.5">
+          {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => {
+            const v = Math.round(game.factions[f].suspicion);
+            return (
+              <div key={f} className="rounded border border-slate-edge bg-[#1a1009] p-1.5" style={{ boxShadow: `inset 4px 0 0 ${CHART[f]}` }}>
+                <div className="flex items-center gap-2">
+                  <Ring value={v} max={100} size={46} color={suspColor(v)}>
+                    <span className="font-mono text-[12px] font-bold" style={{ color: suspColor(v) }}>
+                      {v}
+                    </span>
+                  </Ring>
+                  <div className="min-w-0">
+                    <Side f={f} />
+                    <div className="mt-0.5 text-[10px] text-ash">🔍 {L('podezření', 'suspicion')}</div>
+                  </div>
+                </div>
+                <div className="mt-1 grid grid-cols-2 gap-1">
+                  <ActionTile icon="🖋" title={L('Padělatel', 'Forger')} effect={`−${ESPIONAGE.forgerReduction}`} cost={cost} disabled={game.gold < cost || v <= 0} onClick={() => run((s) => hireForger(s, f), 'paper')} />
+                  <ActionTile icon="🗂" title={L('Důkazy', 'Evidence')} effect={`−${ESPIONAGE.plantReduction}`} risk={`${Math.round(ESPIONAGE.plantBackfire * 100)} %`} cost={ESPIONAGE.plantCost} disabled={game.gold < ESPIONAGE.plantCost || v <= 0} onClick={() => run((s) => plantEvidence(s, f), 'paper')} />
+                </div>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#0f0905]">
-                <div className="h-full rounded-full" style={{ width: `${game.factions[f].suspicion}%`, background: suspColor(game.factions[f].suspicion) }} />
-              </div>
-              <Btn small className="w-full" disabled={game.gold < cost} onClick={() => run((s) => hireForger(s, f), 'paper')} title={L("Padělatel účetních knih: −20 podezření", "Ledger forger: −20 suspicion")}>
-                <CostLabel label={L("🖋 Padělatel", "🖋 Forger")} cost={cost} />
-              </Btn>
-              <Btn small variant="warn" className="w-full" disabled={game.gold < ESPIONAGE.plantCost} onClick={() => run((s) => plantEvidence(s, f), 'paper')} title={L("Podstrčit důkazy zkorumpovanému důstojníkovi: −30 podezření, 25 % riziko prozrazení", "Plant evidence on a corrupt officer: −30 suspicion, 25 % risk of exposure")}>
-                <CostLabel label={L("🗂 Důkazy", "🗂 Evidence")} cost={ESPIONAGE.plantCost} />
-              </Btn>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
+
       <div>
-        <SectionHead icon="📜" color="#ffcc4d" title={L("Válečné dluhopisy", "War bonds")} hint={L(`kupon ${ECONOMY.bondCoupon * 100} % denně`, `coupon ${ECONOMY.bondCoupon * 100} % a day`)} />
-        <div className="grid grid-cols-2 gap-1">
-          {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => (
-            <div key={f} className="space-y-1 rounded border p-1.5" style={{ borderColor: `${CHART[f]}55`, background: `${CHART[f]}0f`, boxShadow: `inset 3px 0 0 ${CHART[f]}` }}>
-              <div className="flex items-center justify-between text-[10px] font-semibold" style={{ color: CHART[f] }}>
-                <span>{FACTION_INFO[f].short}</span>
-                <span className="flex items-center gap-0.5 font-mono text-[#ffcc4d]">
-                  <Coin size={10} />
-                  {fmt(game.factions[f].bondsHeld)}
-                </span>
+        <SectionHead
+          icon="📜"
+          color="#ffcc4d"
+          title={L('Válečné dluhopisy', 'War bonds')}
+          info={L(
+            `Půjčíte straně ${fmt(ECONOMY.bondTranche)} zl. Každý den vám vyplácí ${ECONOMY.bondCoupon * 100} % úrok a její pokladna zesílí. Odprodej vrátí 90 %. Kupovat jde jen při důvěře aspoň 30. Když strana zbankrotuje, vrátí jen polovinu.`,
+            `You lend a side ${fmt(ECONOMY.bondTranche)} g. It pays you ${ECONOMY.bondCoupon * 100} % interest every day and its treasury grows stronger. Selling back returns 90 %. You can only buy with trust of at least 30. If the side goes bankrupt, it repays only half.`,
+          )}
+        />
+        <div className="grid grid-cols-2 gap-1.5">
+          {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => {
+            const held = game.factions[f].bondsHeld;
+            const papers = Math.min(6, Math.ceil(held / ECONOMY.bondTranche));
+            const lowTrust = game.factions[f].trust < 30;
+            return (
+              <div key={f} className="rounded border border-slate-edge bg-[#1a1009] p-1.5" style={{ boxShadow: `inset 4px 0 0 ${CHART[f]}` }}>
+                <div className="flex items-center justify-between">
+                  <Side f={f} />
+                  <span className="font-mono text-[11px] text-[#7fe0ae]" title={L('Úrok, který vám denně chodí', 'Interest you receive each day')}>
+                    +{fmt(Math.round(held * ECONOMY.bondCoupon))}/{L('den', 'day')}
+                  </span>
+                </div>
+                <div className="my-1 flex h-9 items-end gap-0.5" aria-hidden>
+                  {papers === 0 ? (
+                    <span className="self-center text-[10px] italic text-ash">{L('žádné dluhopisy', 'no bonds')}</span>
+                  ) : (
+                    Array.from({ length: papers }, (_, i) => (
+                      <span key={i} className="grid h-8 w-6 place-items-center rounded-sm border border-[#b08a4a] bg-[#e9dcb8] text-[11px] shadow" style={{ transform: `rotate(${(i % 3) - 1}deg)` }}>
+                        📜
+                      </span>
+                    ))
+                  )}
+                  <span className="ml-auto flex items-center gap-0.5 font-mono text-sm font-semibold text-[#ffcc4d]">
+                    <Coin size={12} />
+                    {fmt(held)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <Btn small variant="alliance" disabled={game.gold < ECONOMY.bondTranche || lowTrust} onClick={() => run((s) => buyBonds(s, f), 'coins')} title={lowTrust ? L('Potřebujete důvěru aspoň 30.', 'You need trust of at least 30.') : undefined}>
+                    + {fmt(ECONOMY.bondTranche)}
+                  </Btn>
+                  <Btn small disabled={held <= 0} onClick={() => run((s) => redeemBonds(s, f), 'coins')} title={L('Odprodat za 90 %', 'Sell back for 90 %')}>
+                    {L('Prodat', 'Sell')}
+                  </Btn>
+                </div>
+                {lowTrust && <div className="mt-0.5 text-[10px] text-[#f0a69c]">🔒 {L('chce důvěru 30+', 'needs trust 30+')}</div>}
               </div>
-              <Btn small variant="alliance" className="w-full" disabled={game.gold < ECONOMY.bondTranche || game.factions[f].trust < 30} onClick={() => run((s) => buyBonds(s, f), 'coins')}>
-                <CostLabel label={L('📜 Koupit', '📜 Buy')} cost={ECONOMY.bondTranche} />
-              </Btn>
-              <Btn small className="w-full" disabled={game.factions[f].bondsHeld <= 0} onClick={() => run((s) => redeemBonds(s, f), 'coins')}>
-                {L('Odprodat (90 %)', 'Sell back (90 %)')}
-              </Btn>
-            </div>
-          ))}
+            );
+          })}
         </div>
-        <div className="mt-1 text-[10px] text-ash">{L('Jak fungují dluhopisy', 'How bonds work')}<InfoTip>{L(`Kupon ${ECONOMY.bondCoupon * 100} % denně. Nákup posílí pokladnu frakce; odprodej ji vysává. Prázdná pokladna platí dodávky dluhopisy.`, `Coupon ${ECONOMY.bondCoupon * 100} % a day. Buying strengthens the faction's treasury; selling drains it. An empty treasury pays for deliveries in bonds.`)}</InfoTip></div>
       </div>
     </Panel>
+  );
+}
+
+/** A square action: icon, name, effect, optional risk and the price. */
+function ActionTile({ icon, title, effect, risk, cost, disabled, onClick }: { icon: string; title: string; effect: string; risk?: string; cost: number; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded border border-slate-edge bg-slate-raised/50 p-1 text-center hover:border-brass disabled:opacity-55"
+    >
+      <span className="text-lg leading-none" aria-hidden>
+        {icon}
+      </span>
+      <span className="text-[10px] font-semibold leading-tight text-parchment">{title}</span>
+      <span className="font-mono text-[10px] leading-tight text-[#7fe0ae]">
+        🔍{effect}
+        {risk && <span className="text-[#ffae3d]"> ⚠{risk}</span>}
+      </span>
+      <span className="flex items-center gap-0.5 font-mono text-[10px] text-[#ffcc4d]">
+        <Coin size={9} />
+        {fmt(cost)}
+      </span>
+    </button>
   );
 }
 
@@ -349,11 +448,29 @@ export function DiplomacyView() {
   );
 }
 
+/** One named measure: icon, label, bar and the number beside it (never under a needle). */
+function StatBar({ icon, label, value, color, tip, shown }: { icon: string; label: string; value: number; color: string; tip: string; shown?: string }) {
+  const v = Math.max(0, Math.min(100, value));
+  return (
+    <div title={tip} className="min-w-0">
+      <div className="flex items-center justify-between gap-1 text-[10px] tab:text-[11px]">
+        <span className="truncate text-ash">
+          <span aria-hidden>{icon}</span> {label}
+        </span>
+        <span className="shrink-0 font-mono font-semibold text-parchment">{shown ?? Math.round(v)}</span>
+      </div>
+      <div className="mt-0.5 h-2.5 overflow-hidden rounded-full bg-[#0f0905] ring-1 ring-slate-edge">
+        <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${v}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
+
 function suspColor(v: number) {
   return v >= 85 ? '#ff5f4f' : v >= 60 ? '#ffae3d' : v >= 30 ? '#e3cf4a' : '#3fd68f';
 }
 
-function SectionHead({ icon, color, title, hint }: { icon: string; color: string; title: string; hint?: string }) {
+function SectionHead({ icon, color, title, hint, info }: { icon: string; color: string; title: string; hint?: string; info?: string }) {
   return (
     <div className="mb-1 flex items-center gap-1.5 rounded px-1.5 py-1" style={{ background: `linear-gradient(90deg, ${color}26, transparent)` }}>
       <span className="text-sm leading-none" aria-hidden>
@@ -362,6 +479,7 @@ function SectionHead({ icon, color, title, hint }: { icon: string; color: string
       <div className="min-w-0 leading-tight">
         <div className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>
           {title}
+          {info && <InfoTip className="whitespace-normal font-normal normal-case tracking-normal">{info}</InfoTip>}
         </div>
         {hint && <div className="text-[10px] text-ash">{hint}</div>}
       </div>

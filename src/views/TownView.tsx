@@ -12,6 +12,7 @@ import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon } from '../art/icons';
 import { Btn, Empty, InfoTip, Panel, Pill, cx, fmt } from '../components/ui';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
+import { BetCard } from '../components/BetCard';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { L, GOLD, days } from '../i18n';
 
@@ -20,7 +21,7 @@ function TownMarketPanel({ game }: { game: GameState }) {
   const lots = game.stock.filter((l) => townBuys(l.itemId));
   const t = townState(game);
   return (
-    <Panel icon="🏘" title={L('Městský trh', 'Town market')} className="min-h-0" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
+    <Panel icon="🏘" title={L('Městský trh', 'Town market')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
       <TownCard game={game} />
       {open && (
         <>
@@ -59,8 +60,8 @@ function TownMarketPanel({ game }: { game: GameState }) {
           const known = isKnown(game, id);
           const per = Math.round(it.baseSellPrice * TOWN.ratio * repMult(t.rep));
           return (
-            <li key={id} className={cx('flex items-center gap-1.5 rounded border border-slate-edge px-1.5 py-1 text-[10px]', !known && 'opacity-60')}>
-              <ItemIcon id={id} size={22} />
+            <li key={id} className={cx('flex items-center gap-2 rounded border border-slate-edge bg-[#1a1009] px-2 py-1.5 text-[11px] tab:text-xs', !known && 'opacity-60')}>
+              <ItemIcon id={id} size={30} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-parchment">{it.short}</span>
                 <span className="block truncate" style={{ color: WORKSHOP_COLOR[it.workshop] }}>
@@ -68,7 +69,7 @@ function TownMarketPanel({ game }: { game: GameState }) {
                   {!known && <span className="text-ash"> · {L('recept z Rýsovny', 'recipe from the drafting room')}</span>}
                 </span>
               </span>
-              <span className="font-mono font-semibold text-brass">
+              <span className="font-mono text-[13px] font-semibold text-brass">
                 ~{fmt(per)} {GOLD}
               </span>
             </li>
@@ -86,52 +87,51 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
   const halted = lvl > 0 && siteHalted(game, r);
   const next = lvl < SITE_MAX ? def.cost[lvl] : 0;
   const c = RESOURCE_COLOR[r];
-  // Daily gain of one more level at today's price, and how long it takes to pay off.
-  const gain = def.out * game.prices[r] - def.upkeep;
-  const payback = gain > 0 ? Math.ceil(next / gain) : null;
   return (
-    <li className="rounded border p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: lvl ? `${c}77` : '#6b4e2c', background: lvl ? `${c}12` : undefined, boxShadow: lvl ? `inset 3px 0 0 ${c}` : undefined }}>
-      <div className="flex items-center gap-1.5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded" style={{ background: `${c}22` }}>
-          <ResourceIcon id={r} size={28} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-parchment">
-            {def.icon} {def.name}
+    <li
+      className="flex max-h-[120px] min-h-[64px] flex-1 items-center gap-2 rounded border px-2 py-1.5 text-[11px] tab:text-xs"
+      title={def.flavor}
+      style={{ borderColor: lvl ? `${c}77` : '#6b4e2c', background: lvl ? `${c}12` : '#1a1009', boxShadow: `inset 4px 0 0 ${lvl ? c : '#6b4e2c'}` }}
+    >
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded tab:h-14 tab:w-14" style={{ background: `${c}22` }}>
+        <ResourceIcon id={r} size={36} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-display text-[13px] text-parchment tab:text-sm">{def.name}</span>
+        <span className="mt-0.5 flex items-center gap-1.5">
+          <span className="inline-flex gap-1" title={L(`Úroveň ${lvl} ze ${SITE_MAX}`, `Level ${lvl} of ${SITE_MAX}`)}>
+            {Array.from({ length: SITE_MAX }, (_, i) => (
+              <span key={i} className="inline-block h-2.5 w-2.5 rotate-45" style={{ background: i < lvl ? c : '#3a2817', boxShadow: `0 0 0 1px ${c}88` }} />
+            ))}
           </span>
-          <span className="flex items-center gap-1" style={{ color: c }}>
-            {RESOURCE_INFO[r].name}
-            <span className="ml-1 inline-flex gap-0.5">
-              {[1, 2, 3].map((l) => (
-                <span key={l} className="inline-block h-2 w-2 rotate-45" style={{ background: l <= lvl ? c : '#6b4e2c' }} />
-              ))}
-            </span>
-          </span>
+          {lvl > 0 &&
+            (halted ? (
+              <Pill kind="warn">{L('⛔ dnes stojí', '⛔ idle today')}</Pill>
+            ) : (
+              <Pill color={c}>
+                +{lvl * def.out} {RESOURCE_INFO[r].name.toLowerCase()} {L('/den', '/day')}
+              </Pill>
+            ))}
         </span>
-        {lvl > 0 && (halted ? <Pill kind="warn">{L('⛔ dnes stojí', '⛔ idle today')}</Pill> : <Pill color={c}>+{lvl * def.out} {L('/den', '/day')}</Pill>)}
-      </div>
-      <p className="mt-0.5 text-ash">{def.flavor}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <span className="text-ash">
-          {L('úroveň', 'level')} {lvl}/{SITE_MAX}
-          {lvl > 0 && ` · ${L('údržba', 'upkeep')} ${lvl * def.upkeep} ${GOLD}${L('/den', '/day')}`}
-        </span>
-        {lvl < SITE_MAX ? (
-          <>
-            <span className="ml-auto text-right text-ash">
-              +{def.out} {L('/den', '/day')} · {L('údržba', 'upkeep')} +{def.upkeep} {GOLD}
-              {payback !== null && <span className="block">{L(`vrátí se za ~${payback} dní (dnešní ceny)`, `pays off in ~${payback} days (today's prices)`)}</span>}
-            </span>
-            <Btn small variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next}>
-              {lvl ? L('⇧ Rozšířit', '⇧ Expand') : L('🏭 Postavit', '🏭 Build')} · {fmt(next)} {GOLD}
-            </Btn>
-          </>
-        ) : (
-          <span className="ml-auto" style={{ color: STATUS.good }}>
-            {L('✓ plně rozšířeno', '✓ fully expanded')}
+        {lvl > 0 && (
+          <span className="mt-0.5 block text-[10px] text-ash">
+            {L('údržba', 'upkeep')} {lvl * def.upkeep} {GOLD}
+            {L('/den', '/day')}
           </span>
         )}
-      </div>
+      </span>
+      {lvl < SITE_MAX ? (
+        <Btn variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next} title={L(`+${def.out} ${RESOURCE_INFO[r].name.toLowerCase()} denně, údržba +${def.upkeep} ${GOLD}/den`, `+${def.out} ${RESOURCE_INFO[r].name.toLowerCase()} a day, upkeep +${def.upkeep} ${GOLD}/day`)}>
+          <span className="flex flex-col items-center leading-tight">
+            <span>{lvl ? L('⇧ Rozšířit', '⇧ Expand') : L('🏭 Postavit', '🏭 Build')}</span>
+            <span className="font-mono text-[10px] opacity-90">
+              {fmt(next)} {GOLD} · +{def.out}/{L('den', 'day')}
+            </span>
+          </span>
+        </Btn>
+      ) : (
+        <span style={{ color: STATUS.good }}>✓ max</span>
+      )}
     </li>
   );
 }
@@ -144,7 +144,7 @@ function SitesPanel({ game }: { game: GameState }) {
       icon="🏭"
       title={L('Vlastní zdroje surovin', 'Own material sites')}
       className="min-h-0"
-      bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2"
+      bodyClass="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5 tab:p-2"
       right={owned.length ? <span className="font-mono text-[10px] text-ash">−{upkeep} {GOLD}{L('/den', '/day')}</span> : undefined}
     >
       <div className="text-[10px] text-ash tab:text-[11px]">
@@ -162,7 +162,7 @@ function SitesPanel({ game }: { game: GameState }) {
           {owned.map((r) => `${RESOURCE_INFO[r].name} +${siteLevel(game, r) * SITES[r].out}`).join(', ')}
         </p>
       )}
-      <ul className="space-y-1.5">
+      <ul className="flex flex-1 flex-col gap-1.5">
         {RESOURCES.map((r) => (
           <SiteCard key={r} game={game} r={r} />
         ))}
@@ -175,7 +175,12 @@ export function TownView() {
   const game = useGame((s) => s.game);
   return (
     <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:gap-2 tab:p-2">
-      <TownMarketPanel game={game} />
+      <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2">
+        <TownMarketPanel game={game} />
+        <div className="wood shrink-0 rounded border border-[#8a6a3a] p-1.5">
+          <BetCard game={game} />
+        </div>
+      </div>
       <SitesPanel game={game} />
     </div>
   );

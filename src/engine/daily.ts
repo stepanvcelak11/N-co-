@@ -1,5 +1,5 @@
 // Ráz dne a úkoly dne: every day has its own character (one rule bent for the day)
-// and three small goals with a reward. They push the player through the whole
+// and one daily challenge with a real reward. They push the player through the whole
 // toolbox (town market, night visits to the Grimms, sabotage of the winner,
 // intelligence, black market...) instead of the same routine every morning.
 // Choice is a hash of seed and day, so it never consumes the game RNG.
@@ -7,7 +7,7 @@ import { FACTION_INFO } from './campaign';
 import { CATALOG } from './catalog';
 import { mutCreateIntel } from './espionage';
 import { RIVAL } from './rival';
-import { TECH, techState, workshopOpen } from './tech';
+import { workshopOpen } from './tech';
 import { TOWN, townState } from './town';
 import type { Faction, GameState, ItemId } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
@@ -180,9 +180,9 @@ export function goalText(g: DailyGoal): string {
     case 'HIT_RIVAL':
       return L('Zastavte Grimmovu slévárnu noční návštěvou', 'Stop the Grimm foundry with a night visit');
     case 'SAB_WINNER':
-      return L(`Dodejte sabotovanou šarži silnější straně (${f})`, `Deliver a sabotaged batch to the stronger side (${f})`);
+      return L(`Dodejte ${g.target} ks se sabotáží silnější straně (${f})`, `Deliver ${g.target} sabotaged pcs to the stronger side (${f})`);
     case 'SELL_INTEL':
-      return L('Prodejte zachycenou zprávu', 'Sell an intercepted message');
+      return g.target > 1 ? L(`Prodejte ${g.target} zachycené zprávy`, `Sell ${g.target} intercepted messages`) : L('Prodejte zachycenou zprávu', 'Sell an intercepted message');
     case 'RESEARCH':
       return L('Rozjeďte v Rýsovně vývoj nového receptu', 'Start developing a new recipe in the drafting room');
     case 'PLANT':
@@ -190,7 +190,7 @@ export function goalText(g: DailyGoal): string {
     case 'BUSY':
       return L('Do večera ať žádná otevřená dílna nestojí', 'By evening, no open workshop stands idle');
     case 'BLACK_MARKET':
-      return L('Využijte tmu: prodejte šarži na černém trhu', 'Use the dark: sell a batch on the black market');
+      return L(`Využijte tmu: prodejte ${g.target} šarže na černém trhu`, `Use the dark: sell ${g.target} batches on the black market`);
     case 'BONDS':
       return L(`Kupte válečné dluhopisy ${f}`, `Buy ${f} war bonds`);
   }
@@ -216,40 +216,38 @@ function pickMod(s: GameState): DayModId {
   return 'CALM';
 }
 
+/**
+ * One challenge a day instead of three small chores: harder, but worth a real reward.
+ * Delivering to the side that is losing is the most common one (the heart of the game).
+ */
 function makeGoals(s: GameState, mod: DayModId): DailyGoal[] {
   const weak = weakerSide(s);
-  const goals: DailyGoal[] = [];
-  const add = (g: Omit<DailyGoal, 'start'>) => goals.push({ ...g, start: g.kind === 'BUSY' ? 0 : goalCounter(s, g) });
-  // The core of the game every day: help whoever is losing.
-  add({ kind: 'DELIVER', target: 2 + Math.floor(roll(s.seed, s.day, 2) * 3), faction: weak, gold: 30 });
-
   const winner = clearWinner(s);
   const pool: { g: Omit<DailyGoal, 'start'>; w: number }[] = [];
+  pool.push({ g: { kind: 'DELIVER', target: 5 + Math.floor(roll(s.seed, s.day, 2) * 4), faction: weak, gold: 120 }, w: 5 });
   const townOk = !s.lastStand && townState(s).rep >= TOWN.closedBelow;
-  if (townOk) pool.push({ g: { kind: 'TOWN', target: mod === 'MARKET_DAY' ? 6 : 3, gold: mod === 'MARKET_DAY' ? 40 : 25 }, w: mod === 'MARKET_DAY' ? 12 : 2 });
+  if (townOk) pool.push({ g: { kind: 'TOWN', target: mod === 'MARKET_DAY' ? 10 : 6, gold: mod === 'MARKET_DAY' ? 120 : 80 }, w: mod === 'MARKET_DAY' ? 12 : 1.5 });
   if (!s.lastStand && s.day >= s.rival.sabotagedUntil && (mod === 'GRIMM_CONVOY' || rivalCooldownLeft(s) === 0) && s.rival.reputation >= 15)
-    pool.push({ g: { kind: 'HIT_RIVAL', target: 1, gold: 100 }, w: mod === 'GRIMM_CONVOY' ? 12 : 1.5 });
-  if (winner && s.factions[winner].suspicion < 60) pool.push({ g: { kind: 'SAB_WINNER', target: 1, faction: winner, gold: 40 }, w: mod === 'MOONLESS' ? 10 : 2 });
-  if (s.intel.length || mod === 'DESERTER') pool.push({ g: { kind: 'SELL_INTEL', target: 1, gold: 20 }, w: mod === 'DESERTER' ? 12 : 2 });
-  if (s.tech && !s.tech.researching && TECH.some((n) => techState(s, n.item) === 'available')) pool.push({ g: { kind: 'RESEARCH', target: 1, gold: 25 }, w: 2.5 });
+    pool.push({ g: { kind: 'HIT_RIVAL', target: 1, gold: 180 }, w: mod === 'GRIMM_CONVOY' ? 12 : 1 });
+  if (winner && s.factions[winner].suspicion < 60) pool.push({ g: { kind: 'SAB_WINNER', target: 3, faction: winner, gold: 130 }, w: mod === 'MOONLESS' ? 10 : 1.5 });
+  if (s.intel.length >= 2 || mod === 'DESERTER') pool.push({ g: { kind: 'SELL_INTEL', target: mod === 'DESERTER' ? 1 : 2, gold: 90 }, w: mod === 'DESERTER' ? 12 : 1.5 });
   const hot = (['EMPIRE', 'ALLIANCE'] as Faction[]).filter((f) => s.factions[f].suspicion >= 35).sort((a, b) => s.factions[b].suspicion - s.factions[a].suspicion)[0];
-  if (hot) pool.push({ g: { kind: 'PLANT', target: 1, faction: hot, gold: 40 }, w: 2 });
-  pool.push({ g: { kind: 'BUSY', target: 1, gold: 20 }, w: 1.5 });
-  if (mod === 'MOONLESS' && !s.flags.smugglerEnemy && s.stock.length) pool.push({ g: { kind: 'BLACK_MARKET', target: 1, gold: 20 }, w: 4 });
-  if (s.factions[weak].trust >= 30) pool.push({ g: { kind: 'BONDS', target: 1, faction: weak, gold: 0, trust: 2 }, w: 1 });
+  if (hot) pool.push({ g: { kind: 'PLANT', target: 1, faction: hot, gold: 90 }, w: 1.5 });
+  if (WORKSHOPS.filter((w) => workshopOpen(s, w)).length >= 3) pool.push({ g: { kind: 'BUSY', target: 1, gold: 70 }, w: 1 });
+  if (mod === 'MOONLESS' && !s.flags.smugglerEnemy && s.stock.length) pool.push({ g: { kind: 'BLACK_MARKET', target: 2, gold: 90 }, w: 4 });
+  if (s.factions[weak].trust >= 30) pool.push({ g: { kind: 'BONDS', target: 1, faction: weak, gold: 0, trust: 6 }, w: 0.8 });
 
-  for (let i = 0; i < 2 && pool.length; i++) {
-    const total = pool.reduce((a, p) => a + p.w, 0);
-    let r = roll(s.seed, s.day, 10 + i) * total;
-    let idx = 0;
-    for (; idx < pool.length - 1; idx++) {
-      r -= pool[idx].w;
-      if (r < 0) break;
-    }
-    add(pool[idx].g);
-    pool.splice(idx, 1);
+  // The first days always teach the core: help the side that is losing.
+  if (s.day <= 2) pool.splice(1);
+  const total = pool.reduce((a, p) => a + p.w, 0);
+  let r = roll(s.seed, s.day, 10) * total;
+  let idx = 0;
+  for (; idx < pool.length - 1; idx++) {
+    r -= pool[idx].w;
+    if (r < 0) break;
   }
-  return goals;
+  const g = pool[idx].g;
+  return [{ ...g, start: g.kind === 'BUSY' ? 0 : goalCounter(s, g) }];
 }
 
 /** Morning: pick today's character, apply its morning effects and set the goals. Mutates. Returns a chronicle line. */

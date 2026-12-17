@@ -547,6 +547,7 @@ export function WorkshopView() {
 function StockList({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const [fence, setFence] = useState<number | null>(null);
+  const [pick, setPick] = useState<number | null>(null);
   const bmClosed = !!game.flags.smugglerEnemy || !!game.lastStand;
   const open = townOpen(game);
   if (!game.stock.length)
@@ -556,77 +557,96 @@ function StockList({ game }: { game: GameState }) {
         <Empty>{L('Sklad je prázdný. Hotové šarže se objeví ráno po dokončení výroby.', "The stock is empty. Finished batches appear the morning after production completes.")}</Empty>
       </div>
     );
+  const lots = [...game.stock].sort((a, b) => a.itemId.localeCompare(b.itemId) || a.id - b.id);
+  const sel = lots.find((l) => l.id === pick) ?? null;
   return (
-    <ul className="space-y-1">
-      <li>
-        <TownCard game={game} />
-      </li>
-      {[...game.stock]
-        .sort((a, b) => a.itemId.localeCompare(b.itemId))
-        .map((l) => (
-          <li
-            key={l.id}
-            className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]"
-            style={{ boxShadow: `inset 3px 0 0 ${l.sabotage !== 'NONE' ? STATUS.warn : WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#d2be96'}` }}
-          >
-            <div className="flex items-center gap-1.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded" style={{ background: `${WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#d2be96'}22` }}>
-                <ItemIcon id={l.itemId} size={26} />
-              </span>
-              <span className="flex-1 truncate font-semibold">{lotName(l.itemId, l.quality)}</span>
-              <span className="rounded-full bg-slate-raised px-2 font-mono text-xs font-bold text-parchment ring-1 ring-slate-edge">×{l.qty}</span>
-            </div>
-            {(() => {
-              const for_ = game.contracts.filter((c) => c.itemId === l.itemId && (c.accepted || c.express) && c.delivered < c.qty);
-              if (!for_.length) return <div className="mt-0.5 text-[10px] text-ash">{L('Žádná podepsaná zakázka na tento výrobek.', "No signed order for this product.")}</div>;
-              return (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {for_.map((c) => (
-                    <Pill key={c.id} color={c.faction === 'EMPIRE' ? '#ef5a44' : '#1fc4ae'}>
-                      📦 {c.express ? '⚡ ' : ''}
-                      {FACTION_INFO[c.faction].short} · {c.qty - c.delivered} {L('ks', 'pcs')}
-                    </Pill>
+    <div className="space-y-1.5">
+      <TownCard game={game} />
+      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 desk:grid-cols-5">
+        {lots.map((l) => {
+          const wc = WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#d2be96';
+          const orders = game.contracts.filter((c) => c.itemId === l.itemId && (c.accepted || c.express) && c.delivered < c.qty);
+          const on = pick === l.id;
+          return (
+            <li key={l.id}>
+              <button
+                type="button"
+                onClick={() => setPick(on ? null : l.id)}
+                aria-pressed={on}
+                title={`${lotName(l.itemId, l.quality)} ×${l.qty}`}
+                className={cx('relative flex h-full w-full flex-col items-center gap-0.5 rounded border p-1 pt-1.5 text-center', on ? 'border-brass bg-brass/10' : 'border-slate-edge bg-[#1a1009] hover:border-brass/60')}
+                style={{ boxShadow: `inset 0 3px 0 ${l.sabotage !== 'NONE' ? STATUS.warn : wc}` }}
+              >
+                <span className="grid h-10 w-10 place-items-center rounded" style={{ background: `${wc}22` }}>
+                  <ItemIcon id={l.itemId} size={30} />
+                </span>
+                <span className="absolute right-1 top-1 rounded-full bg-coal px-1.5 font-mono text-[11px] font-bold text-parchment ring-1 ring-slate-edge">×{l.qty}</span>
+                <span className="w-full truncate text-[10px] font-semibold leading-tight text-parchment tab:text-[11px]">{CATALOG[l.itemId].short}</span>
+                <span className="flex min-h-[14px] flex-wrap items-center justify-center gap-0.5">
+                  <LotTags quality={l.quality} sabotage={l.sabotage} />
+                  {orders.map((c) => (
+                    <span key={c.id} className="h-2.5 w-2.5 rounded-full ring-1 ring-black" style={{ background: c.faction === 'EMPIRE' ? '#ef5a44' : '#1fc4ae' }} title={L(`Čeká zakázka ${FACTION_INFO[c.faction].short}`, `${FACTION_INFO[c.faction].short} order waiting`)} />
                   ))}
-                </div>
-              );
-            })()}
-            <div className="mt-0.5 flex items-center gap-1">
-              <span className="font-mono text-[10px] text-ash">#{l.id}</span>
-              <LotTags quality={l.quality} sabotage={l.sabotage} />
-              <span className="ml-auto text-[10px] text-ash">
-                {l.craftedBy ? `${l.craftedBy}, ` : ''}{L('den', 'day')} {l.createdDay}
-              </span>
-            </div>
-            {open && townBuys(l.itemId) && <TownSellButtons game={game} lot={l} />}
-            {!bmClosed && (
-              <div className="mt-1 flex items-center justify-end gap-1">
-                {fence === l.id ? (
-                  <>
-                    <span className="text-[10px] text-ash">{L(`Šklíba nabízí ${fmt(blackMarketQuote(game, l))} zl., +2 podezření u obou…`, `Šklíba offers ${fmt(blackMarketQuote(game, l))} g, +2 suspicion with both…`)}</span>
-                    <Btn small onClick={() => setFence(null)}>
-                      {L('Ne', "No")}
-                    </Btn>
-                    <Btn
-                      small
-                      variant="warn"
-                      onClick={() => {
-                        setFence(null);
-                        run((s) => sellToBlackMarket(s, l.id), 'coins');
-                      }}
-                    >
-                      {L('Prodat', "Sell")}
-                    </Btn>
-                  </>
-                ) : (
-                  <Btn small onClick={() => setFence(l.id)} title={L("Pašerák Šklíba vezme celou šarži za ~60 % ceny. Zboží skončí v arzenálu náhodné armády.", "Šklíba the smuggler takes the whole batch for ~60 % of the price. The goods end up in a random army's arsenal.")}>
-                    🕯 {L('Černý trh', 'Black market')} · {fmt(blackMarketQuote(game, l))}
-                  </Btn>
-                )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {sel ? (
+        <div className="rounded border border-brass/60 bg-[#1a1009] p-1.5 text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <ItemIcon id={sel.itemId} size={24} />
+            <span className="flex-1 truncate font-semibold">{lotName(sel.itemId, sel.quality)}</span>
+            <span className="font-mono text-ash">×{sel.qty}</span>
+          </div>
+          {(() => {
+            const for_ = game.contracts.filter((c) => c.itemId === sel.itemId && (c.accepted || c.express) && c.delivered < c.qty);
+            if (!for_.length) return <div className="mt-0.5 text-[10px] text-ash">{L('Žádná podepsaná zakázka na tento výrobek.', 'No signed order for this product.')}</div>;
+            return (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {for_.map((c) => (
+                  <Pill key={c.id} color={c.faction === 'EMPIRE' ? '#ef5a44' : '#1fc4ae'}>
+                    📦 {c.express ? '⚡ ' : ''}
+                    {FACTION_INFO[c.faction].short} · {c.qty - c.delivered} {L('ks', 'pcs')}
+                  </Pill>
+                ))}
               </div>
-            )}
-          </li>
-        ))}
-    </ul>
+            );
+          })()}
+          {open && townBuys(sel.itemId) && <TownSellButtons game={game} lot={sel} />}
+          {!bmClosed && (
+            <div className="mt-1 flex items-center justify-end gap-1">
+              {fence === sel.id ? (
+                <>
+                  <span className="text-[10px] text-ash">{L(`Šklíba nabízí ${fmt(blackMarketQuote(game, sel))} zl., +2 podezření u obou…`, `Šklíba offers ${fmt(blackMarketQuote(game, sel))} g, +2 suspicion with both…`)}</span>
+                  <Btn small onClick={() => setFence(null)}>
+                    {L('Ne', 'No')}
+                  </Btn>
+                  <Btn
+                    small
+                    variant="warn"
+                    onClick={() => {
+                      setFence(null);
+                      setPick(null);
+                      run((s) => sellToBlackMarket(s, sel.id), 'coins');
+                    }}
+                  >
+                    {L('Prodat', 'Sell')}
+                  </Btn>
+                </>
+              ) : (
+                <Btn small onClick={() => setFence(sel.id)} title={L('Pašerák Šklíba vezme celou šarži za ~60 % ceny. Zboží skončí v arzenálu náhodné armády.', "Šklíba the smuggler takes the whole batch for ~60 % of the price. The goods end up in a random army's arsenal.")}>
+                  🕯 {L('Černý trh', 'Black market')} · {fmt(blackMarketQuote(game, sel))}
+                </Btn>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="text-center text-[10px] text-ash">{L('Klepněte na šarži pro prodej ve městě nebo na černém trhu. Tečka = čeká na ni zakázka.', 'Tap a batch to sell it in town or on the black market. Dot = an order is waiting for it.')}</p>
+      )}
+    </div>
   );
 }
 

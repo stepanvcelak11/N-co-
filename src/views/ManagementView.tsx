@@ -1,3 +1,4 @@
+import { FACTION_INFO } from '../engine/campaign';
 import { useState } from 'react';
 import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } from '../engine/catalog';
 import { LAST_STAND } from '../engine/espionage';
@@ -5,7 +6,6 @@ import { ECONOMY, SYMPATHY_NAME, TRAIT_INFO } from '../engine/economy';
 import {
   VICTORY,
   bondValue,
-  buildSite,
   buyMaterial,
   capacityOf,
   configureLabourer,
@@ -33,7 +33,7 @@ import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, InfoTip, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
-import { SITES, SITE_MAX, siteHalted, siteLevel } from '../engine/sites';
+import { SITES, siteHalted, siteLevel } from '../engine/sites';
 import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets, workshopOpen } from '../engine/tech';
 import { L, GOLD, dayN } from '../i18n';
 
@@ -53,27 +53,20 @@ function Stepper({ value, onChange, step = 1, min = 0, max = 99, label, color }:
   );
 }
 
-/** Own material site for one resource: build / upgrade, output and upkeep (one compact chip). */
+/** What your own site adds every morning (built in the Town); nothing when there is none. */
 function SiteLine({ game, r }: { game: GameState; r: Resource }) {
-  const run = useGame((s) => s.run);
   const def = SITES[r];
   const lvl = siteLevel(game, r);
-  const halted = lvl > 0 && siteHalted(game, r);
-  const next = lvl < SITE_MAX ? def.cost[lvl] : 0;
+  if (!lvl) return null;
+  const halted = siteHalted(game, r);
   const c = RESOURCE_COLOR[r];
-  const info = `${def.name}${lvl ? L(` · úroveň ${lvl}: +${lvl * def.out}/den, údržba ${lvl * def.upkeep} zl./den`, ` · level ${lvl}: +${lvl * def.out}/day, upkeep ${lvl * def.upkeep} g/day`) : ''}${halted ? L(' · dnes stojí (boj poblíž)', ' · idle today (fighting nearby)') : ''} — ${def.flavor}`;
   return (
-    <span className="flex shrink-0 items-center gap-1" title={info}>
-      {lvl > 0 && (
-        <span className="flex items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[11px] font-semibold" style={{ background: `${c}22`, color: halted ? STATUS.warn : c }}>
-          <span aria-hidden>{halted ? '⛔' : def.icon}</span>+{lvl * def.out}
-        </span>
-      )}
-      {lvl < SITE_MAX && (
-        <Btn small variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next} title={L(`${lvl ? 'Rozšířit' : 'Postavit'} ${def.name} za ${next} zl.: +${def.out}/den, údržba +${def.upkeep} zl./den`, `${lvl ? 'Expand' : 'Build'} ${def.name} for ${next} g: +${def.out}/day, upkeep +${def.upkeep} g/day`)}>
-          {lvl ? '⇧' : '🏭'} {fmt(next)}
-        </Btn>
-      )}
+    <span
+      className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[11px] font-semibold"
+      style={{ background: `${c}22`, color: halted ? STATUS.warn : c }}
+      title={halted ? L(`${def.name}: dnes stojí, poblíž se bojuje`, `${def.name}: idle today, fighting nearby`) : L(`${def.name}: každé ráno +${lvl * def.out} zdarma`, `${def.name}: +${lvl * def.out} free every morning`)}
+    >
+      <span aria-hidden>{halted ? '⛔' : '🏭'}</span>+{lvl * def.out}/{L('den', 'day')}
     </span>
   );
 }
@@ -159,8 +152,8 @@ function Market({ game }: { game: GameState }) {
           {game.day < game.marketBlockedUntil && <Tag color="#f08a24">{L('přirážka', 'surcharge')}</Tag>}
           <InfoTip label={L('Jak trh funguje', 'How the market works')}>
             {L(
-              `Vlastní zdroj (🏭) vyrábí surovinu každé ráno sám, za malou denní údržbu; když se bojuje poblíž, ten den stojí. Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Výkup (−5) za ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
-              `An own site (🏭) produces material every morning by itself, for a small daily upkeep; when there is fighting nearby, it stops that day. Price = base × control of mines/basins × war demand × swings. Large purchases raise the price (market pressure eases every day). Buy-back (−5) at ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
+              `🏭 +N/den = surovina z vlastního zdroje (stavíte je ve Městě). Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Prodej zpět za ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
+              `🏭 +N/day = material from your own site (you build them in the Town). Price = base × control of mines/basins × war demand × swings. Large purchases raise the price (market pressure eases every day). Selling back pays ${Math.round(ECONOMY.sellBackRatio * 100)} %.`,
             )}
           </InfoTip>
         </span>
@@ -205,7 +198,7 @@ function Market({ game }: { game: GameState }) {
               </div>
               <div className="flex items-center gap-1">
                 <span className="mr-auto flex min-w-0 items-center gap-1 text-[11px] tab:text-sm" title={L('Zásoba ve skladu', 'Stock in the warehouse')}>
-                  <span aria-hidden>📦</span>
+                  <span className="text-[10px] text-ash tab:text-[11px]">📦 {L('skladem', 'in stock')}</span>
                   <span className="relative h-2 w-10 overflow-hidden rounded-full tab:h-2.5 tab:w-28" style={{ background: `${c}22` }}>
                     <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (game.materials[r] / 30) * 100)}%`, background: game.materials[r] < 3 ? '#ffae3d' : c }} />
                   </span>
@@ -222,13 +215,14 @@ function Market({ game }: { game: GameState }) {
                     />
                   </span>
                 )}
+                <span className="text-[10px] text-ash">{L('koupit', 'buy')}</span>
                 {[1, 5, 10].map((n) => (
                   <Btn key={n} small variant="alliance" onClick={() => run((s) => buyMaterial(s, r, n), 'coins')} disabled={game.gold < game.prices[r] * n} title={L(`Koupit ${n} ks za ~${fmt(game.prices[r] * n)} zl.`, `Buy ${n} pcs for ~${fmt(game.prices[r] * n)} g`)}>
                     +{n}
                   </Btn>
                 ))}
                 <Btn small variant="danger" onClick={() => run((s) => sellMaterial(s, r, Math.min(5, s.materials[r])), 'coins')} disabled={game.materials[r] <= 0} title={L(`Výkup za ${Math.round(ECONOMY.sellBackRatio * 100)} % ceny`, `Buy-back at ${Math.round(ECONOMY.sellBackRatio * 100)} % of the price`)}>
-                  −5
+                  {L('prodat 5', 'sell 5')}
                 </Btn>
               </div>
             </li>
@@ -289,7 +283,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
     <li className="flex max-h-[120px] flex-1 flex-col justify-center rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px] tab:px-2.5 tab:text-sm" style={{ boxShadow: `inset 3px 0 0 ${wc}` }} title={m.bio}>
       <div className="flex items-center gap-1.5 pl-0.5 tab:gap-2.5">
         <div className="relative shrink-0">
-          <MasterAvatar m={m} size={wideScreen ? 44 : 30} />
+          <MasterAvatar m={m} size={wideScreen ? 38 : 30} />
           <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border border-coal" style={{ background: wc }} title={wname}>
             <WorkshopIcon id={m.specialty} size={11} />
           </span>
@@ -303,16 +297,16 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
           </div>
           <div className="mt-0.5 flex items-center gap-1">
             <Pill color={sympColor} title={L(`Sympatie: ${SYMPATHY_NAME[m.sympathy]} — sabotáž této strany mu bere loajalitu`, `Sympathy: ${SYMPATHY_NAME[m.sympathy]} — sabotaging this side costs loyalty`)}>
-              {m.sympathy === 'NEUTRAL' ? '◯' : '⚑'}
+              {m.sympathy === 'NEUTRAL' ? L('◯ neutrál', '◯ neutral') : `⚑ ${FACTION_INFO[m.sympathy].short}`}
             </Pill>
             <Pill color="#e8b04a" title={TRAIT_INFO[m.trait].desc}>
               ✦ {TRAIT_INFO[m.trait].name}
             </Pill>
             <Pill color="#ffcc4d" title={L('Denní mzda', 'Daily wage')}>
-              <Coin size={9} /> {m.dailyWage}
+              <Coin size={9} /> {m.dailyWage}/{L('den', 'day')}
             </Pill>
             <Pill kind="info" title={L('Šance zkrátit výrobu o den', 'Chance to cut production by a day')}>
-              ⚡{Math.round(m.speedBonus * 100)}%
+              ⚡{Math.round(m.speedBonus * 100)}% {L('rychleji', 'faster')}
             </Pill>
             <span className="font-mono text-[10px] tab:hidden" style={{ color: lc }} title={L('Loajalita', 'Loyalty')}>
               ❤{Math.round(m.loyalty)}
@@ -326,7 +320,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
         </div>
         <div className="hidden w-20 shrink-0 tab:block tab:w-28" title={L(`Loajalita ${Math.round(m.loyalty)}`, `Loyalty ${Math.round(m.loyalty)}`)}>
           <div className="flex justify-between text-[10px] text-ash">
-            <span>❤</span>
+            <span>❤ {L('věrnost', 'loyalty')}</span>
             <span className="font-mono text-parchment">{Math.round(m.loyalty)}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-[#0f0905] tab:h-2">
@@ -358,33 +352,43 @@ function Guards({ game }: { game: GameState }) {
     ['🔥', L('Požár skladu: se 2 a víc strážemi pomohou hasit a shoří jen polovina šarže.', 'Warehouse fire: with 2 or more guards they help put it out and only half the batch burns.'), g >= 2],
     ['⚔', L(`Poslední vzdor: každý strážný brání dílnu silou ${LAST_STAND.guardPower} (mistr ${LAST_STAND.masterPower}).`, `Last stand: each guard defends the workshop with strength ${LAST_STAND.guardPower} (master ${LAST_STAND.masterPower}).`), g >= 1],
   ];
+  const names = [L('zloději', 'thieves'), L('požár', 'fire'), L('obrana', 'defence')];
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${c}` }}>
-      <span className="font-semibold" style={{ color: c }} title={L(`Stráž dílny: ${g} × ${ECONOMY.guardWage} zl./den`, `Workshop guard: ${g} × ${ECONOMY.guardWage} g/day`)}>
-        {L('Stráž', 'Guard')}
-      </span>
-      <span className="flex gap-0.5" aria-label={L(`${g} stráží`, `${g} guards`)}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={cx('text-sm', i >= g && 'opacity-25 grayscale')} aria-hidden>
-            🛡
+    <div className="rounded border bg-[#1a1009] p-1.5 text-[11px] tab:p-2" style={{ borderColor: `${c}77`, boxShadow: `inset 4px 0 0 ${c}` }}>
+      <div className="flex items-center gap-1.5 whitespace-nowrap">
+        <span className="font-display text-[13px] tab:text-sm" style={{ color: c }}>
+          🛡 {L('Stráž dílny', 'Workshop guard')}
+        </span>
+        <span className="font-mono text-parchment">{g}/6</span>
+        {g > 0 && (
+          <span className="text-[10px] text-ash">
+            · {g * ECONOMY.guardWage} {L('zl./den', 'g/day')}
+          </span>
+        )}
+        <InfoTip>{L('Strážní chrání sklad před zloději a požárem a při obléhání dílny bojují. Hodí se hlavně s plným skladem nebo vysokým podezřením. Jinak je to jen mzda navíc.', 'Guards protect the warehouse from thieves and fire and fight if the workshop is besieged. Worth it mainly with a full warehouse or high suspicion. Otherwise they are just extra wages.')}</InfoTip>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        <span className="flex gap-0.5" aria-label={L(`${g} stráží`, `${g} guards`)}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className={cx('text-lg leading-none', i >= g && 'opacity-25 grayscale')} aria-hidden>
+              🛡
+            </span>
+          ))}
+        </span>
+        {perks.map(([icon, text, on], i) => (
+          <span key={icon} title={text} className="rounded px-1.5 py-0.5 text-[10px]" style={{ background: on ? '#3fd68f22' : '#00000033', color: on ? STATUS.good : STATUS.muted }}>
+            {icon} {names[i]} {on ? '✓' : '✗'}
           </span>
         ))}
-      </span>
-      {perks.map(([icon, text, on]) => (
-        <span key={icon} title={text} className="rounded px-1 py-0.5" style={{ background: on ? '#3fd68f22' : '#00000033', color: on ? STATUS.good : STATUS.muted }}>
-          {icon}
-          {on ? '✓' : '·'}
+        <span className="ml-auto flex gap-1">
+          <Btn small onClick={() => run((s) => dismissGuard(s))} disabled={g <= 0}>
+            {L('Propustit', 'Dismiss')}
+          </Btn>
+          <Btn small variant="alliance" onClick={() => run((s) => hireGuard(s), 'coins')} disabled={g >= 6 || game.gold < GUARD_HIRE} title={L(`Závdavek ${GUARD_HIRE} zl., pak ${ECONOMY.guardWage} zl./den`, `Advance ${GUARD_HIRE} g, then ${ECONOMY.guardWage} g/day`)}>
+            {L('Najmout', 'Hire')} · {GUARD_HIRE}
+          </Btn>
         </span>
-      ))}
-      <InfoTip>{L('Stráž se hodí hlavně, když máte plný sklad nebo vysoké podezření (hrozí obléhání dílny). Jinak je to jen mzda navíc.', 'Guards pay off mainly when your warehouse is full or suspicion is high (a siege of the workshop looms). Otherwise they are just extra wages.')}</InfoTip>
-      <span className="ml-auto flex gap-1">
-        <Btn small onClick={() => run((s) => dismissGuard(s))} disabled={g <= 0}>
-          −1
-        </Btn>
-        <Btn small variant="alliance" onClick={() => run((s) => hireGuard(s), 'coins')} disabled={g >= 6 || game.gold < GUARD_HIRE} title={L(`Závdavek ${GUARD_HIRE} zl., pak ${ECONOMY.guardWage} zl./den`, `Advance ${GUARD_HIRE} g, then ${ECONOMY.guardWage} g/day`)}>
-          +1 · {GUARD_HIRE}
-        </Btn>
-      </span>
+      </div>
     </div>
   );
 }
@@ -394,6 +398,7 @@ function Staff({ game }: { game: GameState }) {
   const vacant = (Object.keys(WORKSHOP_INFO) as WorkshopId[]).filter((id) => !game.workshops[id].masterId);
   return (
     <div data-tut="staff" className="flex min-h-full flex-col gap-1.5">
+      <Guards game={game} />
       <div className="flex flex-col" style={{ flexGrow: Math.max(1, game.masters.length) }}>
         <StaffHead
           icon="👷"
@@ -424,7 +429,6 @@ function Staff({ game }: { game: GameState }) {
         <StaffHead icon="🍺" color="#e8b04a">{L('Hostinec — uchazeči', 'Tavern — applicants')}</StaffHead>
         {game.masterPool.length ? <ul className="flex flex-1 flex-col gap-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>{L('Nikdo nečeká.', 'Nobody is waiting.')}</Empty>}
       </div>
-      <Guards game={game} />
     </div>
   );
 }
