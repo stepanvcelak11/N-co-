@@ -100,7 +100,7 @@ export function TopBar() {
         type="button"
         onClick={() => setResOpen(!resOpen)}
         aria-expanded={resOpen}
-        aria-label="Suroviny: sklad a ceny"
+        aria-label={L('Suroviny: sklad a ceny', 'Materials: stock and prices')}
         className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-full py-0.5 hover:bg-slate-raised/60 tab:gap-2"
         title={L("Suroviny: klepněte pro názvy a ceny", "Materials: tap for names and prices")}
       >
