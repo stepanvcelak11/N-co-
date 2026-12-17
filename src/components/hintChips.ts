@@ -9,20 +9,20 @@ export interface HintChip {
 
 const TOPICS: [RegExp, string, boolean | null][] = [
   // [pattern, icon, "more is better" (null = affects the war, not you)]
-  [/podezření/i, '🔍', false],
-  [/hybnost|morálk|vojsk/i, '⚔', null],
-  [/důvěr/i, '🤝', true],
-  [/loajalit/i, '👷', true],
-  [/zl\.|pokladn/i, '💰', true],
-  [/stráž/i, '🛡', true],
-  [/sír|železa|dřev|surovin/i, '📦', true],
-  [/střípek|zpráv/i, '🕯', true],
-  [/den|zdrží|stojí|výrob/i, '⏳', true],
+  [/podezření|suspicion/i, '🔍', false],
+  [/hybnost|morálk|vojsk|momentum|morale|troops/i, '⚔', null],
+  [/důvěr|trust/i, '🤝', true],
+  [/loajalit|loyalty/i, '👷', true],
+  [/zl\.|pokladn|\d\s?g\b|treasur/i, '💰', true],
+  [/stráž|guard/i, '🛡', true],
+  [/sír|železa|dřev|surovin|sulfur|iron|wood|material/i, '📦', true],
+  [/střípek|zpráv|fragment|report/i, '🕯', true],
+  [/den|zdrží|stojí|výrob|\bday|delay|stops|production/i, '⏳', true],
 ];
 
 export function hintChips(hint: string, label = ''): HintChip[] {
   // Money promised in the option's own label ("Prozradit trasy (+300 zl.)") counts too.
-  const money = label.match(/\(([+−-]\s?[\d\s]+zl\.)\)/);
+  const money = label.match(/\(([+−-]\s?[\d\s]+(?:zl\.|g))\)/);
   const fromLabel: HintChip[] = money ? [{ text: money[1], icon: '💰', kind: money[1].startsWith('+') ? 'good' : 'bad' }] : [];
   if (!hint || hint === '—') return fromLabel;
   return fromLabel.concat(hint
@@ -32,13 +32,13 @@ export function hintChips(hint: string, label = ''): HintChip[] {
     .map((text) => {
       const topic = TOPICS.find(([re]) => re.test(text));
       const icon = topic?.[1] ?? '•';
-      if (/\d+\s*%:|riziko|Riskantní|ztráta/.test(text)) return { text, icon: '🎲', kind: 'warn' as const };
-      if (/Bez následků|Nic neshoří|Výroba běží|zachráněna/.test(text)) return { text, icon: '✓', kind: 'good' as const };
-      if (/Shoří|zdrží|stojí|přísnější|Ceny surovin \+/.test(text)) return { text, icon: topic?.[1] ?? '⚠', kind: 'bad' as const };
+      if (/\d+\s*%:|riziko|Riskantní|ztráta|\brisk|Risky|\bloss|\blose\b/.test(text)) return { text, icon: '🎲', kind: 'warn' as const };
+      if (/Bez následků|Nic neshoří|Výroba běží|zachráněna|No consequences|Nothing burns|Production continues|saved/.test(text)) return { text, icon: '✓', kind: 'good' as const };
+      if (/Shoří|zdrží|stojí|přísnější|Ceny surovin \+|burns|delayed|stops|stricter|Material prices \+/.test(text)) return { text, icon: topic?.[1] ?? '⚠', kind: 'bad' as const };
       // The sign that belongs to the topic: first signed number after the topic word, else a leading sign.
       const at = topic ? text.search(topic[0]) : 0;
       const m = text.slice(at).match(/([+−-])\s?\d/) ?? text.match(/([+−-])\s?\d/) ?? text.match(/^([+−-])/);
-      const sign = m ? (m[1] === '+' ? 1 : -1) : /^Získáte|^Dostanete|^Zpravodajský/.test(text) ? 1 : 0;
+      const sign = m ? (m[1] === '+' ? 1 : -1) : /^Získáte|^Dostanete|^Zpravodajský|^You gain|^You get|^Intelligence/.test(text) ? 1 : 0;
       if (!topic || topic[2] === null || sign === 0) return { text, icon, kind: 'neutral' as const };
       const better = topic[2] ? sign > 0 : sign < 0;
       return { text, icon, kind: better ? ('good' as const) : ('bad' as const) };

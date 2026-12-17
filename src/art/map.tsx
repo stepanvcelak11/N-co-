@@ -3,11 +3,12 @@ import { memo, useEffect, useRef, useState } from 'react';
 // with owner banners, the marching army and a live weather layer.
 import { CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
 import type { Faction, GameState, NodeDef, Terrain } from '../engine/types';
+import { L, isEn } from '../i18n';
 
 const OWN = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
 const W = 1000;
 /** One-word names used when the map is drawn small (phones). */
-const SHORT = ['Citadela', 'Doly', 'Pevnost', 'Most', 'Bažiny', 'Pánve', 'Přístav'];
+const SHORT = isEn ? ['Citadel', 'Mines', 'Fortress', 'Bridge', 'Marsh', 'Basins', 'Harbour'] : ['Citadela', 'Doly', 'Pevnost', 'Most', 'Bažiny', 'Pánve', 'Přístav'];
 /** Smallest on-screen label size in CSS px. */
 const MIN_LABEL_PX = 11;
 const H = 360;
@@ -222,7 +223,7 @@ const Scenery = memo(function Scenery() {
       <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 360" fill="none" stroke="#1d4459" strokeWidth="22" strokeLinecap="round" />
       <path d="M470 0 C520 80 440 150 520 220 S 470 300 540 360" fill="none" stroke="#5e95b3" strokeWidth="2" strokeDasharray="4 18" className="animate-[dash_3s_linear_infinite]" opacity="0.6" />
       <text x="534" y="318" fill="#4f7f97" fontSize="13" fontStyle="italic" fontFamily="Georgia, serif">
-        Rudá řeka
+        {L('Rudá řeka', 'Red River')}
       </text>
       {/* roads */}
       {NODES.slice(1).map((n, i) => (
@@ -262,7 +263,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
   const small = 15 / unit < MIN_LABEL_PX;
   const fs = small ? Math.min(34, MIN_LABEL_PX * unit) : 15;
   return (
-    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-full w-full tab:h-auto desk:h-full" role="img" aria-label="Taktická mapa">
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-full w-full tab:h-auto desk:h-full" role="img" aria-label={L('Taktická mapa', 'Tactical map')}>
       <defs>
         <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1a1e24" />

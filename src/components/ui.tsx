@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import { L, num } from '../i18n';
 import { STATUS, useAccent, type StatusKind } from '../theme';
 
-export const fmt = (n: number) => Math.round(n).toLocaleString('cs-CZ');
+export const fmt = num;
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
@@ -155,7 +156,7 @@ export function Pill({ kind = 'info', color, children, title, solid }: { kind?: 
 export function DeadlinePill({ days }: { days: number }) {
   const kind: StatusKind = days <= 1 ? 'bad' : days <= 2 ? 'warn' : 'good';
   return (
-    <Pill kind={kind} solid={days <= 1} title="Zbývající dny do termínu">
+    <Pill kind={kind} solid={days <= 1} title={L('Zbývající dny do termínu', 'Days left until the deadline')}>
       ⏳ {days <= 0 ? 'dnes' : `${days} d`}
     </Pill>
   );

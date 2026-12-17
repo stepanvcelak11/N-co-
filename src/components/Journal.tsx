@@ -8,16 +8,17 @@ import { CHART } from '../art/charts';
 import { Btn, Modal, Seg, cx, fmt } from './ui';
 import { ledgerLook } from './ledgerIcon';
 import { KIND_STYLE } from '../theme';
+import { L } from '../i18n';
 
 type Tab = 'overview' | 'plan' | 'done';
 
 const NOTE_IDEAS = (g: GameState): string[] => {
   const weak: Faction = strength(g, 'EMPIRE') < strength(g, 'ALLIANCE') ? 'EMPIRE' : 'ALLIANCE';
   return [
-    `Podepsat zakázku pro ${FACTION_INFO[weak].short}`,
-    'Dokoupit železo, než zdraží',
-    'Najmout mistra do prázdné dílny',
-    'Prodat zprávy na Pultu zpravodajství',
+    L(`Podepsat zakázku pro ${FACTION_INFO[weak].short}`, `Sign an order for ${FACTION_INFO[weak].short}`),
+    L('Dokoupit železo, než zdraží', "Buy iron before it gets dearer"),
+    L('Najmout mistra do prázdné dílny', "Hire a master for an empty workshop"),
+    L('Prodat zprávy na Pultu zpravodajství', "Sell reports at the Intelligence desk"),
   ];
 };
 
@@ -64,8 +65,8 @@ export function JournalModal() {
     <Modal onClose={() => setOpen(false)} wide z="z-40">
       <div className="flex items-center gap-2 border-b border-slate-edge px-3 py-2">
         <span className="text-lg">📖</span>
-        <h2 className="flex-1 font-display text-base tracking-wide text-brass tab:text-lg">Zápisník · den {Math.min(game.day, game.maxDays)}</h2>
-        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setOpen(false)} title="Zavřít (J)" aria-label="Zavřít (J)">
+        <h2 className="flex-1 font-display text-base tracking-wide text-brass tab:text-lg">{L('Zápisník', 'Journal')} · {L('den', 'day')} {Math.min(game.day, game.maxDays)}</h2>
+        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setOpen(false)} title={L("Zavřít (J)", "Close (J)")} aria-label={L("Zavřít (J)", "Close (J)")}>
           ✕
         </button>
       </div>
@@ -74,9 +75,9 @@ export function JournalModal() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'overview', label: `Na stole${todo.length ? ` (${todo.length})` : ''}` },
-            { value: 'plan', label: <span data-tut="journal-plan">{`Můj plán${notes.filter((n) => !n.done).length ? ` (${notes.filter((n) => !n.done).length})` : ''}`}</span> },
-            { value: 'done', label: 'Co se stalo' },
+            { value: 'overview', label: `${L('Na stole', 'On the table')}${todo.length ? ` (${todo.length})` : ''}` },
+            { value: 'plan', label: <span data-tut="journal-plan">{`${L('Můj plán', 'My plan')}${notes.filter((n) => !n.done).length ? ` (${notes.filter((n) => !n.done).length})` : ''}`}</span> },
+            { value: 'done', label: L('Co se stalo', "What happened") },
           ]}
         />
       </div>
@@ -84,17 +85,17 @@ export function JournalModal() {
         {tab === 'overview' && (
           <div className="grid gap-3 tab:grid-cols-2">
             <section>
-              <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">Čeká na vás</h3>
-              <Lines lines={todo} empty="Nic naléhavého. Můžete klidně ukončit den." />
-              <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">Válka</h3>
+              <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">{L('Čeká na vás', "Waiting for you")}</h3>
+              <Lines lines={todo} empty={L("Nic naléhavého. Můžete klidně ukončit den.", "Nothing urgent. You can safely end the day.")} />
+              <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">{L('Válka', "War")}</h3>
               <StrengthBar game={game} note={t.threatened ? t.text : ""} />
             </section>
             <section>
-              <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">Rozběhnuté</h3>
-              <Lines lines={running} empty="Žádná výroba ani podepsaná zakázka. Dílny stojí!" />
+              <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">{L('Rozběhnuté', "Running")}</h3>
+              <Lines lines={running} empty={L("Žádná výroba ani podepsaná zakázka. Dílny stojí!", "No production and no signed order. The workshops are idle!")} />
               {notes.some((n) => !n.done) && (
                 <>
-                  <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">Z vašeho plánu</h3>
+                  <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">{L('Z vašeho plánu', "From your plan")}</h3>
                   <Lines lines={notes.filter((n) => !n.done).map((n) => ({ icon: '☐', text: n.text }))} empty="" />
                 </>
               )}
@@ -103,7 +104,7 @@ export function JournalModal() {
         )}
         {tab === 'plan' && (
           <div className="flex flex-col gap-2">
-            <p className="text-[11px] text-ash tab:text-xs">Poznamenejte si, co chcete udělat. Zápisník si to pamatuje i po zavření hry.</p>
+            <p className="text-[11px] text-ash tab:text-xs">{L('Poznamenejte si, co chcete udělat. Zápisník si to pamatuje i po zavření hry.', "Note down what you want to do. The journal remembers it even after you close the game.")}</p>
             <form
               className="flex gap-1.5"
               onSubmit={(e) => {
@@ -115,12 +116,12 @@ export function JournalModal() {
                 data-tut="journal-add"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="Např. zítra dodat kuše Alianci…"
+                placeholder={L("Např. zítra dodat kuše Alianci…", "E.g. deliver crossbows to the Alliance tomorrow…")}
                 maxLength={140}
                 className="min-h-[36px] min-w-0 flex-1 rounded border border-slate-edge bg-coal px-2 text-sm text-parchment placeholder:text-ash/60 focus:border-brass focus:outline-none"
               />
               <Btn variant="brass" onClick={submit} disabled={!draft.trim()}>
-                Přidat
+                {L('Přidat', "Add")}
               </Btn>
             </form>
             <div className="flex flex-wrap gap-1">
@@ -131,17 +132,17 @@ export function JournalModal() {
               ))}
             </div>
             {notes.length === 0 ? (
-              <p className="py-3 text-center text-xs italic text-ash">Plán je zatím prázdný.</p>
+              <p className="py-3 text-center text-xs italic text-ash">{L('Plán je zatím prázdný.', "The plan is empty so far.")}</p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {[...notes].sort((a, b) => Number(a.done) - Number(b.done) || b.id - a.id).map((n) => (
                   <li key={n.id} className="flex items-center gap-2 rounded border border-slate-edge bg-coal/40 px-2 py-1">
-                    <button type="button" onClick={() => toggleNote(n.id)} className={cx('grid h-7 w-7 shrink-0 place-items-center rounded border', n.done ? 'border-alliance bg-alliance/30 text-parchment' : 'border-slate-edge text-ash')} title="Hotovo" aria-label="Hotovo">
+                    <button type="button" onClick={() => toggleNote(n.id)} className={cx('grid h-7 w-7 shrink-0 place-items-center rounded border', n.done ? 'border-alliance bg-alliance/30 text-parchment' : 'border-slate-edge text-ash')} title={L("Hotovo", "Done")} aria-label={L("Hotovo", "Done")}>
                       {n.done ? '✓' : ''}
                     </button>
                     <span className={cx('flex-1 text-xs tab:text-sm', n.done && 'text-ash line-through')}>{n.text}</span>
-                    <span className="text-[10px] text-ash">den {n.day}</span>
-                    <button type="button" onClick={() => removeNote(n.id)} className="grid h-7 w-7 place-items-center text-ash hover:text-empire" title="Smazat" aria-label="Smazat">
+                    <span className="text-[10px] text-ash">{L('den', 'day')} {n.day}</span>
+                    <button type="button" onClick={() => removeNote(n.id)} className="grid h-7 w-7 place-items-center text-ash hover:text-empire" title={L("Smazat", "Delete")} aria-label={L("Smazat", "Delete")}>
                       🗑
                     </button>
                   </li>
@@ -159,7 +160,7 @@ export function JournalModal() {
               return (
                 <section key={d}>
                   <h3 className="mb-1 flex items-baseline gap-2 text-[10px] uppercase tracking-widest text-ash">
-                    {d === game.day ? 'Dnes' : `Den ${d}`}
+                    {d === game.day ? L('Dnes', 'Today') : `${L('Den', 'Day')} ${d}`}
                     {ledger && (ledger.income || ledger.expenses) ? (
                       <span className="font-mono normal-case tracking-normal">
                         <span className="text-[#7fd1c6]">+{fmt(ledger.income)}</span> / <span className="text-[#e59a8f]">−{fmt(ledger.expenses)}</span>
@@ -206,10 +207,10 @@ export function JournalButton() {
   const n = dayChecklist(game).length + (game.notes ?? []).filter((x) => !x.done).length;
   return (
     <span data-tut="journal" className="inline-flex">
-      <button type="button" onClick={() => setOpen(true)} className="relative grid h-8 min-w-[32px] place-items-center rounded px-1 text-ash hover:text-parchment tab:gap-1 tab:px-2" title="Zápisník: přehled, plán, historie (J)" aria-label="Zápisník: přehled, plán, historie (J)">
+      <button type="button" onClick={() => setOpen(true)} className="relative grid h-8 min-w-[32px] place-items-center rounded px-1 text-ash hover:text-parchment tab:gap-1 tab:px-2" title={L("Zápisník: přehled, plán, historie (J)", "Journal: overview, plan, history (J)")} aria-label={L("Zápisník: přehled, plán, historie (J)", "Journal: overview, plan, history (J)")}>
         <span className="flex items-center gap-1">
           <span>📖</span>
-          <span className="hidden text-xs desk:inline">Zápisník</span>
+          <span className="hidden text-xs desk:inline">{L('Zápisník', "Journal")}</span>
         </span>
         {n > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-warn px-0.5 font-mono text-[9px] text-coal">{n}</span>}
       </button>
@@ -227,10 +228,10 @@ function StrengthBar({ game, note }: { game: GameState; note: string }) {
   const weak: Faction = strong === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
   const verdict =
     ratio < 1.12
-      ? 'Síly jsou zhruba vyrovnané.'
+      ? L('Síly jsou zhruba vyrovnané.', "The forces are roughly even.")
       : ratio < 1.5
-        ? `${FACTION_INFO[strong].short} má navrch. Podpořte ${FACTION_INFO[weak].short}.`
-        : `${FACTION_INFO[strong].short} má drtivou převahu! ${FACTION_INFO[weak].short} potřebuje zbraně hned.`;
+        ? L(`${FACTION_INFO[strong].short} má navrch. Podpořte ${FACTION_INFO[weak].short}.`, `${FACTION_INFO[strong].short} has the upper hand. Support ${FACTION_INFO[weak].short}.`)
+        : L(`${FACTION_INFO[strong].short} má drtivou převahu! ${FACTION_INFO[weak].short} potřebuje zbraně hned.`, `${FACTION_INFO[strong].short} has crushing superiority! ${FACTION_INFO[weak].short} needs weapons now.`);
   return (
     <div className="rounded border border-slate-edge bg-coal/40 px-2 py-1.5 text-[11px] leading-snug tab:text-xs">
       <div className="mb-1 flex justify-between font-semibold">

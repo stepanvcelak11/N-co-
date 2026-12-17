@@ -6,6 +6,7 @@ import { createInitialState, endDay, ENDING_INFO, importSave, migrateSave, SAVE_
 import { DIFFICULTY } from '../engine/difficulty';
 import { warTension } from '../engine/advisor';
 import type { ActionResult, DifficultyId, GameState, ItemId, WorkshopId } from '../engine/types';
+import { L } from '../i18n';
 
 export interface HallEntry {
   at: number;
@@ -246,7 +247,7 @@ export const useGame = create<Store>()(
           const g = importSave(json);
           set({ game: g, showSettings: false, screen: 'game' });
           sound.setTension(tensionLevel(g));
-          get().toast('Uložená hra načtena.', 'good');
+          get().toast(L('Uložená hra načtena.', "Saved game loaded."), 'good');
           return null;
         } catch (e) {
           return e instanceof Error ? e.message : String(e);

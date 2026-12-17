@@ -1,6 +1,7 @@
 // Small, purpose-built charts. Faction data marks use a CVD-checked pair
 // (validated against the panel surface): crimson #cf4f3c vs teal #24a89a.
 import { useState } from 'react';
+import { L, GOLD, dayN, num } from '../i18n';
 import { CATALOG } from '../engine/catalog';
 import { FACTION_INFO } from '../engine/campaign';
 import type { BattleReport, Faction, ForcePart, LedgerDay } from '../engine/types';
@@ -8,11 +9,11 @@ import { ItemIcon } from './icons';
 
 export const CHART: Record<Faction, string> = { EMPIRE: '#cf4f3c', ALLIANCE: '#24a89a' };
 export const CHART_TROOPS: Record<Faction, string> = { EMPIRE: '#7d3a31', ALLIANCE: '#1f6660' };
-const fmt = (n: number) => Math.round(n).toLocaleString('cs-CZ');
+const fmt = num;
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 function partLabel(p: ForcePart): string {
-  if (p.kind === 'TROOPS') return 'Vojsko, morálka a opevnění';
+  if (p.kind === 'TROOPS') return L('Vojsko, morálka a opevnění', 'Troops, morale and fortifications');
   return CATALOG[p.kind].name;
 }
 
@@ -24,7 +25,7 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
   const def: Faction = att === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
   const max = Math.max(report.powerAttacker, report.powerDefender, 1);
   const rows: { f: Faction; role: string; total: number }[] = [
-    { f: att, role: 'útok', total: report.powerAttacker },
+    { f: att, role: L('útok', 'attack'), total: report.powerAttacker },
     { f: def, role: 'obrana', total: report.powerDefender },
   ];
   const h = compact ? 18 : 24;
@@ -43,8 +44,8 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
                 {FACTION_INFO[f].short} · {role}
               </span>
               <span className="font-mono text-parchment">{fmt(total)}</span>
-              {mine > 0 && <span className="text-ash">· vaše zboží {Math.round((mine / sum) * 100)} %</span>}
-              {report.losses && <span className="ml-auto text-ash">ztráty −{report.losses[f]} %</span>}
+              {mine > 0 && <span className="text-ash">· {L('vaše zboží', 'your goods')} {Math.round((mine / sum) * 100)} %</span>}
+              {report.losses && <span className="ml-auto text-ash">{L('ztráty', 'losses')} −{report.losses[f]} %</span>}
             </div>
             <div className="flex w-full" style={{ height: h }}>
               <div className="flex h-full gap-[2px]" style={{ width: `${widthPct}%` }}>
@@ -66,7 +67,7 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
                       style={{ width: `${w}%`, background: fill, opacity: hover && hover !== key ? 0.55 : 1 }}
                       onMouseEnter={() => setHover(key)}
                       onMouseLeave={() => setHover(null)}
-                      title={`${partLabel(p)}: ${fmt(p.power)}${p.player > 0 ? ` · od vás ${Math.round(p.player * 100)} %` : ''}${p.sabotaged ? ' · SABOTOVÁNO' : ''}`}
+                      title={`${partLabel(p)}: ${fmt(p.power)}${p.player > 0 ? ` · ${L('od vás', 'from you')} ${Math.round(p.player * 100)} %` : ''}${p.sabotaged ? L(' · SABOTOVÁNO', ' · SABOTAGED') : ''}`}
                     >
                       {p.sabotaged && <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,#f0a040_0_3px,transparent_3px_7px)] opacity-80" />}
                       {p.player > 0 && !p.sabotaged && <div className="absolute inset-x-0 bottom-0 h-[3px] bg-brass" />}
@@ -88,22 +89,22 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
           {(() => {
             const [f, i] = hover.split('-');
             const p = report.forces![f as Faction][Number(i)];
-            return `${partLabel(p)}: ${fmt(p.power)} síly${p.player > 0 ? ` · ${Math.round(p.player * 100)} % z vaší manufaktury` : ''}${p.sabotaged ? ' · vaše sabotáž' : ''}${p.shattered ? ' · rozpadlo se v boji' : ''}`;
+            return `${partLabel(p)}: ${fmt(p.power)} ${L('síly', 'power')}${p.player > 0 ? ` · ${Math.round(p.player * 100)} % ${L('z vaší manufaktury', 'from your manufactory')}` : ''}${p.sabotaged ? L(' · vaše sabotáž', ' · your sabotage') : ''}${p.shattered ? L(' · rozpadlo se v boji', ' · fell apart in battle') : ''}`;
           })()}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[9px] text-ash">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-3 rounded-sm" style={{ background: CHART_TROOPS[att] }} /> vojsko
+          <span className="inline-block h-2 w-3 rounded-sm" style={{ background: CHART_TROOPS[att] }} /> {L('vojsko', 'troops')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-3 rounded-sm" style={{ background: CHART[att] }} /> výzbroj
+          <span className="inline-block h-2 w-3 rounded-sm" style={{ background: CHART[att] }} /> {L('výzbroj', 'arms')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-3 rounded-sm border-b-[3px] border-brass bg-slate-edge" /> od vás
+          <span className="inline-block h-2 w-3 rounded-sm border-b-[3px] border-brass bg-slate-edge" /> {L('od vás', 'from you')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-3 rounded-sm bg-[repeating-linear-gradient(135deg,#f0a040_0_2px,transparent_2px_4px)]" /> sabotáž
+          <span className="inline-block h-2 w-3 rounded-sm bg-[repeating-linear-gradient(135deg,#f0a040_0_2px,transparent_2px_4px)]" /> {L('sabotáž', 'sabotage')}
         </span>
       </div>
     </div>
@@ -114,7 +115,7 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
 export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: LedgerDay[]; days?: number; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const data = ledger.slice(-days);
-  if (!data.length) return <p className="text-[11px] italic text-ash">Účetní kniha je zatím prázdná.</p>;
+  if (!data.length) return <p className="text-[11px] italic text-ash">{L('Účetní kniha je zatím prázdná.', 'The ledger is empty so far.')}</p>;
   const max = Math.max(1, ...data.map((d) => Math.max(d.income, d.expenses)));
   const W = 560;
   const PAD = 30; // room for the axis labels on the left
@@ -131,12 +132,12 @@ export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: Ledge
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-baseline gap-2 text-[10px] text-ash">
-        <span className="rounded-full bg-slate-raised px-1.5 font-semibold text-parchment">{h.day}. den</span>
+        <span className="rounded-full bg-slate-raised px-1.5 font-semibold text-parchment">{dayN(h.day)}</span>
         <span className="font-mono text-[#4cc38a]">+{fmt(h.income)}</span>
         <span className="font-mono text-[#e5584a]">−{fmt(h.expenses)}</span>
         <span className={cx('rounded px-1 font-mono font-semibold', net >= 0 ? 'bg-[#4cc38a22] text-[#4cc38a]' : 'bg-[#e5584a22] text-[#f0a69c]')}>
           = {net >= 0 ? '+' : ''}
-          {fmt(net)} zl.
+          {fmt(net)} {GOLD}
         </span>
       </div>
       <svg viewBox={`0 0 ${W} ${height}`} className="h-auto w-full" onMouseLeave={() => setHover(null)}>
@@ -166,19 +167,19 @@ export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: Ledge
         ))}
       </svg>
       <div className="flex justify-between text-[9px] text-ash">
-        <span>{data[0].day}. den</span>
+        <span>{dayN(data[0].day)}</span>
         <span className="flex gap-2">
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-sm bg-[#4cc38a]" /> příjmy
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#4cc38a]" /> {L('příjmy', 'income')}
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-sm bg-[#e5584a]" /> výdaje
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#e5584a]" /> {L('výdaje', 'expenses')}
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-0.5 w-3 bg-[#f2c14e]" /> zisk dne
+            <span className="inline-block h-0.5 w-3 bg-[#f2c14e]" /> {L('zisk dne', 'daily profit')}
           </span>
         </span>
-        <span>{data[data.length - 1].day}. den</span>
+        <span>{dayN(data[data.length - 1].day)}</span>
       </div>
     </div>
   );
@@ -247,7 +248,7 @@ export function GoldJourney({ ledger, today, gold, height = 120 }: { ledger: Led
   const first = pts[0].g;
   const up = gold >= first;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Vývoj zlata od ${fmt(first)} do ${fmt(gold)}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={L(`Vývoj zlata od ${fmt(first)} do ${fmt(gold)}`, `Gold from ${fmt(first)} to ${fmt(gold)}`)}>
       <defs>
         <linearGradient id="gj-fill" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="#f2c14e" stopOpacity="0.35" />
@@ -269,8 +270,8 @@ export function GoldJourney({ ledger, today, gold, height = 120 }: { ledger: Led
         ★ {fmt(pts[peak].g)}
       </text>
       <circle cx={x(pts.length - 1)} cy={y(gold)} r="3.5" fill={up ? '#4cc38a' : '#e5584a'} />
-      <text x={PAD} y={H - 2} fontSize="10" fill="#8b909c">{pts[0].day + 1}. den</text>
-      <text x={W - 8} y={H - 2} fontSize="10" fill="#8b909c" textAnchor="end">{pts[pts.length - 1].day}. den</text>
+      <text x={PAD} y={H - 2} fontSize="10" fill="#8b909c">{dayN(pts[0].day + 1)}</text>
+      <text x={W - 8} y={H - 2} fontSize="10" fill="#8b909c" textAnchor="end">{dayN(pts[pts.length - 1].day)}</text>
     </svg>
   );
 }
@@ -284,7 +285,7 @@ export function FrontStrip({ owners, names }: { owners: (Faction | null)[]; name
         {owners.map((o, i) => (
           <div
             key={i}
-            title={`${names[i] ?? i + 1}: ${o ? FACTION_INFO[o].short : 'neutrální'}`}
+            title={`${names[i] ?? i + 1}: ${o ? FACTION_INFO[o].short : L('neutrální', 'neutral')}`}
             className="flex-1 border-r border-coal/60 last:border-r-0"
             style={{ background: o ? CHART[o] : '#3a3f4b' }}
           />
@@ -292,7 +293,7 @@ export function FrontStrip({ owners, names }: { owners: (Faction | null)[]; name
       </div>
       <div className="mt-1 flex justify-between text-[10px]">
         <span style={{ color: CHART.EMPIRE }}>■ {FACTION_INFO.EMPIRE.short} {count('EMPIRE')}</span>
-        {count(null) > 0 && <span className="text-ash">■ neutrální {count(null)}</span>}
+        {count(null) > 0 && <span className="text-ash">■ {L('neutrální', 'neutral')} {count(null)}</span>}
         <span style={{ color: CHART.ALLIANCE }}>{FACTION_INFO.ALLIANCE.short} {count('ALLIANCE')} ■</span>
       </div>
     </div>

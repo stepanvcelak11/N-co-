@@ -4,6 +4,7 @@ import { FACTION_INFO } from '../engine/campaign';
 import type { GameState } from '../engine/types';
 import { STATUS } from '../theme';
 import { cx } from './ui';
+import { L } from '../i18n';
 
 const TONE: Record<string, string> = { good: STATUS.good, bad: STATUS.bad, warn: STATUS.warn, info: '#9fb4c8' };
 
@@ -12,7 +13,7 @@ export function FrontNews({ game, compact }: { game: GameState; compact?: boolea
   return (
     <div data-tut="news" className="rounded border border-[#5aa9e6]/40 bg-[#5aa9e6]/[0.06] p-1.5">
       <div className="mb-1 flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.15em] text-[#8cc4ef] tab:text-xs">
-        <span aria-hidden>📰</span> Zpravodaj z fronty
+        <span aria-hidden>📰</span> {L(' Zpravodaj z fronty', " Front news")}
       </div>
       <ul className={cx('space-y-1 leading-snug', compact ? 'text-[11px]' : 'text-[11px] tab:text-xs')}>
         {lines.map((l, i) => (

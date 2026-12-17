@@ -1,3 +1,4 @@
+import { L } from './i18n';
 // Visual identity: each part of the game has its own colour so the player always
 // knows where they are, and resources / states read at a glance instead of by text.
 import { createContext, useContext } from 'react';
@@ -5,10 +6,10 @@ import type { ChronicleKind, Resource, WorkshopId } from './engine/types';
 import type { ViewId } from './store/gameStore';
 
 export const SECTION: Record<ViewId, { color: string; tint: string; name: string }> = {
-  map: { color: '#5aa9e6', tint: '#5aa9e61a', name: 'Mapa' },
-  workshop: { color: '#f08a3c', tint: '#f08a3c1a', name: 'Manufaktura' },
-  diplomacy: { color: '#b48cf2', tint: '#b48cf21a', name: 'Audienční síň' },
-  management: { color: '#56c28a', tint: '#56c28a1a', name: 'Správa' },
+  map: { color: '#5aa9e6', tint: '#5aa9e61a', name: L('Mapa', 'Map') },
+  workshop: { color: '#f08a3c', tint: '#f08a3c1a', name: L('Manufaktura', 'Manufactory') },
+  diplomacy: { color: '#b48cf2', tint: '#b48cf21a', name: L('Audienční síň', 'Audience Hall') },
+  management: { color: '#56c28a', tint: '#56c28a1a', name: L('Správa', 'Management') },
 };
 
 export const RESOURCE_COLOR: Record<Resource, string> = {

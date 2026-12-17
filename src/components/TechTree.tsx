@@ -9,16 +9,17 @@ import { Ring } from '../art/charts';
 import { useGame } from '../store/gameStore';
 import { STATUS, WORKSHOP_COLOR } from '../theme';
 import { Btn, Pill, cx, fmt } from './ui';
+import { L, isEn } from '../i18n';
 
-const TIER_NAME = ['Základ', 'I. Řemeslo', 'II. Mistrovství', 'III. Válečné stroje'];
+const TIER_NAME = [L('Základ', "Basics"), L('I. Řemeslo', "I. Craft"), L('II. Mistrovství', "II. Mastery"), L('III. Válečné stroje', "III. War machines")];
 const STATE_LOOK: Record<TechState, { label: string; color: string }> = {
-  known: { label: '✓ Umíte', color: STATUS.good },
-  researching: { label: '🔬 Ve vývoji', color: STATUS.info },
-  available: { label: 'Lze vyvinout', color: '#f2c14e' },
-  locked: { label: '🔒 Zamčeno', color: STATUS.muted },
+  known: { label: L('✓ Umíte', "✓ Known"), color: STATUS.good },
+  researching: { label: L('🔬 Ve vývoji', "🔬 Researching"), color: STATUS.info },
+  available: { label: L('Lze vyvinout', "Can be developed"), color: '#f2c14e' },
+  locked: { label: L('🔒 Zamčeno', "🔒 Locked"), color: STATUS.muted },
 };
 
-const dayWord = (n: number) => (n === 1 ? 'den' : n < 5 ? 'dny' : 'dní');
+const dayWord = (n: number) => (isEn ? (n === 1 ? 'day' : 'days') : n === 1 ? 'den' : n < 5 ? 'dny' : 'dní');
 
 function bestStages(id: ItemId): string[] {
   return (Object.entries(CATALOG[id].phaseMultipliers) as [OperationStage, number][])
@@ -71,9 +72,9 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1">
         <Pill color={look.color}>{st === 'researching' && r ? `🔬 ${r.daysLeft} ${dayWord(r.daysLeft)}` : look.label}</Pill>
-        {opensWorkshop && <Pill color={wc}>🔓 otevře dílnu</Pill>}
+        {opensWorkshop && <Pill color={wc}>{L('🔓 otevře dílnu', "🔓 opens a workshop")}</Pill>}
       </div>
-      {best.length > 0 && <div className="mt-0.5 truncate text-ash" title="Kde se nejvíc hodí">⚔ {best.join(', ')}</div>}
+      {best.length > 0 && <div className="mt-0.5 truncate text-ash" title={L("Kde se nejvíc hodí", "Where it suits best")}>⚔ {best.join(', ')}</div>}
       {node.requires.length > 0 && st !== 'known' && (
         <div className="mt-0.5 flex flex-wrap gap-0.5">
           {node.requires.map((req) => (
@@ -90,11 +91,11 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
             variant="brass"
             className="w-full"
             disabled={busy || game.gold < cost}
-            title={busy ? 'Rýsovna už na něčem pracuje' : `Vyvinout za ${cost} zl. a ${days} ${dayWord(days)}`}
+            title={busy ? L('Rýsovna už na něčem pracuje', "The drafting room is already working on something") : L(`Vyvinout za ${cost} zl. a ${days} ${dayWord(days)}`, `Develop for ${cost} g and ${days} ${dayWord(days)}`)}
             onClick={() => run((s) => startResearch(s, id), 'hammer')}
           >
             <span className="flex w-full items-center justify-between gap-1">
-              <span>🔬 Vyvinout</span>
+              <span>{L('🔬 Vyvinout', "🔬 Develop")}</span>
               <span className="flex items-center gap-0.5 font-mono">
                 <Coin size={10} />
                 {fmt(cost)} · {days} d
@@ -104,7 +105,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
         )}
         {st === 'known' && (
           <button type="button" className="w-full rounded py-0.5 text-[10px] text-ash hover:text-parchment" onClick={() => onOpen(def.workshop)}>
-            ⚒ Vyrábět →
+            {L('⚒ Vyrábět →', "⚒ Produce →")}
           </button>
         )}
       </div>
@@ -114,7 +115,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
 
 export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: WorkshopId) => void }) {
   if (!game.tech) {
-    return <p className="py-3 text-center text-[11px] italic text-ash">Tato rozehraná hra pochází ze starší verze — všechny recepty už znáte.</p>;
+    return <p className="py-3 text-center text-[11px] italic text-ash">{L('Tato rozehraná hra pochází ze starší verze — všechny recepty už znáte.', "This game in progress comes from an older version — you already know all recipes.")}</p>;
   }
   const r = game.tech.researching;
   const known = game.tech.known.length;
@@ -130,7 +131,7 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
         <div className="min-w-0 flex-1">
           {r ? (
             <p>
-              Rýsovna vyvíjí <span className="font-semibold text-parchment">{CATALOG[r.item].name}</span> — hotovo za{' '}
+              {L('Rýsovna vyvíjí', 'The drafting room is developing')} <span className="font-semibold text-parchment">{CATALOG[r.item].name}</span> — {L('hotovo za', 'ready in')}{' '}
               <span style={{ color: STATUS.info }}>
                 {r.daysLeft} {dayWord(r.daysLeft)}
               </span>
@@ -139,12 +140,12 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
           ) : (
             <p>
               <span className="font-semibold" style={{ color: '#f2c14e' }}>
-                Rýsovna stojí.
+                {L('Rýsovna stojí.', "The drafting room is idle.")}
               </span>{' '}
-              Vyberte další recept.
+              {L('Vyberte další recept.', "Pick the next recipe.")}
             </p>
           )}
-          <p className="opacity-80">Vývoj běží souběžně s výrobou, vždy jen jeden. Mistr v dané dílně ho zkrátí o den.</p>
+          <p className="opacity-80">{L('Vývoj běží souběžně s výrobou, vždy jen jeden. Mistr v dané dílně ho zkrátí o den.', "Research runs alongside production, one at a time. A master in the relevant workshop shortens it by a day.")}</p>
         </div>
       </div>
       {[0, 1, 2, 3].map((tier) => (

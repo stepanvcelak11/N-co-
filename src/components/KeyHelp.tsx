@@ -1,10 +1,11 @@
 import { useGame } from '../store/gameStore';
 import { SECTION } from '../theme';
 import { Modal } from './ui';
+import { L } from '../i18n';
 
 const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
   {
-    title: 'Sekce',
+    title: L('Sekce', "Sections"),
     color: '#5aa9e6',
     keys: [
       ['1', `${SECTION.map.name}`],
@@ -14,21 +15,21 @@ const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
     ],
   },
   {
-    title: 'Den',
+    title: L('Den', 'Day'),
     color: '#d4a359',
     keys: [
-      ['Enter', 'Ukončit den / zavřít ranní hlášení'],
-      ['1–4', 'V okně události vybere volbu'],
-      ['Esc', 'Zavřít okno'],
+      ['Enter', L('Ukončit den / zavřít ranní hlášení', "End day / close the morning report")],
+      ['1–4', L('V okně události vybere volbu', "Picks an option in the event window")],
+      ['Esc', L('Zavřít okno', "Close window")],
     ],
   },
   {
-    title: 'Ostatní',
+    title: L('Ostatní', "Other"),
     color: '#56c28a',
     keys: [
-      ['J', 'Zápisník'],
-      ['M', 'Ztlumit / zapnout zvuk'],
-      ['?', 'Tento přehled'],
+      ['J', L('Zápisník', "Journal")],
+      ['M', L('Ztlumit / zapnout zvuk', 'Mute / unmute sound')],
+      ['?', L('Tento přehled', "This overview")],
     ],
   },
 ];
@@ -40,8 +41,8 @@ export function KeyHelp() {
   return (
     <Modal onClose={() => setShow(false)} z="z-[70]">
       <div className="flex items-center border-b border-slate-edge bg-[#12151b] px-3 py-2">
-        <span className="flex-1 font-display text-brass">⌨ Klávesové zkratky</span>
-        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setShow(false)} title="Zavřít (Esc)" aria-label="Zavřít">
+        <span className="flex-1 font-display text-brass">{L('⌨ Klávesové zkratky', "⌨ Keyboard shortcuts")}</span>
+        <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setShow(false)} title={L("Zavřít (Esc)", "Close (Esc)")} aria-label={L("Zavřít", "Close")}>
           ✕
         </button>
       </div>
@@ -64,7 +65,7 @@ export function KeyHelp() {
           </section>
         ))}
       </div>
-      <p className="border-t border-slate-edge px-3 py-2 text-[10px] text-ash">Zkratky nefungují při psaní do políček. Na dotykových zařízeních vše ovládáte klepnutím.</p>
+      <p className="border-t border-slate-edge px-3 py-2 text-[10px] text-ash">{L('Zkratky nefungují při psaní do políček. Na dotykových zařízeních vše ovládáte klepnutím.', "Shortcuts don't work while typing in fields. On touch devices you control everything by tapping.")}</p>
     </Modal>
   );
 }

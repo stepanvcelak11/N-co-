@@ -57,3 +57,8 @@ export function plural(n: number, cs: [string, string, string], en: [string, str
 }
 
 if (typeof document !== 'undefined') document.documentElement.lang = lang;
+
+/** "12. den" / "day 12". */
+export function dayN(n: number): string {
+  return isEn ? `day ${n}` : `${n}. den`;
+}

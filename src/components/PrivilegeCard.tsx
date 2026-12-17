@@ -4,6 +4,7 @@ import { PRIVILEGE, PRIVILEGE_NAME, nodesHeld, privilegeOffer } from '../engine/
 import type { GameState } from '../engine/types';
 import { CHART } from '../art/charts';
 import { STATUS } from '../theme';
+import { L, isEn } from '../i18n';
 
 export function PrivilegeCard({ game }: { game: GameState }) {
   const o = privilegeOffer(game);
@@ -13,7 +14,12 @@ export function PrivilegeCard({ game }: { game: GameState }) {
     const a = nodesHeld(game, 'ALLIANCE');
     return (
       <div className="rounded border border-dashed border-slate-edge p-1.5 text-[10px] text-ash tab:text-[11px]">
-        <span aria-hidden>👑</span> <b className="text-parchment">Výsady vítěze:</b> zatím nikdo nedrží většinu ({e} : {a}). Strana se {PRIVILEGE.minNodes}+ územími a důvěrou {PRIVILEGE.minTrust}+ vám bude platit denní výsadu a přidávat k cenám zakázek. Válku tak můžete držet i u kraje mapy, ale blíž k pádu hlavního města.
+        <span aria-hidden>👑</span> <b className="text-parchment">{L('Výsady vítěze:', "Winner's privileges:")}</b>{' '}
+        {isEn ? (
+          <>nobody holds a majority yet ({e} : {a}). A side with {PRIVILEGE.minNodes}+ territories and trust {PRIVILEGE.minTrust}+ will pay you a daily privilege and add to order prices. So you can hold the war near the edge of the map too, but closer to a capital falling.</>
+        ) : (
+          <>zatím nikdo nedrží většinu ({e} : {a}). Strana se {PRIVILEGE.minNodes}+ územími a důvěrou {PRIVILEGE.minTrust}+ vám bude platit denní výsadu a přidávat k cenám zakázek. Válku tak můžete držet i u kraje mapy, ale blíž k pádu hlavního města.</>
+        )}
       </div>
     );
   }
@@ -23,20 +29,20 @@ export function PrivilegeCard({ game }: { game: GameState }) {
       <div className="flex items-center gap-1.5">
         <span aria-hidden>👑</span>
         <b style={{ color: o.active ? gold : fc }}>{PRIVILEGE_NAME[o.faction]}</b>
-        <span className="flex gap-0.5" aria-label={`stupeň ${o.level} ze 3`}>
+        <span className="flex gap-0.5" aria-label={L(`stupeň ${o.level} ze 3`, `level ${o.level} of 3`)}>
           {[1, 2, 3].map((l) => (
             <span key={l} className="inline-block h-2 w-2 rotate-45" style={{ background: l <= o.level ? (o.active ? gold : fc) : '#2e3442' }} />
           ))}
         </span>
         <span className="ml-auto font-mono" style={{ color: o.active ? STATUS.good : STATUS.muted }}>
-          {o.active ? 'platí' : 'neaktivní'}
+          {o.active ? L('platí', 'active') : L('neaktivní', 'inactive')}
         </span>
       </div>
       <p className="mt-0.5 text-parchment/90">
-        {FACTION_INFO[o.faction].short} drží {o.nodes} ze 7 území: <b style={{ color: gold }}>+{o.stipend} zl. denně</b> a zakázky +{Math.round(o.priceBonus * 100)} %.
+        {FACTION_INFO[o.faction].short} {L('drží', 'holds')} {o.nodes} {L('ze 7 území', 'of 7 territories')}: <b style={{ color: gold }}>+{o.stipend} {L('zl. denně', 'g a day')}</b> {L('a zakázky', 'and orders')} +{Math.round(o.priceBonus * 100)} %.
       </p>
-      {!o.active && <p style={{ color: STATUS.warn }}>Chybí důvěra: ještě +{o.missingTrust} (potřeba {PRIVILEGE.minTrust}).</p>}
-      <p className="text-ash">Čím víc území vítěz drží, tím vyšší výsada. Při 6 územích ale stojí u bran hlavního města soupeře.</p>
+      {!o.active && <p style={{ color: STATUS.warn }}>{L('Chybí důvěra: ještě +', 'Trust missing: another +')}{o.missingTrust} ({L('potřeba', 'need')} {PRIVILEGE.minTrust}).</p>}
+      <p className="text-ash">{L('Čím víc území vítěz drží, tím vyšší výsada. Při 6 územích ale stojí u bran hlavního města soupeře.', "The more territory the winner holds, the higher the privilege. But at 6 territories they stand at the gates of the rival's capital.")}</p>
     </div>
   );
 }
