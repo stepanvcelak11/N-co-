@@ -14,6 +14,7 @@ import { useGame, type ViewId } from '../store/gameStore';
 import { Btn, DeadlinePill, Pill, cx, fmt, Panel } from './ui';
 import { Coin, ItemIcon, ResourceIcon, WeatherIcon, WorkshopIcon } from '../art/icons';
 import { ForceBars, Ring } from '../art/charts';
+import { L, GOLD, dayN, plural } from '../i18n';
 
 export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mute'; className?: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -83,17 +84,17 @@ export function TopBar() {
     <header className="relative flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#11141a] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
       <div className="flex items-baseline gap-1 font-display">
         <span className="hidden text-sm tracking-wide text-brass desk:inline">Balance of Iron</span>
-        <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title="Den kampaně">
-          Den {Math.min(game.day, game.maxDays)}/{game.maxDays}
+        <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title={L("Den kampaně", "Campaign day")}>
+          {L('Den', 'Day')} {Math.min(game.day, game.maxDays)}/{game.maxDays}
         </span>
       </div>
-      <div className="flex items-center gap-1 rounded-full bg-brass/15 px-1.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-brass/40 tab:text-sm" title="Pokladna manufaktury">
+      <div className="flex items-center gap-1 rounded-full bg-brass/15 px-1.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-brass/40 tab:text-sm" title={L("Pokladna manufaktury", "Manufactory treasury")}>
         <Coin size={14} />
         <span key={Math.round(game.gold)} className={cx('inline-block animate-[coinPop_.35s_ease-out]', game.gold < 300 ? 'text-warn' : 'text-parchment')}>{fmt(game.gold)}</span>
-        <span className="hidden text-ash tab:inline">zl.</span>
+        <span className="hidden text-ash tab:inline">{GOLD}</span>
       </div>
-      <div className="hidden items-center gap-1 font-mono text-[11px] text-ash desk:flex" title="Čisté jmění (zlato + dluhopisy + sklad + suroviny)">
-        jmění <span className="text-parchment">{fmt(nw)}</span>
+      <div className="hidden items-center gap-1 font-mono text-[11px] text-ash desk:flex" title={L("Čisté jmění (zlato + dluhopisy + sklad + suroviny)", "Net worth (gold + bonds + stock + materials)")}>
+        {L('jmění', 'worth')} <span className="text-parchment">{fmt(nw)}</span>
       </div>
       <button
         type="button"
@@ -101,7 +102,7 @@ export function TopBar() {
         aria-expanded={resOpen}
         aria-label="Suroviny: sklad a ceny"
         className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-full py-0.5 hover:bg-slate-raised/60 tab:gap-2"
-        title="Suroviny: klepněte pro názvy a ceny"
+        title={L("Suroviny: klepněte pro názvy a ceny", "Materials: tap for names and prices")}
       >
         {RESOURCES.map((r) => (
           <span
@@ -121,7 +122,7 @@ export function TopBar() {
         </span>
       </button>
       {resOpen && <ResourcePopover onClose={() => setResOpen(false)} />}
-      <div className="hidden items-center gap-1 text-[11px] text-ash tab:flex" title={`${w.name} → zítra ${wf.name}`}>
+      <div className="hidden items-center gap-1 text-[11px] text-ash tab:flex" title={L(`${w.name} → zítra ${wf.name}`, `${w.name} → tomorrow ${wf.name}`)}>
         <WeatherIcon id={game.weather} size={18} />
         <span className="hidden desk:inline">{w.name}</span>
         <span className="opacity-60">→</span>
@@ -129,21 +130,21 @@ export function TopBar() {
       </div>
       <TensionMeter />
       {maxSusp >= 60 && (
-        <span className="hidden animate-pulse rounded border border-warn/60 px-1 text-[10px] text-warn tab:inline" title="Vysoké podezření">
+        <span className="hidden animate-pulse rounded border border-warn/60 px-1 text-[10px] text-warn tab:inline" title={L("Vysoké podezření", "High suspicion")}>
           ⚠ {Math.round(maxSusp)}
         </span>
       )}
       <JournalButton />
-      <button type="button" onClick={toggleMute} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={muted ? 'Zapnout zvuk' : 'Ztlumit'} aria-label={muted ? 'Zapnout zvuk' : 'Ztlumit'}>
+      <button type="button" onClick={toggleMute} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={muted ? L('Zapnout zvuk', "Unmute") : L('Ztlumit', "Mute")} aria-label={muted ? L('Zapnout zvuk', "Unmute") : L('Ztlumit', "Mute")}>
         <NavIcon id={muted ? 'mute' : 'sound'} />
       </button>
-      <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title="Nastavení a uložení" aria-label="Nastavení a uložení">
+      <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={L("Nastavení a uložení", "Settings and saving")} aria-label={L("Nastavení a uložení", "Settings and saving")}>
         <NavIcon id="gear" />
       </button>
       <span data-tut="end-day" className="inline-flex">
       <Btn variant="brass" onClick={requestEnd} disabled={!!game.ending} className="!min-h-[30px] whitespace-nowrap tab:!min-h-[34px]">
-        <span className="hidden tab:inline">Ukončit den</span>
-        <span className="tab:hidden">Den ▸</span>
+        <span className="hidden tab:inline">{L('Ukončit den', "End day")}</span>
+        <span className="tab:hidden">{L('Den ▸', "Day ▸")}</span>
       </Btn>
       </span>
     </header>
@@ -163,11 +164,11 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label="Suroviny" className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,96vw)] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Suroviny", "Materials")} className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,96vw)] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center text-[10px] uppercase tracking-wide text-ash">
-          <span className="flex-1">Surovina</span>
-          <span className="w-16 text-right">sklad</span>
-          <span className="w-20 text-right">cena / ks</span>
+          <span className="flex-1">{L('Surovina', "Material")}</span>
+          <span className="w-16 text-right">{L('sklad', "stock")}</span>
+          <span className="w-20 text-right">{L('cena / ks', "price / pc")}</span>
         </div>
         <ul className="space-y-1">
           {RESOURCES.map((r) => {
@@ -187,14 +188,14 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
                   </span>
                   <span className="block truncate text-[10px] text-ash">{info.flavor}</span>
                 </span>
-                <span className={cx('w-16 text-right font-mono text-sm font-semibold', game.materials[r] < 3 ? 'text-warn' : 'text-parchment')}>{game.materials[r]} ks</span>
+                <span className={cx('w-16 text-right font-mono text-sm font-semibold', game.materials[r] < 3 ? 'text-warn' : 'text-parchment')}>{game.materials[r]} {L('ks', 'pcs')}</span>
                 <span className="w-20 text-right">
                   <span className="flex items-center justify-end gap-0.5 font-mono text-sm font-semibold text-parchment">
                     <Coin size={12} />
                     {game.prices[r]}
                   </span>
                   <span className="block font-mono text-[10px]" style={{ color: ch > 0 ? '#e5584a' : ch < 0 ? '#4cc38a' : '#8b909c' }}>
-                    {ch > 0 ? '▲' : ch < 0 ? '▼' : '•'} {Math.abs(ch)} · {vs > 1.3 ? 'drahé' : vs < 0.9 ? 'levné' : 'běžná'}
+                    {ch > 0 ? '▲' : ch < 0 ? '▼' : '•'} {Math.abs(ch)} · {vs > 1.3 ? L('drahé', "dear") : vs < 0.9 ? L('levné', "cheap") : L('běžná', "normal")}
                   </span>
                 </span>
               </li>
@@ -232,12 +233,12 @@ export function TensionMeter({ wide = false }: { wide?: boolean }) {
         data-tut="tension"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label={`Rovnováha války: Impérium ${emp} %, Aliance ${100 - emp} %. Klepnutím graf vývoje.`}
+        aria-label={L(`Rovnováha války: Impérium ${emp} %, Aliance ${100 - emp} %. Klepnutím graf vývoje.`, `War balance: Empire ${emp} %, Alliance ${100 - emp} %. Tap for the trend chart.`)}
         className="flex w-full items-center gap-1 rounded px-0.5 py-0.5 hover:bg-slate-raised/60"
-        title={`${t.text} Klepnutím zobrazíte graf vývoje.`}
+        title={L(`${t.text} Klepnutím zobrazíte graf vývoje.`, `${t.text} Tap to show the trend chart.`)}
       >
         <span className="font-mono text-[9px] font-bold tab:text-[10px]" style={{ color: CHART.EMPIRE }}>
-          <span className="hidden tab:inline">Imp </span>
+          <span className="hidden tab:inline">{L('Imp', 'Emp')} </span>
           {emp}%
         </span>
         <div className={cx('relative h-2.5 flex-1 overflow-hidden rounded-full border', crit ? 'border-warn ring-1 ring-warn' : 'border-slate-edge')}>
@@ -247,7 +248,7 @@ export function TensionMeter({ wide = false }: { wide?: boolean }) {
           <div className="absolute top-1/2 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-parchment shadow transition-[left] duration-700" style={{ left: `${emp}%` }} />
         </div>
         <span className="font-mono text-[9px] font-bold tab:text-[10px]" style={{ color: CHART.ALLIANCE }}>
-          {100 - emp}%<span className="hidden tab:inline"> Ali</span>
+          {100 - emp}%<span className="hidden tab:inline"> {L('Ali', 'All')}</span>
         </span>
       </button>
       {open && <BalancePopover onClose={() => setOpen(false)} />}
@@ -281,16 +282,16 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label="Vývoj rovnováhy války" className="fixed right-2 top-12 z-40 w-[min(400px,96vw)] rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="fixed right-2 top-12 z-40 w-[min(400px,96vw)] rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center gap-2">
-          <span className="font-display text-xs uppercase tracking-[0.15em] text-brass">⚖ Rovnováha války</span>
-          <button type="button" className="ml-auto px-1 text-ash hover:text-parchment" onClick={onClose} aria-label="Zavřít">
+          <span className="font-display text-xs uppercase tracking-[0.15em] text-brass">{L('⚖ Rovnováha války', "⚖ War balance")}</span>
+          <button type="button" className="ml-auto px-1 text-ash hover:text-parchment" onClick={onClose} aria-label={L("Zavřít", "Close")}>
             ✕
           </button>
         </div>
         <div className="mb-1 flex items-center gap-2 text-xs">
           <span className="font-mono font-bold" style={{ color: CHART.EMPIRE }}>
-            Impérium {emp} %
+            {L('Impérium', 'Empire')} {emp} %
           </span>
           <div className="relative h-3 flex-1 overflow-hidden rounded-full">
             <div className="absolute inset-y-0 left-0" style={{ width: `${emp}%`, background: CHART.EMPIRE }} />
@@ -298,10 +299,10 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
             <div className="absolute inset-y-0 left-1/2 w-px bg-coal" />
           </div>
           <span className="font-mono font-bold" style={{ color: CHART.ALLIANCE }}>
-            {100 - emp} % Aliance
+            {100 - emp} % {L('Aliance', 'Alliance')}
           </span>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Graf vývoje rovnováhy po dnech">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={L("Graf vývoje rovnováhy po dnech", "Chart of the war balance by day")}>
           <defs>
             <clipPath id="bal-top">
               <rect x="0" y="0" width={W} height={mid} />
@@ -313,10 +314,10 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
           <rect x={P.l} y={P.t} width={W - P.l - P.r} height={mid - P.t} fill={`${CHART.EMPIRE}12`} />
           <rect x={P.l} y={mid} width={W - P.l - P.r} height={H - P.b - mid} fill={`${CHART.ALLIANCE}12`} />
           <text x={P.l + 4} y={P.t + 10} fontSize="9" fill={CHART.EMPIRE}>
-            Impérium vede ▲
+            {L('Impérium vede ▲', 'Empire leads ▲')}
           </text>
           <text x={P.l + 4} y={H - P.b - 4} fontSize="9" fill={CHART.ALLIANCE}>
-            Aliance vede ▼
+            {L('Aliance vede ▼', 'Alliance leads ▼')}
           </text>
           {[1, 0.5, 0, -0.5, -1].map((v) => (
             <g key={v}>
@@ -332,14 +333,14 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
           {log.length > 0 && <circle cx={x(log[log.length - 1].day)} cy={y(log[log.length - 1].v)} r="3" fill="#e8dcc0" />}
           {ticks.map((d) => (
             <text key={d} x={x(d)} y={H - 4} fontSize="8" fill="#8b909c" textAnchor="middle">
-              {d}. den
+              {dayN(d)}
             </text>
           ))}
         </svg>
-        {log.length < 3 && <p className="text-[10px] italic text-ash">Graf se plní každým dnem války.</p>}
+        {log.length < 3 && <p className="text-[10px] italic text-ash">{L('Graf se plní každým dnem války.', "The chart fills up with every day of war.")}</p>}
         <div className="mt-1 flex justify-between text-[10px]">
-          <span style={{ color: CHART.EMPIRE }}>■ území Impéria: {owned('EMPIRE')}</span>
-          <span style={{ color: CHART.ALLIANCE }}>území Aliance: {owned('ALLIANCE')} ■</span>
+          <span style={{ color: CHART.EMPIRE }}>■ {L('území Impéria', 'Empire territory')}: {owned('EMPIRE')}</span>
+          <span style={{ color: CHART.ALLIANCE }}>{L('území Aliance', 'Alliance territory')}: {owned('ALLIANCE')} ■</span>
         </div>
         <p className="mt-1 text-[11px] text-parchment/90">{t.text}</p>
         <div className="mt-1">
@@ -352,10 +353,10 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
 }
 
 const NAV: { id: ViewId; label: string; sub: string }[] = [
-  { id: 'map', label: 'Mapa', sub: 'Fronta a operace' },
-  { id: 'workshop', label: 'Manufaktura', sub: 'Výroba a sklad' },
-  { id: 'diplomacy', label: 'Audienční síň', sub: 'Zakázky a zprávy' },
-  { id: 'management', label: 'Správa', sub: 'Trh, lidé, kronika' },
+  { id: 'map', label: L('Mapa', "Map"), sub: 'Fronta a operace' },
+  { id: 'workshop', label: L('Manufaktura', "Manufactory"), sub: L('Výroba a sklad', "Production and stock") },
+  { id: 'diplomacy', label: L('Audienční síň', "Audience Hall"), sub: L('Zakázky a zprávy', "Orders and reports") },
+  { id: 'management', label: L('Správa', "Management"), sub: L('Trh, lidé, kronika', "Market, people, chronicle") },
 ];
 
 export function Rail() {
@@ -369,20 +370,19 @@ export function Rail() {
   const signed = game.contracts.filter((c) => c.accepted && !c.express).length;
   const unhappy = game.masters.filter((m) => m.loyalty < 35).length;
   const fight = game.operation.regroupDays === 0;
-  const plural = (n: number, one: string, few: string, many: string) => (n === 1 ? one : n < 5 ? few : many);
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
   const badge: Record<ViewId, { n: number | string; color: string; why: string } | null> = {
-    map: fight ? { n: '!', color: '#b84438', why: `Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}` } : null,
-    workshop: idle ? { n: idle, color: '#d97724', why: `${idle} ${plural(idle, 'dílna nic nedělá', 'dílny nic nedělají', 'dílen nic nedělá')}` } : null,
+    map: fight ? { n: '!', color: '#b84438', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
+    workshop: idle ? { n: idle, color: '#d97724', why: `${idle} ${plural(idle, ['dílna nic nedělá', 'dílny nic nedělají', 'dílen nic nedělá'], ['workshop is idle', 'workshops are idle'])}` } : null,
     diplomacy:
       offers + express
         ? {
             n: offers + express,
             color: express ? '#d97724' : '#d4a359',
-            why: `${offers ? `${offers} ${plural(offers, 'nová nabídka', 'nové nabídky', 'nových nabídek')}` : ''}${offers && express ? ' · ' : ''}${express ? `${express} expres` : ''}${signed ? ` · ${signed} podeps.` : ''}`,
+            why: `${offers ? `${offers} ${plural(offers, ['nová nabídka', 'nové nabídky', 'nových nabídek'], ['new offer', 'new offers'])}` : ''}${offers && express ? ' · ' : ''}${express ? `${express} ${L('expres', 'express')}` : ''}${signed ? ` · ${signed} ${L('podeps.', 'signed')}` : ''}`,
           }
         : null,
-    management: unhappy ? { n: unhappy, color: '#b84438', why: `${unhappy} ${plural(unhappy, 'mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených')}` } : null,
+    management: unhappy ? { n: unhappy, color: '#b84438', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
   return (
@@ -425,9 +425,9 @@ export function Rail() {
         );
       })}
       <div className="mt-auto hidden rounded border border-slate-edge p-2 text-[10px] leading-snug text-ash tab:block">
-        <div className="font-display text-[11px] text-brass">Železný Brod</div>
-        Manufaktura U Kovadliny
-        <div className="mt-1">Fronta: {NODES[game.operation.nodeId].name}</div>
+        <div className="font-display text-[11px] text-brass">{L('Železný Brod', "Ironford")}</div>
+        {L('Manufaktura U Kovadliny', "The Anvil Manufactory")}
+        <div className="mt-1">{L('Fronta', 'Front')}: {NODES[game.operation.nodeId].name}</div>
       </div>
     </nav>
   );
@@ -440,7 +440,7 @@ export function Dashboard() {
   const op = game.operation;
   return (
     <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden border-l border-slate-edge bg-[#0f1216] p-2 desk:flex">
-      <Panel icon="⚙️" title="Výrobní fronta" className="shrink-0">
+      <Panel icon="⚙️" title={L("Výrobní fronta", "Production queue")} className="shrink-0">
         <ul className="space-y-1.5 text-xs">
           {WORKSHOPS.map((w) => {
             const q = game.workshops[w].queue;
@@ -460,7 +460,7 @@ export function Dashboard() {
                   </>
                 ) : (
                   <span className="flex-1">
-                    <Pill kind="warn">💤 nečinná</Pill>
+                    <Pill kind="warn">{L('💤 nečinná', "💤 idle")}</Pill>
                   </span>
                 )}
                 {o && (
@@ -473,9 +473,9 @@ export function Dashboard() {
           })}
         </ul>
       </Panel>
-      <Panel icon="⚡" title="Expresní poptávky" className="shrink-0">
+      <Panel icon="⚡" title={L("Expresní poptávky", "Express requests")} className="shrink-0">
         {game.contracts.filter((c) => c.express).length === 0 ? (
-          <p className="text-[11px] italic text-ash">Fronta zatím nic nežádá.</p>
+          <p className="text-[11px] italic text-ash">{L('Fronta zatím nic nežádá.', "The front wants nothing yet.")}</p>
         ) : (
           <ul className="space-y-1 text-[11px]">
             {game.contracts
@@ -497,9 +497,9 @@ export function Dashboard() {
         )}
       </Panel>
       <DeskTodo />
-      <Panel icon="📯" title="Poslední hlášení" className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
+      <Panel icon="📯" title={L("Poslední hlášení", "Latest report")} className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
         <p className="mb-1 text-[11px] text-ash">
-          {NODES[op.nodeId].name} · {op.regroupDays > 0 ? 'přeskupení' : STAGE_INFO[currentStage(op)].name}
+          {NODES[op.nodeId].name} · {op.regroupDays > 0 ? L('přeskupení', "regrouping") : STAGE_INFO[currentStage(op)].name}
         </p>
         {last?.forces && (
           <div className="mb-2">
@@ -515,7 +515,7 @@ export function Dashboard() {
             ))}
           </ul>
         ) : (
-          <p className="text-[11px] italic text-ash">Fronta mlčí. Armády se řadí k útoku.</p>
+          <p className="text-[11px] italic text-ash">{L('Fronta mlčí. Armády se řadí k útoku.', "The front is silent. The armies are forming up to attack.")}</p>
         )}
       </Panel>
     </aside>
@@ -547,8 +547,8 @@ export function OrientationGuard() {
         <path d="M100 40a44 44 0 01-8 52" fill="none" stroke="#388265" strokeWidth="2.5" strokeDasharray="4 4" />
         <path d="M88 88l4 5 5-4" fill="none" stroke="#388265" strokeWidth="2.5" />
       </svg>
-      <p className="max-w-xs font-display text-lg text-brass">Otočte zařízení na šířku pro vstup do manufaktury</p>
-      <p className="text-xs text-ash">Balance of Iron je navržena jako taktický pracovní stůl na šířku.</p>
+      <p className="max-w-xs font-display text-lg text-brass">{L('Otočte zařízení na šířku pro vstup do manufaktury', "Turn your device to landscape to enter the manufactory")}</p>
+      <p className="text-xs text-ash">{L('Balance of Iron je navržena jako taktický pracovní stůl na šířku.', "Balance of Iron is designed as a landscape tactical workbench.")}</p>
     </div>
   );
 }
@@ -563,17 +563,17 @@ function DeskTodo() {
   return (
     <Panel
       icon="📖"
-      title="Na stole"
+      title={L("Na stole", "On the table")}
       accent="#f2c14e"
       className="shrink-0"
       right={
         <button type="button" className="text-[10px] text-ash hover:text-parchment" onClick={() => open(true)}>
-          zápisník ›
+          {L('zápisník ›', "journal ›")}
         </button>
       }
     >
       {todo.length === 0 && plan.length === 0 ? (
-        <p className="text-[11px] italic text-[#8fd8b2]">✓ Nic nehoří. Den můžete ukončit.</p>
+        <p className="text-[11px] italic text-[#8fd8b2]">{L('✓ Nic nehoří. Den můžete ukončit.', "✓ Nothing is burning. You can end the day.")}</p>
       ) : (
         <ul className="space-y-1 text-[11px] leading-snug">
           {todo.slice(0, 4).map((l, i) => (
