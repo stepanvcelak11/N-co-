@@ -11,6 +11,17 @@ try {
   /* no offline mode here */
 }
 
+// The app fills exactly the visible window. On some Android tablets 100dvh counts the
+// status bar too, which pushed the bottom of every screen off the display.
+function fitHeight() {
+  const h = Math.round(window.visualViewport?.height ?? window.innerHeight);
+  if (h > 0) document.documentElement.style.setProperty('--app-h', `${h}px`);
+}
+fitHeight();
+window.addEventListener('resize', fitHeight);
+window.addEventListener('orientationchange', () => setTimeout(fitHeight, 250));
+window.visualViewport?.addEventListener('resize', fitHeight);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -228,7 +228,7 @@ export const COACH: CoachStep[] = [
     day: 4,
     title: L('Nádeník nakupuje za vás', "A labourer shops for you"),
     text: () =>
-      L('Nebaví vás každý den kupovat suroviny? Ve Správě nahoře v Trhu najměte nádeníka. U každé suroviny mu nastavíte, kolik chcete mít ve skladu (✨ Navrhnout cíle to udělá za vás), a on každé ráno dokoupí rozdíl. Rezerva hlídá, aby neutratil poslední zlaťáky.', "Tired of buying materials every day? Hire a labourer in the Market at the top of Management. For each material you set how much you want in stock (✨ Suggest targets does it for you), and every morning he buys the difference. The reserve makes sure he doesn't spend your last coins."),
+      L('Nebaví vás každý den kupovat suroviny? Ve Správě nahoře v Trhu najměte nádeníka. U každé suroviny mu nastavíte, kolik chcete mít ve skladu (tlačítko ✨ Cíle to udělá za vás), a on každé ráno dokoupí rozdíl. Rezerva hlídá, aby neutratil poslední zlaťáky.', "Tired of buying materials every day? Hire a labourer in the Market at the top of Management. For each material you set how much you want in stock (✨ Targets does it for you), and every morning he buys the difference. The reserve makes sure he doesn't spend your last coins."),
     target: (c) => (c.view === 'management' ? 'labourer' : 'nav-management'),
     done: (c) => !c.game.labourer || c.game.labourer.hired,
   },

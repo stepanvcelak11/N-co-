@@ -443,6 +443,21 @@ Obě starší mapy (`map.tsx` a `portraitMap.tsx`) jsou smazané. Nahradila je j
   - Holá ASCII slova jsou id a klíče, proto se nepřekládají.
   - Doplněna anglická jména rodů („of Ironford“, „of the Harbour“).
 
+### 22.1 Výška obrazovky, Správa bez posouvání, armády u fronty
+
+- **Výška aplikace** se bere ze skutečně viditelného okna (`--app-h` z `visualViewport`). Na některých tabletech s Androidem počítalo `100dvh` i stavový řádek, takže spodek každé obrazovky byl uříznutý.
+- **Telefon:** mapa vyplní celou výšku pod horní lištou.
+- **Správa se vejde bez posouvání.**
+  - Každá surovina na trhu má dva řádky:
+    - ikona, cena, změna, graf a vlastní zdroj jako jedno tlačítko;
+    - sklad, cíl nádeníka a nákup/výkup.
+  - Nádeník je na jednom řádku.
+  - Vysvětlivky jsou v ⓘ.
+  - Mistři a uchazeči jsou na jednom řádku: portrét, štítky, loajalita, akce. Dlouhý popis je v nápovědě.
+  - Přehled dílen nahradil řádek „Volno:“ s volnými dílnami.
+  - Stráž je na jednom řádku s ikonami výhod.
+- **Armády** stojí proti sobě přímo přes čáru fronty, vedle napadeného uzlu. Šipka útoku míří do sloupce napadeného uzlu a jména, která by zakryla, se přesunou nad medailon.
+
 ## 23. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.

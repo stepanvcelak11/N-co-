@@ -326,8 +326,9 @@ export function WarMap({
   const unit = portrait ? A / Math.max(200, (size.h || 760) - bandPx) : A / Math.max(300, size.w || 800);
   const band = Math.round(bandPx * unit);
   // Upright, the map is as wide as the box allows; lying, it has a fixed depth.
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const C = portrait ? Math.round(Math.max(520, Math.min(1100, (size.w || 500) * unit))) : Math.round(Math.max(320, Math.min(560, (vh * 0.8) * unit - band)));
+  // Lying (phone): the map fills the screen below the top bar and the panel header.
+  const vh = typeof window !== 'undefined' ? Math.round(window.visualViewport?.height ?? window.innerHeight) : 800;
+  const C = portrait ? Math.round(Math.max(520, Math.min(1100, (size.w || 500) * unit))) : Math.round(Math.max(320, Math.min(560, (vh - 84) * unit - band)));
   const f: Frame = useMemo(() => ({ P: portrait ? (t: number, s: number) => [s * C, t * A] : (t: number, s: number) => [t * A, s * C] }), [portrait, C]);
   const W = portrait ? C : A;
   const H = portrait ? A : C;
@@ -376,34 +377,44 @@ export function WarMap({
     const c = P(t + toward * 0.022, s);
     return pathOf([a, c, b]);
   });
-  // Attack arrow from the attacker's side to the front line.
-  const tTail = tLine - toward * (portrait ? 0.12 : 0.14);
+  // Attack arrow in the column of the attacked seat: it points at the node under attack.
+  const sA = SEAT_S[fid];
+  const tTail = tLine - toward * (portrait ? 0.1 : 0.08);
   const arrow = (() => {
-    const w0 = 0.045;
-    const head = 0.07;
-    const tHeadBase = tLine - toward * 0.05;
+    const w0 = portrait ? 0.03 : 0.045;
+    const head = portrait ? 0.05 : 0.075;
+    const tHeadBase = tLine - toward * 0.045;
     const pts: [number, number][] = [
-      P(tTail, sArrow - w0 * 0.6),
-      P(tHeadBase, sArrow - w0),
-      P(tHeadBase, sArrow - head),
-      P(tLine, sArrow),
-      P(tHeadBase, sArrow + head),
-      P(tHeadBase, sArrow + w0),
-      P(tTail, sArrow + w0 * 0.6),
+      P(tTail, sA - w0 * 0.6),
+      P(tHeadBase, sA - w0),
+      P(tHeadBase, sA - head),
+      P(tLine, sA),
+      P(tHeadBase, sA + head),
+      P(tHeadBase, sA + w0),
+      P(tTail, sA + w0 * 0.6),
     ];
     return pathOf(pts);
   })();
+  // The two armies face each other right across the front line, beside the seat.
+  const gap = portrait ? (34 * k + 10) / A : (68 * k + 10) / A;
+  const tAtt = Math.max(0.06, Math.min(0.94, tLine - toward * gap));
+  const tDef = Math.max(0.06, Math.min(0.94, tLine + toward * gap));
   const clampY = (xy: [number, number]): [number, number] => (portrait ? xy : [xy[0], Math.max(36 * k, Math.min(H - 36 * k, xy[1]))]);
-  const [attX, attY] = clampY(P(tTail, sArrow));
-  const tDef = Math.max(0.06, Math.min(0.94, tLine + toward * (portrait ? 0.085 : 0.1)));
+  const [attX, attY] = clampY(P(tAtt, sArrow));
   const [defX, defY] = clampY(P(tDef, sArrow));
   // Army counters must not cover a seat's name: such a name goes above its medallion.
   const hitsToken = (x0: number, x1: number, y0: number, y1: number) =>
     [
       [attX, attY],
       [defX, defY],
-    ].some(([tx, ty]) => x1 > tx - 68 * k && x0 < tx + 68 * k && y1 > ty - 32 * k && y0 < ty + 34 * k);
-  const [clX, clY] = P(tLine, sArrow);
+    ].some(([tx, ty]) => x1 > tx - 68 * k && x0 < tx + 68 * k && y1 > ty - 32 * k && y0 < ty + 34 * k) ||
+    (fighting && (() => {
+      // ...nor by the attack arrow.
+      const [ax0, ay0] = P(tTail, sA - 0.08);
+      const [ax1, ay1] = P(tLine, sA + 0.08);
+      return x1 > Math.min(ax0, ax1) && x0 < Math.max(ax0, ax1) && y1 > Math.min(ay0, ay1) && y0 < Math.max(ay0, ay1);
+    })());
+  const [clX, clY] = P(tLine, sA);
   // Supply lines from each capital to the front.
   const supply = (['EMPIRE', 'ALLIANCE'] as Faction[]).map((x) => {
     const cap = CAPITAL[x];
@@ -423,7 +434,7 @@ export function WarMap({
     <div ref={box} className={portrait ? 'h-full w-full' : 'w-full'}>
       <svg
         viewBox={`0 ${-band} ${W} ${H + band}`}
-        className={portrait ? 'block h-full w-full' : 'block h-auto max-h-[80vh] w-full'}
+        className={portrait ? 'block h-full w-full' : 'block h-auto w-full'}
         style={portrait ? undefined : { aspectRatio: `${W} / ${H + band}` }}
         role="img"
         aria-label={L('Válečná mapa', 'War map')}
@@ -599,7 +610,7 @@ export function WarMap({
         })}
         {/* armies */}
         <Token game={game} f={defender} x={defX} y={defY} share={shareOf(defender)} attack={false} k={k} chipUp={portrait && tDef < tLine} />
-        <Token game={game} f={attacker} x={attX} y={attY} share={shareOf(attacker)} attack={fighting} k={k} chipUp={portrait && tTail < tLine} />
+        <Token game={game} f={attacker} x={attX} y={attY} share={shareOf(attacker)} attack={fighting} k={k} chipUp={portrait && tAtt < tLine} />
         {fighting && (
           <g transform={`translate(${clX} ${clY}) scale(${k})`} className="pointer-events-none">
             <g className="animate-[clash_0.9s_ease-in-out_infinite]">
