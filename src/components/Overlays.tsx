@@ -14,7 +14,7 @@ import { Btn, Modal, Pill, cx, fmt } from './ui';
 import { hintChips, hintTone } from './hintChips';
 import { Medallion, TownScene } from '../art/scenes';
 import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
-import { KIND_STYLE, STATUS } from '../theme';
+import { KIND_STYLE, SECTION, STATUS } from '../theme';
 import { ledgerLook } from './ledgerIcon';
 import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
@@ -716,6 +716,8 @@ const BRIEFING = [
   },
 ];
 
+const VIEW_ICON = { map: '🗺', workshop: '⚒', diplomacy: '⚖', management: '📜' } as const;
+
 export function Briefing() {
   const step = useGame((s) => s.briefingStep);
   const setStep = useGame((s) => s.setBriefingStep);
@@ -723,6 +725,7 @@ export function Briefing() {
   const game = useGame((s) => s.game);
   if (step < 0) return null;
   const b = BRIEFING[step];
+  const sec = SECTION[b.view];
   const last = step === BRIEFING.length - 1;
   const go = (n: number) => {
     if (n >= BRIEFING.length) {
@@ -735,13 +738,24 @@ export function Briefing() {
   };
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center p-2 tab:p-4">
-      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border border-brass/60 bg-[#14171d]/95 shadow-2xl shadow-black">
+      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border bg-[#14171d]/95 shadow-2xl shadow-black" style={{ borderColor: `${sec.color}99`, boxShadow: `inset 0 3px 0 ${sec.color}` }}>
         {step === 0 && <TownScene weather="CLEAR" mood="night" height={70} />}
         <div className="p-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-sm text-brass tab:text-base">{b.title}</h3>
-          <span className="font-mono text-[10px] text-ash">
-            {step + 1}/{BRIEFING.length}
+        <div className="flex items-center gap-2">
+          {step > 0 && (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded text-base" style={{ background: `${sec.color}26`, color: sec.color }} aria-hidden>
+              {VIEW_ICON[b.view]}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-sm tab:text-base" style={{ color: step > 0 ? sec.color : '#d4a359' }}>
+              {b.title}
+            </h3>
+          </div>
+          <span className="flex shrink-0 gap-1" aria-label={`Krok ${step + 1} z ${BRIEFING.length}`}>
+            {BRIEFING.map((x, i) => (
+              <span key={i} className="h-1.5 w-4 rounded-full" style={{ background: i <= step ? SECTION[x.view].color : '#2e3442', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} />
+            ))}
           </span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-parchment/90 tab:text-[13px]">{b.text}</p>
