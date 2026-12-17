@@ -526,7 +526,41 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - **Frakce** mají v hlavičce erb (👑 Impérium, 🕊 Aliance) a štítek tónovaný jejich barvou.
 - **Okna** (Modal) mají rám s nýty, rozmazané pozadí a příletovou animaci; **oznámení** mají zářící kulatou ikonu a barevný přechod.
 
-## 29. Nápady do budoucna
+## 29. Balanc se stromem a doly, hra do PC, hudba, velké obrazovky (23. iterace)
+
+**Balanc (boti, kteří se učí dovednosti a staví doly; 30 her na strategii):**
+| strategie | před | po |
+|---|---|---|
+| balancer bez dovedností | 13,7 tis. | 13,7 tis. |
+| Průmyslník + Zbrojíř + Bankéř + doly | 31,5 tis., **30/30 TYCOON** | 22,3 tis., 3/30 TYCOON |
+| Zbrojíř + Průmyslník + Kupec + doly | 25,0 tis. | 17,5 tis. |
+| Diplomat + Bankéř + Zbrojíř | 10,4 tis. (horší než bez stromu) | 13,9 tis. |
+| Sabotér + Zbrojíř + Pašerák | 15,8 tis. | 17,8 tis. |
+
+- Doly se splatily za dva týdny (≈ 360 zl./den suroviny za 72 zl. údržby). Údržba +50–80 %, stavba +15 %.
+- **Sklad dolu:** 25 ks na úroveň. Plný sklad = důl stojí. Nepoužité suroviny se tak nehromadí jako „jmění zadarmo“.
+- Průmyslník: plošné „+1 ks na každý důl“ (sčítalo se s komby až na +3) nahrazeno násobiči ×1,1. Velmistr dává mzdy a údržbu, ne další výnos. Kombo Vlastní huť dává −15 % surovin a ×1,1.
+- Zdražování uzlů 8 % → 5 %. Při 25 uzlech se strom jinak nevyplácel skoro nikomu.
+- Diplomat: zakázky +5 % už od kořene, Dvorní dodavatel a Velvyslanec +15 %.
+- Obtížnosti víc od sebe. Balancer: Učeň 17,0 · Mistr 13,8 · Cechmistr 10,4 · Železná pěst 7,9 tis. (dřív 14,8 → 10,2). Učeň má víc zlata a lepší ceny, Železná pěst dražší mzdy a horší ceny.
+- **Karta dolu** ukazuje, o které provincie se musí bojovat, aby důl stál („stojí při boji o: Železné doly“). Dnes stojí s důvodem „boj o X“. Dál ukazuje plný sklad a stav skladu x/y. Hráč nevěděl, že doly při boji stojí.
+
+**Hra do PC:** `npm run build` dělá i `balance-of-iron.html`: jeden soubor se vším (kód, styly, font), hraje se offline dvojklikem. Na úvodní obrazovce je „Hra do počítače · Stáhnout“, a kde to prohlížeč nabízí, i „Nainstalovat“ (PWA).
+
+**Velké obrazovky:**
+- Na PC bylo vše drobné, protože rozvržení je laděné pro telefon na šířku. Na obrazovkách ≥ 1100×640 se teď celé rozhraní zvětší (CSS zoom): na 1920×1080 asi 1,4×.
+- V Nastavení je „Velikost rozhraní“ (Menší / Běžná / Větší / Největší).
+- Ctrl + kolečko a sevření prstů na touchpadu už nezvětšují celou stránku. Zoomuje jen strom dovedností a drží bod pod kurzorem.
+- Strom se při posunu a zoomu nepřekresluje (memo), rámy panelů nemají drahý rozmazaný vnitřní stín.
+
+**Úvodní obrazovka:** soumrak nad frontou. Citadela impéria s rudými praporci, přístav aliance, řeka a žhnoucí kovárna Železného Brodu, z které létají jiskry. Zlatý vyrytý titul, menu v mosazném rámu s medailony, osm cest jako medailony.
+
+**Hudba:** procedurální středověká kapela v dórské D, rytmus 6/8 (estampie):
+- loutna (Karplus–Strong), zobcová flétna s dechem a vibratem, niněra jako bordun, rámový buben;
+- sedm ručně psaných frází se náhodně skládá do písní s pauzami;
+- v klidu přidá žalozpěv, při napětí války fanfáru, rychlejší tempo a hustší buben.
+
+## 30. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

@@ -1,4 +1,5 @@
 // Procedural Web Audio synthesiser — no audio files. Lazily boots on first user gesture.
+import { Minstrel } from './medieval';
 
 export type SoundName = 'hammer' | 'coins' | 'paper' | 'drum' | 'cannon' | 'gong' | 'click' | 'fail';
 
@@ -152,7 +153,7 @@ class SoundEngine {
   }
 
   // ------------------------------------------------------------ ambient score
-  private amb: { nodes: AudioNode[]; gain: GainNode; filter: BiquadFilterNode; timer: number | null } | null = null;
+  private amb: { nodes: AudioNode[]; gain: GainNode; filter: BiquadFilterNode; timer: number | null; band: Minstrel } | null = null;
   private tension = 0.2;
   musicOn = true;
 
@@ -172,7 +173,7 @@ class SoundEngine {
     filter.connect(gain);
     const nodes: AudioNode[] = [];
     // drone: open fifth in D, slightly detuned saws
-    for (const [f, det, g] of [[36.7, -6, 0.05], [36.7, 7, 0.05], [55, 3, 0.035], [73.4, -4, 0.015]] as const) {
+    for (const [f, det, g] of [[36.7, -6, 0.025], [36.7, 7, 0.025], [55, 3, 0.018], [73.4, -4, 0.008]] as const) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
       o.frequency.value = f;
@@ -210,12 +211,15 @@ class SoundEngine {
     wind.start();
     wl.start();
     nodes.push(wind, wf, wg, wl, wlg);
-    this.amb = { nodes, gain, filter, timer: null };
+    const band = new Minstrel(ctx, gain, this.reverb, this.noise!);
+    band.tension = this.tension;
+    band.start();
+    this.amb = { nodes, gain, filter, timer: null, band };
     this.applyTension();
     const tick = () => {
       if (!this.amb) return;
       this.ambientEvent();
-      const wait = 2200 + Math.random() * (6000 - this.tension * 3500);
+      const wait = 5000 + Math.random() * (9000 - this.tension * 4000);
       this.amb.timer = window.setTimeout(tick, wait);
     };
     this.amb.timer = window.setTimeout(tick, 1500);
@@ -271,13 +275,15 @@ class SoundEngine {
   /** 0 = calm, 1 = a capital is burning. */
   setTension(v: number) {
     this.tension = Math.max(0, Math.min(1, v));
+    if (this.amb) this.amb.band.tension = this.tension;
     this.applyTension();
   }
 
   stopAmbient() {
     if (!this.amb || !this.ctx) return;
-    const { nodes, gain, timer } = this.amb;
+    const { nodes, gain, timer, band } = this.amb;
     if (timer) clearTimeout(timer);
+    band.stop();
     const t = this.ctx.currentTime;
     gain.gain.cancelScheduledValues(t);
     gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);

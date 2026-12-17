@@ -2,7 +2,7 @@
 // eight paths grow out of it like spokes, each in its own uneven shape. Pan and zoom
 // (wheel, pinch, drag, buttons); node names appear when zoomed in. Up to three focus
 // paths at once; skill points grow with the days — a whole war opens about a third.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Ring } from '../art/charts';
 import { chooseFocus, startSkill } from '../engine/simulation';
 import {
@@ -158,7 +158,10 @@ function PathLabel({ p, game }: { p: PathInfo; game: GameState }) {
   );
 }
 
-function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId | null; names: boolean; onPick: (id: SkillId) => void }) {
+// Memoised: panning and zooming only move the wrapper, the 72 nodes are not re-rendered.
+const noop = () => {};
+
+const TreeWorld = memo(function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId | null; names: boolean; onPick: (id: SkillId) => void }) {
   const left = pointsLeft(game);
   // the selected node and everything it needs, back to the workshop
   const chain = new Set<SkillId>();
@@ -265,7 +268,7 @@ function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId
       ))}
     </div>
   );
-}
+});
 
 interface View {
   s: number;
@@ -345,17 +348,23 @@ function ZoomPane({ game, sel, onPick, focusOn }: { game: GameState; sel: SkillI
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const r = el.getBoundingClientRect();
-      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+      const p = localRef.current(e);
+      // trackpad pinch arrives as ctrl + wheel with small deltas: make it as lively as a wheel
+      zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomAt]);
 
-  const local = (e: React.PointerEvent) => {
-    const r = box.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  const local = (e: { clientX: number; clientY: number }) => {
+    const el = box.current!;
+    const r = el.getBoundingClientRect();
+    // CSS zoom of the UI on big screens: client coordinates are visual pixels.
+    const k = r.width ? el.clientWidth / r.width : 1;
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
   };
+  const localRef = useRef(local);
+  localRef.current = local;
   const onDown = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, local(e));
     if (pointers.current.size === 1) moved.current = 0;
@@ -408,8 +417,8 @@ function ZoomPane({ game, sel, onPick, focusOn }: { game: GameState; sel: SkillI
         }
       }}
       onDoubleClick={(e) => {
-        const r = box.current!.getBoundingClientRect();
-        zoomAt(1.6, e.clientX - r.left, e.clientY - r.top);
+        const p = local(e);
+        zoomAt(1.6, p.x, p.y);
       }}
     >
       <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.s})`, willChange: 'transform' }}>
@@ -737,7 +746,7 @@ export function SkillTreeMini({ game }: { game: GameState }) {
     <div ref={box} className="pointer-events-none relative min-h-[140px] flex-1 overflow-hidden" aria-hidden>
       {s > 0 && (
         <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${(size.w - WORLD * s) / 2}px, ${(size.h - WORLD * s) / 2}px) scale(${s})` }}>
-          <TreeWorld game={game} sel={null} names={false} onPick={() => {}} />
+          <TreeWorld game={game} sel={null} names={false} onPick={noop} />
         </div>
       )}
     </div>

@@ -12,6 +12,7 @@ import { cx } from './ui';
 import { TIPS } from './tips';
 import { LangSwitch } from './LangSwitch';
 import { L, dayN } from '../i18n';
+import { UI_SCALES, setUiScale, uiScale } from '../uiScale';
 
 type Panel = 'menu' | 'new' | 'hall' | 'settings';
 
@@ -25,9 +26,9 @@ function MenuButton({ children, sub, onClick, color, icon, big }: { children: Re
         onClick();
       }}
       className={cx('group flex w-full flex-1 items-center gap-2.5 rounded-md border px-2.5 text-left transition-colors hover:brightness-110 tab:gap-3', big ? 'min-h-[54px] py-2 tab:max-h-[130px] tab:min-h-[80px]' : 'min-h-[44px] py-1.5 tab:max-h-[100px] tab:min-h-[60px]')}
-      style={{ borderColor: `${color}99`, background: big ? `linear-gradient(90deg, ${color}40, ${color}14)` : `${color}14`, boxShadow: `inset 4px 0 0 ${color}` }}
+      style={{ borderColor: `${color}88`, background: `linear-gradient(90deg, ${color}${big ? '3a' : '1e'}, #1a100800 85%), linear-gradient(180deg, #3a2814, #1e1309)`, boxShadow: `inset 4px 0 0 ${color}, inset 0 1px 0 rgba(255,230,180,.12), 0 3px 8px -4px #000` }}
     >
-      <span className={cx('grid shrink-0 place-items-center rounded-md', big ? 'h-10 w-10 text-xl tab:h-12 tab:w-12 tab:text-2xl' : 'h-8 w-8 text-base tab:h-10 tab:w-10 tab:text-lg')} style={{ background: `${color}33`, boxShadow: `0 0 10px ${color}44` }} aria-hidden>
+      <span className={cx('medal grid shrink-0 place-items-center', big ? 'h-10 w-10 text-xl tab:h-14 tab:w-14 tab:text-2xl' : 'h-8 w-8 text-base tab:h-11 tab:w-11 tab:text-lg')} style={{ ['--sc' as string]: color }} aria-hidden>
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -43,86 +44,128 @@ function MenuButton({ children, sub, onClick, color, icon, big }: { children: Re
   );
 }
 
-/** The front as on the game map: the Empire in the north, the Alliance in the south, Ironford on the river. */
-function MiniMap() {
-  const route = [
-    [200, 28],
-    [120, 62],
-    [250, 80],
-    [200, 112],
-    [130, 140],
-    [270, 160],
-    [200, 194],
+/** Dusk over the front: the Empire's citadel in the north-west, the Alliance harbour in the
+ *  south-east, the river between them and Ironford's forge glowing on the bridge. */
+function HeroScene() {
+  const embers = [
+    [612, 300, 0], [640, 310, 1.2], [596, 318, 2.1], [628, 296, 3.4], [655, 320, 0.7], [604, 305, 4.3], [622, 312, 5.1],
   ];
   return (
-    <svg viewBox="0 0 400 222" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
       <defs>
-        <clipPath id="mm-clip">
-          <rect x="4" y="4" width="392" height="214" rx="10" />
-        </clipPath>
+        <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#120a1c" />
+          <stop offset="0.45" stopColor="#3a1f2c" />
+          <stop offset="0.72" stopColor="#8a3f24" />
+          <stop offset="0.86" stopColor="#e08a3a" />
+        </linearGradient>
+        <radialGradient id="h-sun" cx="0.52" cy="0.78" r="0.35">
+          <stop offset="0" stopColor="#ffd27a" stopOpacity="0.85" />
+          <stop offset="0.4" stopColor="#ff8f3a" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#ff8f3a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="h-forge" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#ffcf6a" stopOpacity="0.9" />
+          <stop offset="0.5" stopColor="#ff7a2a" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ff7a2a" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="h-river" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#2c4a66" />
+          <stop offset="0.5" stopColor="#e9a35a" />
+          <stop offset="1" stopColor="#2c4a66" />
+        </linearGradient>
+        <radialGradient id="h-vig" cx="0.5" cy="0.5" r="0.75">
+          <stop offset="0.55" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.75" />
+        </radialGradient>
       </defs>
-      <g clipPath="url(#mm-clip)">
-        <rect x="0" y="0" width="400" height="112" fill="#ee5f4c" opacity="0.22" />
-        <rect x="0" y="112" width="400" height="112" fill="#34b98b" opacity="0.22" />
-        <path d="M0 108 C70 92 120 128 200 110 S330 92 400 112" fill="none" stroke="#5a8fc0" strokeWidth="10" opacity="0.75" />
-        <path d="M0 108 C70 92 120 128 200 110 S330 92 400 112" fill="none" stroke="#a8d0ee" strokeWidth="3" />
-        {[[40, 30], [70, 50], [330, 40], [355, 26]].map(([x, y], i) => (
-          <path key={i} d={`M${x - 14} ${y + 10} L${x} ${y - 8} L${x + 14} ${y + 10} Z`} fill="#8a6a3a" opacity="0.45" />
-        ))}
-        {[[60, 180], [90, 196], [330, 186], [350, 200]].map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r="7" fill="#3c7a4a" opacity="0.4" />
-        ))}
+      <rect width="1200" height="600" fill="url(#h-sky)" />
+      <rect width="1200" height="600" fill="url(#h-sun)" />
+      {/* stars */}
+      {[[90, 40], [210, 90], [330, 30], [470, 70], [760, 50], [880, 100], [1010, 35], [1120, 80], [560, 25], [960, 140]].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={i % 3 ? 1.2 : 1.8} fill="#ffe9c0" opacity={0.5 + (i % 4) * 0.12} />
+      ))}
+      {/* far mountains */}
+      <path d="M0 400 L90 330 L170 372 L260 300 L360 368 L450 320 L540 380 L640 340 L720 372 L820 310 L930 366 L1030 322 L1120 360 L1200 330 L1200 600 L0 600 Z" fill="#4a2633" opacity="0.85" />
+      <path d="M0 440 L120 392 L230 428 L330 390 L460 436 L600 404 L740 440 L860 398 L990 438 L1100 404 L1200 430 L1200 600 L0 600 Z" fill="#2e1820" />
+      {/* Empire citadel, north-west */}
+      <g fill="#1a0d12">
+        <rect x="120" y="300" width="150" height="140" />
+        <rect x="104" y="262" width="40" height="178" />
+        <rect x="246" y="262" width="40" height="178" />
+        <rect x="170" y="230" width="50" height="210" />
+        {[104, 116, 128, 246, 258, 270].map((x) => <rect key={x} x={x} y="252" width="8" height="12" />)}
+        {[170, 182, 194, 206].map((x) => <rect key={x} x={x} y="220" width="8" height="12" />)}
+        <path d="M195 230 L195 170" stroke="#1a0d12" strokeWidth="3" />
       </g>
-      <rect x="4" y="4" width="392" height="214" rx="10" fill="none" stroke="#8a6a3a" strokeWidth="2" />
-      <polyline points={route.map((p) => p.join(',')).join(' ')} fill="none" stroke="#6b4a22" strokeWidth="2" strokeDasharray="5 5" opacity="0.7" />
-      {route.map(([x, y], i) => {
-        const cap = i === 0 || i === route.length - 1;
-        const mid = i === 3;
-        const c = i < 3 ? '#c8402f' : i > 3 ? '#1f8a64' : '#e8b04a';
-        return <circle key={i} cx={x} cy={y} r={cap ? 13 : mid ? 15 : 7} fill={mid ? '#2a1c10' : '#f5ead0'} stroke={c} strokeWidth={cap || mid ? 4 : 3} />;
-      })}
-      <text x="200" y="33" textAnchor="middle" fontSize="13" fill="#c8402f">♛</text>
-      <text x="200" y="199" textAnchor="middle" fontSize="13" fill="#1f8a64">♛</text>
-      <text x="200" y="117" textAnchor="middle" fontSize="15" fill="#e8b04a">⚖</text>
-      <g fontFamily="Georgia, 'Times New Roman', serif" fontWeight="600">
-        <text x="222" y="24" fontSize="13" fill="#c8402f">{L('Severní impérium', 'Northern Empire')}</text>
-        <text x="222" y="38" fontSize="9" fill="#6b4a22">{L('Severní Citadela', 'Northern Citadel')}</text>
-        <text x="222" y="196" fontSize="13" fill="#1f8a64">{L('Svobodná aliance', 'Free Alliance')}</text>
-        <text x="222" y="209" fontSize="9" fill="#6b4a22">{L('Svobodný přístav', 'Free Harbour')}</text>
-        <text x="222" y="104" fontSize="11" fill="#3a2a18">{L('Železný Brod — vy', 'Ironford — you')}</text>
+      <path d="M196 172 L240 182 L196 194 Z" fill="#e0533f" />
+      <path d="M124 264 L124 236 M266 264 L266 236" stroke="#1a0d12" strokeWidth="2.5" />
+      <path d="M125 238 L148 244 L125 250 Z M267 238 L290 244 L267 250 Z" fill="#c8402f" />
+      {[[150, 330], [190, 290], [228, 330], [190, 360]].map(([x, y], i) => <rect key={i} x={x} y={y} width="8" height="12" rx="4" fill="#ffb54a" opacity="0.8" />)}
+      {/* Alliance harbour, south-east */}
+      <g transform="translate(-300 0)">
+      <g fill="#0f1a16">
+        <rect x="930" y="330" width="170" height="110" />
+        <rect x="1060" y="280" width="46" height="160" />
+        <path d="M930 330 L1015 268 L1100 330 Z" />
+        {[1060, 1072, 1084, 1096].map((x) => <rect key={x} x={x} y="270" width="8" height="12" />)}
+        <path d="M1083 280 L1083 216" stroke="#0f1a16" strokeWidth="3" />
       </g>
+      <path d="M1084 218 L1128 228 L1084 240 Z" fill="#34c08f" />
+      {[[960, 360], [1000, 380], [1040, 360], [1076, 320]].map(([x, y], i) => <rect key={i} x={x} y={y} width="8" height="12" rx="4" fill="#ffd27a" opacity="0.75" />)}
+      </g>
+      {/* river */}
+      <path d="M0 470 C200 440 360 500 600 468 S980 440 1200 472 L1200 500 C980 470 820 520 600 494 S200 470 0 500 Z" fill="url(#h-river)" opacity="0.9" />
+      <path d="M0 600 L0 488 C200 470 380 520 600 492 S1000 470 1200 498 L1200 600 Z" fill="#150c08" />
+      {/* Ironford: bridge and forge */}
+      <g transform="translate(-140 0)">
+      <path d="M520 478 Q600 440 680 478" fill="none" stroke="#120806" strokeWidth="9" />
+      <g fill="#120806">
+        <rect x="560" y="400" width="80" height="62" />
+        <path d="M552 404 L600 366 L648 404 Z" />
+        <rect x="620" y="356" width="16" height="50" />
+      </g>
+      <circle cx="600" cy="436" r="60" fill="url(#h-forge)" />
+      <rect x="590" y="430" width="20" height="26" rx="2" fill="#ffcf6a" />
+      <g className="hero-smoke">
+        <circle cx="628" cy="340" r="10" fill="#6a4a3a" opacity="0.35" />
+        <circle cx="636" cy="318" r="14" fill="#6a4a3a" opacity="0.25" />
+        <circle cx="646" cy="290" r="18" fill="#6a4a3a" opacity="0.15" />
+      </g>
+      {embers.map(([x, y, d], i) => (
+        <circle key={i} cx={x} cy={y} r="2" fill="#ffcf6a" className="hero-ember" style={{ animationDelay: `${d}s` }} />
+      ))}
+      </g>
+      <rect width="1200" height="600" fill="url(#h-vig)" />
     </svg>
   );
 }
 
-/** Left half: the war table — a parchment sheet with the two sides, the scale and the eight paths. */
+/** Left half: the title over the dusk scene, and the eight ways to play as medallions. */
 function WarTable() {
   return (
-    <div className="paper relative flex h-full min-h-0 flex-col overflow-hidden rounded-md border-2 border-[#8a6a3a] p-3 shadow-2xl shadow-black/70 tab:p-6">
-      <div className="relative flex items-center gap-3 tab:gap-5">
-        <span className="h-14 w-14 shrink-0 drop-shadow-[0_3px_4px_rgba(0,0,0,0.4)] tab:h-24 tab:w-24">
+    <div className="relative flex h-full min-h-0 flex-col justify-between p-3 tab:p-8">
+      <div className="relative flex items-center gap-3 tab:gap-6">
+        <span className="h-16 w-16 shrink-0 drop-shadow-[0_0_18px_rgba(255,190,90,0.55)] tab:h-28 tab:w-28">
           <Emblem />
         </span>
         <div className="min-w-0">
-          <h1 className="font-display text-3xl leading-none text-[#3a2a18] tab:text-6xl">Balance of Iron</h1>
-          <p className="mt-1 font-display text-[13px] italic text-[#6b4a22] tab:mt-2 tab:text-lg">{L('Kujte zbraně oběma stranám. Nedovolte nikomu vyhrát.', 'Forge weapons for both sides. Let no one win.')}</p>
+          <h1 className="hero-title font-display text-4xl leading-none tab:text-7xl">Balance of Iron</h1>
+          <p className="mt-1 font-display text-[13px] italic text-[#ffe2b0] drop-shadow-[0_2px_3px_#000] tab:mt-3 tab:text-xl">{L('Kujte zbraně oběma stranám. Nedovolte nikomu vyhrát.', 'Forge weapons for both sides. Let no one win.')}</p>
         </div>
       </div>
-      <div className="relative mt-2 min-h-0 flex-1 tab:mt-3">
-        <MiniMap />
-      </div>
-      <p className="relative mt-1 hidden text-center text-[12px] leading-snug text-[#3a2a18] tab:block">
-        {L('Vaše manufaktura živí obě armády. Válka nikdy nezačíná vyrovnaně, a když padne jedno hlavní město, padne i vaše neutralita.', 'Your manufactory feeds both armies. The war never starts even, and if a capital falls, your neutrality falls with it.')}
-      </p>
-      <div className="relative pt-2">
-        <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#6b4a22]">{L('Osm cest, jak hrát', 'Eight ways to play')}</div>
-        <div className="grid grid-cols-4 gap-1 tab:grid-cols-8">
+      <div className="relative -mx-3 -mb-3 bg-gradient-to-t from-black/80 via-black/55 to-transparent px-3 pb-3 pt-8 tab:-mx-8 tab:-mb-8 tab:px-8 tab:pb-8">
+        <p className="mb-2 hidden max-w-[640px] text-[12px] leading-snug text-[#f3e3c3] drop-shadow-[0_1px_2px_#000] tab:block tab:text-sm">
+          {L('Vaše manufaktura v Železném Brodě živí obě armády. Válka nikdy nezačíná vyrovnaně, a když padne jedno hlavní město, padne i vaše neutralita.', 'Your manufactory in Ironford feeds both armies. The war never starts even, and if a capital falls, your neutrality falls with it.')}
+        </p>
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d68a] drop-shadow-[0_1px_2px_#000]">{L('Osm cest, jak hrát', 'Eight ways to play')}</div>
+        <div className="grid grid-cols-8 gap-1.5 tab:gap-3">
           {PATHS.map((p) => (
-            <div key={p.id} className="flex flex-col items-center gap-0.5 rounded border bg-[#2a1c10] px-0.5 py-1 text-center" style={{ borderColor: `${p.color}99` }} title={p.style}>
-              <span className="text-base tab:text-xl" aria-hidden>
+            <div key={p.id} className="flex flex-col items-center gap-1 text-center" title={`${p.name} — ${p.style}`}>
+              <span className="medal grid h-9 w-9 place-items-center text-base tab:h-14 tab:w-14 tab:text-2xl" style={{ ['--sc' as string]: p.color }} aria-hidden>
                 {p.icon}
               </span>
-              <span className="w-full truncate text-[9px] font-semibold tab:text-[10px]" style={{ color: p.color }}>
+              <span className="w-full truncate text-[9px] font-semibold drop-shadow-[0_1px_2px_#000] tab:text-[11px]" style={{ color: p.color }}>
                 {p.name}
               </span>
             </div>
@@ -150,8 +193,9 @@ export function TitleScreen() {
   const firstTime = !canContinue && game.day === 1 && !game.tutorial;
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden wood">
-      <header className="wood-band flex shrink-0 items-center gap-2 px-3 py-1.5 tab:px-4">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#120a1c]">
+      <HeroScene />
+      <header className="relative flex shrink-0 items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 py-1.5 tab:px-4">
         <span className="h-6 w-6 shrink-0">
           <Emblem />
         </span>
@@ -159,13 +203,13 @@ export function TitleScreen() {
         <span className="hidden text-[11px] text-ash tab:inline">· {L('Manufaktura U Kovadliny, Železný Brod', 'The Anvil Manufactory, Ironford')}</span>
         <LangSwitch className="ml-auto" />
       </header>
-      <div className="flex min-h-0 flex-1 items-stretch gap-2 p-2 tab:gap-4 tab:p-4">
+      <div className="relative flex min-h-0 flex-1 items-stretch gap-2 p-2 tab:gap-4 tab:p-4">
         <div className="hidden min-w-0 flex-1 sm:block">
           <WarTable />
         </div>
 
         <div className="flex min-h-0 w-full shrink-0 flex-col sm:w-[min(46vw,380px)] tab:w-[420px]">
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md border-2 border-[#8a6a3a] bg-[#1d130a]/80 p-2 shadow-2xl shadow-black tab:p-3">
+          <div className="frame flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md p-2 tab:p-4" style={{ backgroundColor: '#1d130aee' }}>
             {panel === 'menu' && (
               <div className="flex min-h-full flex-col gap-1.5 tab:gap-2">
                 <div className="flex items-center gap-2 sm:hidden">
@@ -256,7 +300,7 @@ export function TitleScreen() {
                 </div>
                 {[
                   [L('Zvuk', 'Sound'), !muted, toggleMute, L('Údery kladiv, mince, bubny.', 'Hammer blows, coins, drums.')],
-                  [L('Hudba', 'Music'), music, toggleMusic, L('Generovaná hudba výhně, sílí s napětím války.', 'Generated forge music that swells with the tension of war.')],
+                  [L('Hudba', 'Music'), music, toggleMusic, L('Středověká kapela: loutna, flétna, niněra a buben. S napětím války zrychlí.', 'A medieval band: lute, recorder, hurdy-gurdy and drum. Speeds up as the war grows tense.')],
                   [L('Úsporné efekty', 'Low effects'), lowFx, toggleLowFx, L('Vypne animace. Pomůže, pokud se obraz na tabletu trhá nebo hra seká.', 'Turns off animations. Helps if the picture tears on a tablet or the game stutters.')],
                 ].map(([label, on, fn, hint]) => (
                   <button
@@ -274,6 +318,7 @@ export function TitleScreen() {
                     </span>
                   </button>
                 ))}
+                <UiSizeSetting />
                 <button type="button" className="min-h-[44px] w-full rounded-md border border-slate-edge text-sm text-ash hover:text-parchment" onClick={() => setPanel('menu')}>
                   {L('Zpět', 'Back')}
                 </button>
@@ -347,6 +392,35 @@ function PcCard() {
       <a className="btn-brass rounded px-2 py-1 text-[11px] font-semibold" href="balance-of-iron.html" download="balance-of-iron.html" target="_blank" rel="noopener" data-pc-download>
         {L('Stáhnout', 'Download')}
       </a>
+    </div>
+  );
+}
+
+/** Size of the whole interface (on big screens it already grows with the window). */
+function UiSizeSetting() {
+  const [v, setV] = useState(uiScale);
+  const labels = [L('Menší', 'Smaller'), L('Běžná', 'Normal'), L('Větší', 'Larger'), L('Největší', 'Largest')];
+  return (
+    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-md border border-slate-edge px-2 py-1.5" data-uiscale>
+      <span>
+        <span className="block text-sm text-parchment">{L('Velikost rozhraní', 'Interface size')}</span>
+        <span className="block text-[10px] text-ash">{L('Na velké obrazovce se hra zvětší sama; tady ji doladíte.', 'On a big screen the game grows by itself; fine-tune it here.')}</span>
+      </span>
+      <span className="flex gap-1">
+        {UI_SCALES.map((x, i) => (
+          <button
+            key={x}
+            type="button"
+            className={cx('min-h-[36px] rounded px-2 text-[11px]', v === x ? 'btn-brass font-semibold' : 'btn-ghost')}
+            onClick={() => {
+              setUiScale(x);
+              setV(x);
+            }}
+          >
+            {labels[i]}
+          </button>
+        ))}
+      </span>
     </div>
   );
 }
