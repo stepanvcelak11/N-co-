@@ -17,7 +17,7 @@ const NOTE_IDEAS = (g: GameState): string[] => {
   return [
     L(`Podepsat zakázku pro ${FACTION_INFO[weak].short}`, `Sign an order for ${FACTION_INFO[weak].short}`),
     L('Dokoupit železo, než zdraží', "Buy iron before it gets dearer"),
-    L('Najmout mistra do prázdné dílny', "Hire a master for an empty workshop"),
+    L('Naučit se další dovednost', 'Learn another skill'),
     L('Prodat zprávy na Pultu zpravodajství', "Sell reports at the Intelligence desk"),
   ];
 };

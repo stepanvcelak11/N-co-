@@ -3,6 +3,7 @@
 // for each side, a secret commission for the player, one hidden turn of events
 // in the middle of the war, a character of the market and of the drafting room,
 // and optionally a starting package the player picked.
+import { newSkills } from './skills';
 import { CATALOG, RESOURCE_INFO } from './catalog';
 import { FACTION_INFO, NODES, enemyOf, nodes } from './campaign';
 import { GENERAL_TRAITS } from './mods';
@@ -69,7 +70,7 @@ export const SECRET_INFO: Record<SecretGoalId, { icon: string; title: string; te
   SMUGGLER: { icon: '🌑', title: L('Přítel pašeráků', 'Friend of smugglers'), text: (g) => L(`Prodejte na černém trhu aspoň ${g.target}×.`, `Sell on the black market at least ${g.target} times.`) },
   SPYMASTER: { icon: '🕯', title: L('Pán šeptandy', 'Master of whispers'), text: (g) => L(`Prodejte aspoň ${g.target} zpravodajských střípků.`, `Sell at least ${g.target} intelligence fragments.`) },
   HONEST: { icon: '✓', title: L('Čestný cech', 'An honest guild'), text: (g) => L(`Dodejte aspoň ${g.target} šarží a ani jednu nesabotujte.`, `Deliver at least ${g.target} batches and sabotage none.`) },
-  GUILD: { icon: '👷', title: L('Plná dílna', 'A full house'), text: () => L('Na konci války ať máte mistra v každé ze 4 dílen.', 'End the war with a master in each of the 4 workshops.') },
+  GUILD: { icon: '👷', title: L('Všeuměl', 'Jack of all trades'), text: () => L('Do konce války se naučte aspoň 8 dovedností.', 'Learn at least 8 skills by the end of the war.') },
   LANDLORD: { icon: '🏭', title: L('Pán zdrojů', 'Lord of the sources'), text: (g) => L(`Vybudujte vlastní zdroje surovin, dohromady aspoň ${g.target} úrovně.`, `Build your own material sites, at least ${g.target} levels in total.`) },
 };
 
@@ -118,7 +119,7 @@ export function secretProgress(s: GameState): { v: number; target: number; ok: b
       return { v: clean ? s.stats.batchesDelivered : 0, target: g.target, ok: clean && s.stats.batchesDelivered >= g.target };
     }
     case 'GUILD':
-      return { v: s.masters.length, target: 4, ok: s.masters.length >= 4 };
+      return { v: s.skills?.known.length ?? 0, target: 8, ok: (s.skills?.known.length ?? 0) >= 8 };
     case 'LANDLORD': {
       const v = RESOURCES.reduce((a, r) => a + (s.sites?.[r] ?? 0), 0);
       return { v, target: g.target, ok: v >= g.target };
@@ -304,10 +305,10 @@ export const START_PACKS: Record<StartPackId, StartPackInfo> = {
   GUILD_APPRENTICE: {
     icon: '👷',
     color: '#d98a4e',
-    name: L('Druhý mistr', 'A second master'),
-    story: L('Cech vám přidělil tesaře na zkoušku.', 'The guild lends you a carpenter on trial.'),
-    pros: [L('Mistr tesař od prvního dne', 'A master carpenter from day one'), L('Je vám věrný', 'He is loyal to you')],
-    cons: [L('Mzda navíc každý den', 'An extra wage every day'), L('−300 zl. zápisné', '−300 g guild fee')],
+    name: L('Cechovní škola', 'Guild schooling'),
+    story: L('Cech vás vyučil dřív, než začala válka.', 'The guild trained you before the war began.'),
+    pros: [L('Rychlé ruce a Velké dávky od prvního dne', 'Quick hands and Big batches from day one')],
+    cons: [L('−300 zl. školné', '−300 g tuition')],
   },
   WAR_BONDS: {
     icon: '📜',
@@ -371,13 +372,8 @@ function mutApplyPack(s: GameState, id: StartPackId) {
       break;
     case 'GUILD_APPRENTICE': {
       s.gold -= 300;
-      const i = s.masterPool.findIndex((m) => m.specialty === 'CARPENTRY');
-      if (i >= 0 && !s.workshops.CARPENTRY.masterId) {
-        const [m] = s.masterPool.splice(i, 1);
-        m.loyalty = Math.max(m.loyalty, 75);
-        s.masters.push(m);
-        s.workshops.CARPENTRY.masterId = m.id;
-      }
+      s.skills = s.skills ?? newSkills();
+      for (const id of ['ARMS_1', 'ARMS_2'] as const) if (!s.skills.known.includes(id)) s.skills.known.push(id);
       break;
     }
     case 'WAR_BONDS':

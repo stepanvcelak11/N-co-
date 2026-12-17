@@ -4,6 +4,7 @@
 // supplies, only a few pieces a day, and they pay by your reputation. Cheating
 // (lighter weight, a substitute passed off as standard, a sabotaged blade) pays
 // more but every cheat is riskier than the last.
+import { has } from './skills';
 import { CATALOG, lotName } from './catalog';
 import { chance } from './rng';
 import type { GameState, ItemId, Lot, Quality, TownMarket } from './types';
@@ -41,8 +42,13 @@ export function townState(s: GameState): TownMarket {
   return s.town ?? { rep: TOWN.startRep, demand: TOWN.maxDemand - 2, heat: 0 };
 }
 
-export function townBuys(itemId: ItemId): boolean {
-  return TOWN.items.includes(itemId);
+export function townBuys(itemId: ItemId, s?: GameState): boolean {
+  return TOWN.items.includes(itemId) || (!!s && has(s, 'MERCHANT_4'));
+}
+
+/** Most pieces the town takes in a day. */
+export function townMaxDemand(s: GameState): number {
+  return TOWN.maxDemand + (has(s, 'MERCHANT_1') ? 3 : 0);
 }
 
 export function townOpen(s: GameState): boolean {
@@ -56,13 +62,13 @@ export function repMult(rep: number): number {
 
 /** Pieces of this lot the town takes today. */
 export function townQty(s: GameState, lot: Pick<Lot, 'qty' | 'itemId'>): number {
-  return townBuys(lot.itemId) ? Math.max(0, Math.min(lot.qty, Math.floor(townState(s).demand))) : 0;
+  return townBuys(lot.itemId, s) ? Math.max(0, Math.min(lot.qty, Math.floor(townState(s).demand))) : 0;
 }
 
 /** What the town pays for the part of the lot it takes (honest or cheating). */
 export function townQuote(s: GameState, lot: Pick<Lot, 'qty' | 'itemId' | 'quality'>, cheat: boolean): number {
   const n = townQty(s, lot);
-  const per = CATALOG[lot.itemId].baseSellPrice * TOWN.ratio * TOWN.quality[lot.quality] * repMult(townState(s).rep) * (cheat ? TOWN.cheat.priceMult : 1) * (isMod(s, 'MARKET_DAY') ? 1.2 : 1);
+  const per = CATALOG[lot.itemId].baseSellPrice * TOWN.ratio * TOWN.quality[lot.quality] * repMult(townState(s).rep) * (cheat ? TOWN.cheat.priceMult : 1) * (isMod(s, 'MARKET_DAY') ? 1.2 : 1) * (has(s, 'MERCHANT_2') ? 1.2 : 1) * (lot.quality === 'MASTERWORK' && has(s, 'INVENTOR_4') ? 1.15 : 1);
   return Math.round(per * n);
 }
 
@@ -71,7 +77,7 @@ export function cheatRisk(s: GameState, lot: Pick<Lot, 'sabotage'>): number {
   const t = townState(s);
   const r = TOWN.cheat.baseRisk + t.heat * TOWN.cheat.riskPerHeat + (lot.sabotage !== 'NONE' ? TOWN.cheat.sabotageRisk : 0);
   // Guild inspection day: the guildmasters stand by the market scales.
-  return Math.min(0.9, isMod(s, 'GUILD_INSPECTION') ? r * 2 + 0.1 : r);
+  return Math.min(0.9, (isMod(s, 'GUILD_INSPECTION') ? r * 2 + 0.1 : r) * (has(s, 'SMUGGLER_2') ? 0.5 : 1));
 }
 
 /** Sells as much of the lot as the town takes today. Returns the chronicle line. */
@@ -79,7 +85,7 @@ export function mutSellToTown(s: GameState, lotId: number, cheatWanted: boolean)
   if (s.lastStand) throw new Error(L('Město je uzavřené.', 'The town is sealed off.'));
   const lot = s.stock.find((l) => l.id === lotId);
   if (!lot) throw new Error(L('Šarže nenalezena.', 'Batch not found.'));
-  if (!townBuys(lot.itemId)) throw new Error(L('Tohle měšťané nekupují.', "Townsfolk don't buy this."));
+  if (!townBuys(lot.itemId, s)) throw new Error(L('Tohle měšťané nekupují.', "Townsfolk don't buy this."));
   const t = { ...townState(s) };
   if (t.rep < TOWN.closedBelow) throw new Error(L('Cech vás na trh nepustí, dokud lidé nezapomenou.', "The guild won't let you into the market until people forget."));
   const n = townQty(s, lot);
@@ -128,7 +134,8 @@ export function mutSellToTown(s: GameState, lotId: number, cheatWanted: boolean)
 export function mutTownDay(s: GameState) {
   if (!s.town) return; // nothing to update until the player first uses the market
   const t = s.town;
-  t.demand = Math.min(TOWN.maxDemand, t.demand + TOWN.refill);
-  t.heat = Math.round(t.heat * 0.6 * 100) / 100;
-  if (t.rep < TOWN.startRep) t.rep = Math.min(TOWN.startRep, t.rep + 2);
+  const fast = has(s, 'MERCHANT_3');
+  t.demand = Math.min(townMaxDemand(s), t.demand + TOWN.refill + (has(s, 'MERCHANT_1') ? 3 : 0));
+  t.heat = Math.round(t.heat * (fast ? 0.3 : 0.6) * 100) / 100;
+  if (t.rep < TOWN.startRep) t.rep = Math.min(TOWN.startRep, t.rep + (fast ? 4 : 2));
 }

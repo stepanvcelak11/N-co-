@@ -1,5 +1,6 @@
 // Catalog of 12 products, 4 workshops, 5 resources, quality & sabotage rules.
 import type {
+  GameState,
   ItemDef,
   ItemId,
   Materials,
@@ -320,9 +321,9 @@ export const SABOTAGE_INFO: Record<
   },
 };
 
-export function scaledMaterials(itemId: ItemId, quality: Quality, sabotage: Sabotage, qty: number): Materials {
+export function scaledMaterials(itemId: ItemId, quality: Quality, sabotage: Sabotage, qty: number, s?: Pick<GameState, 'skills'>): Materials {
   const def = CATALOG[itemId];
-  const mult = QUALITY_INFO[quality].materialMult;
+  const mult = quality === 'MASTERWORK' && s?.skills?.known.includes('ARMS_3') ? 1.2 : QUALITY_INFO[quality].materialMult;
   const out: Materials = {};
   for (const [res, amount] of Object.entries(def.materials) as [Resource, number][]) {
     out[res] = Math.max(1, Math.ceil(amount * mult * qty - 1e-9));

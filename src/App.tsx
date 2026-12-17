@@ -1,4 +1,5 @@
 import { Dashboard, OrientationGuard, Rail, TopBar } from './components/Shell';
+import { SkillsView } from './views/SkillsView';
 import { useEffect, useRef } from 'react';
 import { JournalModal } from './components/Journal';
 import { KeyHelp } from './components/KeyHelp';
@@ -70,7 +71,7 @@ export default function App() {
     };
     window.addEventListener('pointerdown', start);
     window.addEventListener('keydown', start);
-    const views: ViewId[] = ['map', 'workshop', 'diplomacy', 'management', 'town'];
+    const views: ViewId[] = ['map', 'workshop', 'diplomacy', 'management', 'town', 'skills'];
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -94,7 +95,7 @@ export default function App() {
       }
       const blocked = st.briefingStep >= 0 || !!st.game.pendingEventId || !!st.game.ending || st.showSettings;
       if (blocked) return;
-      if (e.key >= '1' && e.key <= '5') {
+      if (e.key >= '1' && e.key <= '6') {
         st.setView(views[Number(e.key) - 1]);
         return;
       }
@@ -139,6 +140,7 @@ export default function App() {
           {view === 'diplomacy' && <DiplomacyView />}
           {view === 'management' && <ManagementView />}
           {view === 'town' && <TownView />}
+          {view === 'skills' && <SkillsView />}
         </main>
         </AccentContext.Provider>
         <Dashboard />

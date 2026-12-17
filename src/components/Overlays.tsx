@@ -780,7 +780,7 @@ const BRIEFING = [
   },
   {
     title: L('4 · Správa', "4 · Management"),
-    text: L('Nakupujte suroviny (ceny se hýbou podle toho, kdo drží doly a pánve), najímejte mistry a hlídejte jejich loajalitu. Každý večer platíte mzdy — záporná pokladna znamená bankrot. Pak stiskněte „Ukončit den“.', "Buy materials (prices move with who holds the mines and basins), hire masters and watch their loyalty. Every evening you pay wages — a negative treasury means bankruptcy. Then press \"End day\"."),
+    text: L('Nakupujte suroviny (ceny se hýbou podle toho, kdo drží doly a pánve), v kolonce Dovednosti si zvolte styl hry. Každý večer platíte mzdy — záporná pokladna znamená bankrot. Pak stiskněte „Ukončit den“.', "Buy materials (prices move with who holds the mines and basins), pick your play style in the Skills tab. Every evening you pay wages — a negative treasury means bankruptcy. Then press \"End day\"."),
     view: 'management' as const,
   },
   {

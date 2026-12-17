@@ -401,7 +401,7 @@ export const EVENTS: GameEvent[] = [
     title: L('Potulný mistr', "Wandering Master"),
     art: '🧳',
     cooldown: 10,
-    condition: (s) => s.masters.length < 4 && s.day >= 3,
+    condition: (s) => !s.skills && s.masters.length < 4 && s.day >= 3,
     weight: () => 1,
     text: () => L('U brány stojí mistr s rancem nářadí a doporučujícím listem od cechu z dobytého města. Hledá práci a střechu.', "At the gate stands a master with a bundle of tools and a letter of recommendation from the guild of a conquered city. Looking for work and a roof."),
     options: [
@@ -489,6 +489,7 @@ EVENTS.push(
     weight: (s) => s.rival.reputation / 40,
     text: (s) => {
       const m = [...s.masters].sort((a, b) => a.loyalty - b.loyalty)[0];
+      if (!m) return '';
       return L(`${m.name} ${m.female ? 'dostala' : 'dostal'} dopis s pečetí Grimmovy slévárny: dvojnásobná mzda a vlastní dílna. Ptá se, co ${m.female ? 'jí' : 'mu'} nabídnete vy.`, `${m.name} received a letter sealed by Grimm's foundry: double wages and a workshop of their own. They ask what you will offer.`);
     },
     options: [

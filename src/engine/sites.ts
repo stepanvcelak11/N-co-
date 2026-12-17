@@ -1,6 +1,7 @@
 // Vlastní zdroje: passive material production. Buy a site once (up to level 3);
 // every morning it delivers materials for a small upkeep. A battle next to the
 // site halts it for that day.
+import { has } from './skills';
 import { RESOURCE_INFO } from './catalog';
 import type { GameState, Resource, Terrain } from './types';
 import { nodes } from './campaign';
@@ -36,14 +37,30 @@ export function siteLevel(s: GameState, r: Resource): number {
   return s.sites?.[r] ?? 0;
 }
 
+/** Price of the next level (lvl = current level). */
+export function siteCost(s: GameState, r: Resource, lvl = siteLevel(s, r)): number {
+  const c = SITES[r].cost[Math.min(lvl, SITE_MAX - 1)];
+  return has(s, 'INDUSTRY_2') ? Math.round((c * 0.7) / 10) * 10 : c;
+}
+
+/** Daily output at a level (defaults to the current one), skills included. */
+export function siteOutput(s: GameState, r: Resource, lvl = siteLevel(s, r)): number {
+  if (!lvl) return 0;
+  let n = lvl * SITES[r].out + (has(s, 'INDUSTRY_1') ? 1 : 0);
+  if (has(s, 'INDUSTRY_4')) n = Math.round(n * 1.5);
+  return n;
+}
+
 /** Is the site stopped today by fighting next to it? */
 export function siteHalted(s: GameState, r: Resource): boolean {
+  if (has(s, 'INDUSTRY_4')) return false;
   const op = s.operation;
   return op.regroupDays === 0 && SITES[r].haltNodes.includes(nodes(s)[op.nodeId].terrain);
 }
 
 export function sitesUpkeep(s: GameState): number {
-  return RESOURCES.reduce((a, r) => a + siteLevel(s, r) * SITES[r].upkeep, 0);
+  const u = RESOURCES.reduce((a, r) => a + siteLevel(s, r) * SITES[r].upkeep, 0);
+  return has(s, 'INDUSTRY_3') ? Math.round(u / 2) : u;
 }
 
 /** Morning delivery. Mutates; returns a chronicle line or null. */
@@ -57,7 +74,7 @@ export function mutSitesProduce(s: GameState): string | null {
       halted.push(L(`${SITES[r].name} (poblíž se bojuje)`, `${SITES[r].name} (fighting nearby)`));
       continue;
     }
-    const n = lvl * SITES[r].out;
+    const n = siteOutput(s, r);
     s.materials[r] += n;
     got.push(`${RESOURCE_INFO[r].name} +${n}`);
   }

@@ -1,5 +1,6 @@
 // Node map, multi-day operations and the daily battle model.
 // Functions prefixed with `mut` mutate a draft GameState (callers clone first).
+import { has } from './skills';
 import { CATALOG, contextMultiplier, lotName, QUALITY_INFO, STAGE_INFO } from './catalog';
 import { chance, pick, randRange, type RngHost } from './rng';
 import { diff } from './difficulty';
@@ -281,7 +282,7 @@ export function computeSide(
     const ctx = contextMultiplier(lot.itemId, stage, node.terrain, state.weather, role);
     let sabMult = 1;
     const name = lotName(lot.itemId, lot.quality);
-    const det = (lot.stealth ? 0.67 : 1) * diff(state).detectMult;
+    const det = (lot.stealth ? 0.67 : 1) * diff(state).detectMult * (has(state, 'SABOTEUR_1') ? 0.7 : 1);
     if (lot.sabotage === 'BRITTLE_ALLOY' && ctx > 0.05) {
       if (chance(state, BATTLE.brittleChance)) {
         sabMult = 0;

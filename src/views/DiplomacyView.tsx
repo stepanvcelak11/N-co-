@@ -4,7 +4,8 @@ import { CATALOG, QUALITY_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, enemyOf } from '../engine/campaign';
 import { ECONOMY } from '../engine/economy';
 import { MOOD_INFO, envoyLine, envoyMood } from '../engine/envoys';
-import { ESPIONAGE, forgerCost } from '../engine/espionage';
+import { ESPIONAGE, forgerCost, plantCost } from '../engine/espionage';
+import { has } from '../engine/skills';
 import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel } from '../engine/simulation';
 import { inspectionRisk, RIVAL, rivalTrustDrain } from '../engine/rival';
 import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
@@ -323,7 +324,7 @@ function IntelDesk({ game }: { game: GameState }) {
                 </div>
                 <div className="mt-1 grid grid-cols-2 gap-1">
                   <ActionTile icon="🖋" title={L('Padělatel', 'Forger')} effect={`−${ESPIONAGE.forgerReduction}`} cost={cost} disabled={game.gold < cost || v <= 0} onClick={() => run((s) => hireForger(s, f), 'paper')} />
-                  <ActionTile icon="🗂" title={L('Důkazy', 'Evidence')} effect={`−${ESPIONAGE.plantReduction}`} risk={`${Math.round(ESPIONAGE.plantBackfire * 100)} %`} cost={ESPIONAGE.plantCost} disabled={game.gold < ESPIONAGE.plantCost || v <= 0} onClick={() => run((s) => plantEvidence(s, f), 'paper')} />
+                  <ActionTile icon="🗂" title={L('Důkazy', 'Evidence')} effect={`−${ESPIONAGE.plantReduction}`} risk={`${has(game, 'SABOTEUR_4') ? 0 : Math.round(ESPIONAGE.plantBackfire * 100)} %`} cost={plantCost(game)} disabled={game.gold < plantCost(game) || v <= 0} onClick={() => run((s) => plantEvidence(s, f), 'paper')} />
                 </div>
               </div>
             );

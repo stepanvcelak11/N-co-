@@ -1,4 +1,5 @@
 import { JournalButton } from './Journal';
+import { SKILLS, skillCost, skillState } from '../engine/skills';
 import { RESOURCE_COLOR, SECTION, WORKSHOP_COLOR } from '../theme';
 import { overviewLines } from '../engine/overview';
 import { CHART } from '../art/charts';
@@ -42,6 +43,15 @@ export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mu
           <path d="M12 3v18M5 21h14" />
           <path d="M4 7h16" />
           <path d="M6 7l-3 7a3 3 0 006 0zM18 7l-3 7a3 3 0 006 0z" />
+        </g>
+      )}
+      {id === 'skills' && (
+        <g {...p}>
+          <path d="M12 21v-7M12 14l-5-4M12 14l5-4M7 10V6M17 10V6M12 14V8" />
+          <circle cx="7" cy="5" r="1.8" fill="currentColor" />
+          <circle cx="17" cy="5" r="1.8" fill="currentColor" />
+          <circle cx="12" cy="7" r="1.8" fill="currentColor" />
+          <path d="M8 21h8" />
         </g>
       )}
       {id === 'management' && (
@@ -376,8 +386,9 @@ const NAV: { id: ViewId; label: string; sub: string }[] = [
   { id: 'map', label: L('Mapa', "Map"), sub: L('Fronta a operace', 'Front and operations') },
   { id: 'workshop', label: L('Manufaktura', "Manufactory"), sub: L('Výroba a sklad', "Production and stock") },
   { id: 'diplomacy', label: L('Audienční síň', "Audience Hall"), sub: L('Zakázky a zprávy', "Orders and reports") },
-  { id: 'management', label: L('Správa', "Management"), sub: L('Suroviny, lidé, kronika', "Materials, people, chronicle") },
+  { id: 'management', label: L('Správa', "Management"), sub: L('Suroviny, stráž, kronika', "Materials, guards, chronicle") },
   { id: 'town', label: L('Město', 'Town'), sub: L('Městský trh, vlastní zdroje', 'Town market, own sites') },
+  { id: 'skills', label: L('Dovednosti', 'Skills'), sub: L('Váš styl hry', 'Your play style') },
 ];
 
 export function Rail() {
@@ -390,6 +401,8 @@ export function Rail() {
   const offers = game.contracts.filter((c) => !c.accepted && !c.express).length;
   const signed = game.contracts.filter((c) => c.accepted && !c.express).length;
   const unhappy = game.masters.filter((m) => m.loyalty < 35).length;
+  const sk = game.skills;
+  const canLearn = !!sk && !sk.training && SKILLS.some((x) => skillState(game, x.id) === 'available' && game.gold >= skillCost(game, x.id) + 150);
   const fight = game.operation.regroupDays === 0;
   const sellable = townOpen(game) ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
@@ -405,11 +418,12 @@ export function Rail() {
           }
         : null,
     town: sellable ? { n: sellable, color: '#2fd4bf', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
+    skills: sk && !sk.focus ? { n: '★', color: '#f27ad0', why: L('Vyberte si zaměření', 'Pick your focus') } : canLearn ? { n: '+', color: '#f27ad0', why: L('Nic se neučíte', 'Learning nothing') } : null,
     management: unhappy ? { n: unhappy, color: '#ee5f4c', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
   return (
-    <nav className="flex w-14 shrink-0 flex-col gap-1 wood border-r border-[#6b4e2c] p-1 tab:w-40 tab:p-2 desk:w-48">
+    <nav className="flex w-14 shrink-0 flex-col gap-1 wood border-r border-[#6b4e2c] p-1 tab:w-40 tab:gap-1.5 tab:p-2 desk:w-48">
       {NAV.map((n) => {
         const b = badge[n.id];
         const active = view === n.id;
@@ -423,35 +437,30 @@ export function Rail() {
             aria-label={n.label}
             onClick={() => setView(n.id)}
             className={cx(
-              'relative flex min-h-[44px] items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:justify-start tab:px-2',
+              'relative flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:max-h-[120px] tab:flex-col tab:justify-center tab:gap-1 tab:px-2 tab:text-center',
               active ? 'font-semibold' : 'border-transparent text-parchment/95 hover:bg-slate-raised hover:text-parchment',
               highlight[briefingStep] === n.id && 'ring-2 ring-brass animate-pulse',
             )}
             title={b ? `${n.label}: ${b.why}` : n.label}
             style={active ? { borderColor: `${sc}99`, background: `${sc}24`, color: sc, boxShadow: `inset 3px 0 0 ${sc}` } : undefined}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded" style={{ color: sc, background: active ? `${sc}40` : `${sc}22`, boxShadow: active ? `0 0 10px ${sc}66` : undefined }}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded tab:h-11 tab:w-11" style={{ color: sc, background: active ? `${sc}40` : `${sc}22`, boxShadow: active ? `0 0 10px ${sc}66` : undefined }}>
               <NavIcon id={n.id} />
             </span>
-            <span className="hidden min-w-0 tab:block">
-              <span className="block truncate text-[12px] leading-tight desk:text-[13px]">{n.label}</span>
+            <span className="hidden min-w-0 max-w-full tab:block">
+              <span className="block truncate text-[13px] leading-tight desk:text-[14px]">{n.label}</span>
               <span className="block truncate text-[10px] leading-tight" style={{ color: b ? b.color : '#d2be96' }}>
                 {b ? b.why : n.sub}
               </span>
             </span>
             {b && (
-              <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full px-1 font-mono text-[10px] font-bold text-coal tab:static tab:ml-auto" style={{ background: b.color }}>
+              <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full px-1 font-mono text-[10px] font-bold text-coal tab:right-1.5 tab:top-1.5 tab:h-5 tab:min-w-[20px] tab:text-[11px]" style={{ background: b.color }}>
                 {b.n}
               </span>
             )}
           </button>
         );
       })}
-      <div className="mt-auto hidden rounded border border-slate-edge p-2 text-[10px] leading-snug text-ash tab:block">
-        <div className="font-display text-[11px] text-brass">{L('Železný Brod', "Ironford")}</div>
-        {L('Manufaktura U Kovadliny', "The Anvil Manufactory")}
-        <div className="mt-1">{L('Fronta', 'Front')}: {nodes(game)[game.operation.nodeId].name}</div>
-      </div>
     </nav>
   );
 }

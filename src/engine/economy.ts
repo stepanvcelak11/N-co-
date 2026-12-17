@@ -13,6 +13,8 @@ import { L } from '../i18n';
 export const ECONOMY = {
   startGold: 2600,
   workshopRent: 45,
+  /** Journeymen in the workshops (they replaced the named masters). */
+  crewWage: 42,
   guardWage: 18,
   sellBackRatio: 0.78,
   /** Each unit bought beyond the free threshold pushes the price up. */

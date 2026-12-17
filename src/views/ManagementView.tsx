@@ -1,8 +1,9 @@
-import { FACTION_INFO } from '../engine/campaign';
+import { PATHS, PATH_BY_ID, SKILL_BY_ID, pathSteps } from '../engine/skills';
+import { diff } from '../engine/difficulty';
 import { useState } from 'react';
-import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } from '../engine/catalog';
+import { RESOURCE_INFO } from '../engine/catalog';
 import { LAST_STAND } from '../engine/espionage';
-import { ECONOMY, SYMPATHY_NAME, TRAIT_INFO } from '../engine/economy';
+import { ECONOMY } from '../engine/economy';
 import {
   VICTORY,
   bondValue,
@@ -15,26 +16,22 @@ import {
   hireGuard,
   GUARD_HIRE,
   hireLabourer,
-  dismissMaster,
-  hireMaster,
   materialsValue,
   netWorth,
-  payBonus,
   sellMaterial,
   stockValue,
   totalBonds,
 } from '../engine/simulation';
-import type { ChronicleKind, GameState, Master, Resource, WorkshopId } from '../engine/types';
+import type { ChronicleKind, GameState, Resource } from '../engine/types';
 import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
-import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
-import { MasterAvatar } from '../art/portraits';
+import { Coin, ResourceIcon } from '../art/icons';
 import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, InfoTip, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
-import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
+import { KIND_STYLE, RESOURCE_COLOR, STATUS } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
-import { SITES, siteHalted, siteLevel } from '../engine/sites';
-import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets, workshopOpen } from '../engine/tech';
+import { SITES, siteHalted, siteLevel, siteOutput } from '../engine/sites';
+import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets } from '../engine/tech';
 import { L, GOLD, dayN } from '../i18n';
 
 function Stepper({ value, onChange, step = 1, min = 0, max = 99, label, color }: { value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; label: string; color?: string }) {
@@ -64,9 +61,9 @@ function SiteLine({ game, r }: { game: GameState; r: Resource }) {
     <span
       className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[11px] font-semibold"
       style={{ background: `${c}22`, color: halted ? STATUS.warn : c }}
-      title={halted ? L(`${def.name}: dnes stojí, poblíž se bojuje`, `${def.name}: idle today, fighting nearby`) : L(`${def.name}: každé ráno +${lvl * def.out} zdarma`, `${def.name}: +${lvl * def.out} free every morning`)}
+      title={halted ? L(`${def.name}: dnes stojí, poblíž se bojuje`, `${def.name}: idle today, fighting nearby`) : L(`${def.name}: každé ráno +${siteOutput(game, r)} zdarma`, `${def.name}: +${siteOutput(game, r)} free every morning`)}
     >
-      <span aria-hidden>{halted ? '⛔' : '🏭'}</span>+{lvl * def.out}/{L('den', 'day')}
+      <span aria-hidden>{halted ? '⛔' : '🏭'}</span>+{siteOutput(game, r)}/{L('den', 'day')}
     </span>
   );
 }
@@ -233,116 +230,6 @@ function Market({ game }: { game: GameState }) {
   );
 }
 
-function loyaltyColor(v: number) {
-  return v < 25 ? STATUS.bad : v < 45 ? STATUS.warn : STATUS.good;
-}
-
-function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameState }) {
-  const run = useGame((s) => s.run);
-  const sympColor = m.sympathy === 'NEUTRAL' ? STATUS.muted : CHART[m.sympathy];
-  const slotTaken = !!game.workshops[m.specialty].masterId;
-  const wc = WORKSHOP_COLOR[m.specialty];
-  const lc = loyaltyColor(m.loyalty);
-  const wname = WORKSHOP_INFO[m.specialty].name;
-  const wideScreen = typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px)').matches;
-  const action = hired ? (
-    <>
-      <Btn small variant="brass" onClick={() => run((s) => payBonus(s, m.id), 'coins')} disabled={game.gold < 150} title={L('Prémie 150 zl. zvedne loajalitu', 'A 150 g bonus raises loyalty')}>
-        🎁 150
-      </Btn>
-      <Btn small variant="danger" onClick={() => run((s) => dismissMaster(s, m.id))} title={L('Propustit', 'Dismiss')}>
-        ✕
-      </Btn>
-    </>
-  ) : (
-    (() => {
-      const researching = !!game.tech?.researching && CATALOG[game.tech.researching.item].workshop === m.specialty;
-      const closed = !workshopOpen(game, m.specialty) && !researching;
-      return (
-        <Btn
-          small
-          variant={slotTaken || closed ? 'ghost' : 'brass'}
-          onClick={() => run((s) => hireMaster(s, m.id), 'hammer')}
-          disabled={slotTaken || closed || game.gold < m.dailyWage * 3}
-          title={
-            closed
-              ? L('Dílna je zavřená. Otevře ji první recept z Rýsovny (Manufaktura › Vývoj).', 'The workshop is closed. Its first recipe from the drafting room opens it (Manufactory › Research).')
-              : slotTaken
-                ? L(`${wname} už má mistra`, `${wname} already has a master`)
-                : researching && !workshopOpen(game, m.specialty)
-                  ? L('Dílna se právě vyvíjí. Mistr zkrátí vývoj o den.', 'The workshop is being researched right now. A master shortens research by a day.')
-                  : L(`Najmout, nástupné ${m.dailyWage * 3} zl.`, `Hire, signing fee ${m.dailyWage * 3} g`)
-          }
-        >
-          {slotTaken ? L('obsazeno', 'taken') : closed ? L('🔒 zavřeno', '🔒 closed') : L(`🤝 Najmout ${m.dailyWage * 3}`, `🤝 Hire ${m.dailyWage * 3}`)}
-        </Btn>
-      );
-    })()
-  );
-  return (
-    <li className="flex max-h-[150px] flex-1 flex-col justify-center rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px] tab:px-2.5 tab:text-sm" style={{ boxShadow: `inset 3px 0 0 ${wc}` }} title={m.bio}>
-      <div className="flex items-center gap-1.5 pl-0.5 tab:gap-2.5">
-        <div className="relative shrink-0">
-          <MasterAvatar m={m} size={wideScreen ? 38 : 30} />
-          <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border border-coal" style={{ background: wc }} title={wname}>
-            <WorkshopIcon id={m.specialty} size={11} />
-          </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1">
-            <span className="truncate font-semibold text-parchment">{m.name}</span>
-            <span className="shrink-0 truncate text-[10px] tab:text-xs" style={{ color: wc }}>
-              {wname}
-            </span>
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1">
-            <Pill color={sympColor} title={L(`Sympatie: ${SYMPATHY_NAME[m.sympathy]} — sabotáž této strany mu bere loajalitu`, `Sympathy: ${SYMPATHY_NAME[m.sympathy]} — sabotaging this side costs loyalty`)}>
-              {m.sympathy === 'NEUTRAL' ? L('◯ neutrál', '◯ neutral') : `⚑ ${FACTION_INFO[m.sympathy].short}`}
-            </Pill>
-            <Pill color="#e8b04a" title={TRAIT_INFO[m.trait].desc}>
-              ✦ {TRAIT_INFO[m.trait].name}
-            </Pill>
-            <Pill color="#ffcc4d" title={L('Denní mzda', 'Daily wage')}>
-              <Coin size={9} /> {m.dailyWage}/{L('den', 'day')}
-            </Pill>
-            <Pill kind="info" title={L('Šance zkrátit výrobu o den', 'Chance to cut production by a day')}>
-              ⚡{Math.round(m.speedBonus * 100)}% {L('rychleji', 'faster')}
-            </Pill>
-            <span className="font-mono text-[10px] tab:hidden" style={{ color: lc }} title={L('Loajalita', 'Loyalty')}>
-              ❤{Math.round(m.loyalty)}
-            </span>
-            {hired && m.loyalty < 25 && (
-              <Pill kind="bad" solid title={L('Pod 15 loajality mistr uteče a prozradí vás', 'Below 15 loyalty the master flees and gives you away')}>
-                ⚠
-              </Pill>
-            )}
-          </div>
-        </div>
-        <div className="hidden w-20 shrink-0 tab:block tab:w-28" title={L(`Loajalita ${Math.round(m.loyalty)}`, `Loyalty ${Math.round(m.loyalty)}`)}>
-          <div className="flex justify-between text-[10px] text-ash">
-            <span>❤ {L('věrnost', 'loyalty')}</span>
-            <span className="font-mono text-parchment">{Math.round(m.loyalty)}</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[#0f0905] tab:h-2">
-            <div className="h-full" style={{ width: `${m.loyalty}%`, background: lc }} />
-          </div>
-        </div>
-        <div className="flex shrink-0 gap-1">{action}</div>
-      </div>
-    </li>
-  );
-}
-
-function StaffHead({ icon, color, children, right }: { icon: string; color: string; children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div className="mb-1 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color, background: `linear-gradient(90deg, ${color}22, transparent)` }}>
-      <span aria-hidden>{icon}</span>
-      {children}
-      {right && <span className="ml-auto normal-case tracking-normal">{right}</span>}
-    </div>
-  );
-}
-
 function Guards({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const g = game.guards;
@@ -350,7 +237,7 @@ function Guards({ game }: { game: GameState }) {
   const perks: [string, string, boolean][] = [
     ['🌙', L('Noční zloději: s 1 strážným ukradnou polovinu, se 2 a víc se neodváží.', "Night thieves: with 1 guard they steal half, with 2 or more they don't dare."), g >= 2],
     ['🔥', L('Požár skladu: se 2 a víc strážemi pomohou hasit a shoří jen polovina šarže.', 'Warehouse fire: with 2 or more guards they help put it out and only half the batch burns.'), g >= 2],
-    ['⚔', L(`Poslední vzdor: každý strážný brání dílnu silou ${LAST_STAND.guardPower} (mistr ${LAST_STAND.masterPower}).`, `Last stand: each guard defends the workshop with strength ${LAST_STAND.guardPower} (master ${LAST_STAND.masterPower}).`), g >= 1],
+    ['⚔', L(`Poslední vzdor: každý strážný brání dílnu silou ${LAST_STAND.guardPower}.`, `Last stand: each guard defends the workshop with strength ${LAST_STAND.guardPower}.`), g >= 1],
   ];
   const names = [L('zloději', 'thieves'), L('požár', 'fire'), L('obrana', 'defence')];
   return (
@@ -394,41 +281,62 @@ function Guards({ game }: { game: GameState }) {
 }
 
 function Staff({ game }: { game: GameState }) {
-  const wages = game.masters.reduce((a, m) => a + m.dailyWage, 0);
-  const vacant = (Object.keys(WORKSHOP_INFO) as WorkshopId[]).filter((id) => !game.workshops[id].masterId);
+  const setView = useGame((s) => s.setView);
+  const sk = game.skills;
+  const focus = sk?.focus ? PATH_BY_ID[sk.focus] : null;
+  const crew = Math.round(ECONOMY.crewWage * diff(game).wageMult);
   return (
     <div data-tut="staff" className="flex min-h-full flex-col gap-1.5">
       <Guards game={game} />
-      <div className="flex flex-col" style={{ flexGrow: Math.max(1, game.masters.length) }}>
-        <StaffHead
-          icon="👷"
-          color="#ff8f3a"
-          right={
-            <InfoTip>
-              {L('Mistr dává šanci zkrátit výrobu o den a v Rýsovně zkrátí vývoj receptů své dílny. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).', 'A master gives a chance to cut production by a day and shortens recipe research for their workshop. Sabotage for a side they sympathise with costs 20 loyalty; below 15 they flee and give you away (+30 suspicion).')}
-            </InfoTip>
-          }
-        >
-          {L('Mistři', 'Masters')} {game.masters.length}/4 · <Coin size={9} /> {wages}
-          {L('/den', '/day')}
-        </StaffHead>
-        {game.masters.length ? <ul className="flex flex-1 flex-col gap-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>{L('Žádní mistři — najměte je níže.', 'No masters — hire them below.')}</Empty>}
-        {vacant.length > 0 && (
-          <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-ash">
-            {L('Volno:', 'Vacant:')}
-            {vacant.map((id) => (
-              <span key={id} className="flex items-center gap-0.5 rounded border border-dashed px-1 py-0.5" style={{ borderColor: `${WORKSHOP_COLOR[id]}66`, color: WORKSHOP_COLOR[id] }}>
-                <WorkshopIcon id={id} size={11} />
-                {WORKSHOP_INFO[id].name}
-              </span>
-            ))}
-          </div>
+      <div className="rounded border border-slate-edge bg-[#1a1009] p-1.5 text-[11px] tab:p-2" style={{ boxShadow: 'inset 4px 0 0 #ff8f3a' }}>
+        <div className="flex items-center gap-1.5">
+          <span className="font-display text-[13px] text-[#ff8f3a] tab:text-sm">👷 {L('Tovaryši v dílnách', 'Journeymen in the workshops')}</span>
+          <span className="ml-auto font-mono text-parchment">
+            <Coin size={9} /> {crew + ECONOMY.workshopRent} {L('/den', '/day')}
+          </span>
+          <InfoTip>{L('Tovaryši a nájem dílen se platí každý večer, ať vyrábíte, nebo ne. Rychlost, velikost dávek a kvalitu výroby si zlepšujete ve Stromu dovedností.', 'Journeymen and workshop rent are paid every evening whether you produce or not. Speed, batch size and quality are improved in the Skill tree.')}</InfoTip>
+        </div>
+        <div className="mt-1 text-[10px] text-ash">
+          {L('mzdy', 'wages')} {crew} · {L('nájem', 'rent')} {ECONOMY.workshopRent}
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => setView('skills')}
+        className="flex flex-1 flex-col justify-center gap-1 rounded border p-2 text-left hover:brightness-110"
+        style={{ borderColor: `${focus?.color ?? '#f27ad0'}88`, background: `${focus?.color ?? '#f27ad0'}14` }}
+      >
+        <span className="font-display text-sm" style={{ color: focus?.color ?? '#f27ad0' }}>
+          {focus ? `${focus.icon} ${focus.name}` : L('★ Zatím bez zaměření', '★ No focus yet')}
+        </span>
+        {sk?.training && (
+          <span className="text-[11px]" style={{ color: STATUS.info }}>
+            ⧗ {L('Učíte se', 'Learning')}: {SKILL_BY_ID[sk.training.id].name} · {sk.training.daysLeft} {L('d', 'd')}
+          </span>
         )}
-      </div>
-      <div className="flex flex-col" style={{ flexGrow: Math.max(1, game.masterPool.length) }}>
-        <StaffHead icon="🍺" color="#e8b04a">{L('Hostinec — uchazeči', 'Tavern — applicants')}</StaffHead>
-        {game.masterPool.length ? <ul className="flex flex-1 flex-col gap-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>{L('Nikdo nečeká.', 'Nobody is waiting.')}</Empty>}
-      </div>
+        <span className="flex flex-1 flex-col justify-around gap-1">
+          {PATHS.map((p) => {
+            const n = pathSteps(game, p.id);
+            return (
+              <span key={p.id} className="flex items-center gap-2 text-[11px] tab:text-xs">
+                <span className="w-5 text-center text-base" aria-hidden>
+                  {p.icon}
+                </span>
+                <span className="w-24 truncate font-semibold" style={{ color: n ? p.color : '#d2be96' }}>
+                  {p.name}
+                </span>
+                <span className="flex flex-1 gap-1">
+                  {[1, 2, 3, 4].map((i) => (
+                    <span key={i} className="h-2.5 flex-1 rounded-sm" style={{ background: i <= n ? p.color : `${p.color}22` }} />
+                  ))}
+                </span>
+                <span className="w-7 text-right font-mono text-parchment">{n}/4</span>
+              </span>
+            );
+          })}
+        </span>
+        <span className="text-[11px] text-ash">{L('Otevřít Strom dovedností ›', 'Open the Skill tree ›')}</span>
+      </button>
     </div>
   );
 }
@@ -699,7 +607,7 @@ export function ManagementView() {
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 p-1.5 tab:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] tab:gap-2 tab:p-2">
       <Market game={game} />
       <Panel
-        title={tab === 'staff' ? L('Personál', "Staff") : tab === 'ledger' ? L('Účetní rozvaha', "Balance sheet") : L('Kronika války', "War chronicle")}
+        title={tab === 'staff' ? L('Stráž a dílny', 'Guards and workshops') : tab === 'ledger' ? L('Účetní rozvaha', "Balance sheet") : L('Kronika války', "War chronicle")}
         className="min-h-0"
         bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2 [&>*]:min-h-full"
         right={
@@ -708,7 +616,7 @@ export function ManagementView() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'staff', label: <span className="px-1">{L('Lidé', "People")}</span> },
+              { value: 'staff', label: <span className="px-1">{L('Stráž', 'Guards')}</span> },
               { value: 'ledger', label: <span className="px-1">{L('Rozvaha', "Balance")}</span> },
               { value: 'chronicle', label: <span className="px-1">{L('Kronika', "Chronicle")}</span> },
             ]}

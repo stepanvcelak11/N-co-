@@ -14,7 +14,7 @@ import {
 } from '../engine/catalog';
 import { FACTION_INFO, nodes, enemyOf } from '../engine/campaign';
 import { TRAIT_INFO, todaysStage } from '../engine/economy';
-import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, productionPlan, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
+import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, prodDays, productionPlan, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
 import { townBuys, townOpen } from '../engine/town';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
 import { blackMarketQuote } from '../engine/rival';
@@ -121,7 +121,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="font-display text-xs font-semibold tab:text-sm" style={{ color: wc }}>{info.name}</span>
-            <span className="flex gap-0.5" title={L(`Úroveň ${w.level} · ${WORKSHOP_CAPACITY[w.level]} ks najednou`, `Level ${w.level} · ${WORKSHOP_CAPACITY[w.level]} pcs at once`)}>
+            <span className="flex gap-0.5" title={L(`Úroveň ${w.level} · ${capacityOf(game, w.id)} ks najednou`, `Level ${w.level} · ${capacityOf(game, w.id)} pcs at once`)}>
               {[1, 2, 3].map((l) => (
                 <span key={l} className="h-2 w-2 rotate-45 border" style={l <= w.level ? { borderColor: wc, background: wc } : { borderColor: '#6b4e2c' }} />
               ))}
@@ -153,9 +153,9 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
             className="ml-auto"
             onClick={() => run((s) => upgradeWorkshop(s, ws), 'hammer')}
             disabled={game.gold < info.upgradeCost[w.level]}
-            title={L(`Rozšířit na úroveň ${w.level + 1}: dávka ${WORKSHOP_CAPACITY[w.level]} → ${WORKSHOP_CAPACITY[w.level + 1]} ks`, `Expand to level ${w.level + 1}: batch ${WORKSHOP_CAPACITY[w.level]} → ${WORKSHOP_CAPACITY[w.level + 1]} pcs`)}
+            title={L(`Rozšířit na úroveň ${w.level + 1}: dávka ${capacityOf(game, w.id)} → ${WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} ks`, `Expand to level ${w.level + 1}: batch ${capacityOf(game, w.id)} → ${WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} pcs`)}
           >
-            ⇧ {WORKSHOP_CAPACITY[w.level + 1]} {L('ks', 'pcs')} · {fmt(info.upgradeCost[w.level])}
+            ⇧ {WORKSHOP_CAPACITY[w.level + 1] + capacityOf(game, w.id) - WORKSHOP_CAPACITY[w.level]} {L('ks', 'pcs')} · {fmt(info.upgradeCost[w.level])}
           </Btn>
         )}
       </div>
@@ -235,8 +235,8 @@ export function WorkshopView() {
   const maxQty = Math.max(cap, productionPlan(game, ws, current, 1).maxQty);
   const q = Math.min(qty, maxQty);
   const plan = productionPlan(game, ws, current, q);
-  const doneIn = plan.busy + plan.batches * CATALOG[current].productionDays;
-  const mats = scaledMaterials(current, quality, sabotage, q);
+  const doneIn = plan.busy + plan.batches * prodDays(game, current);
+  const mats = scaledMaterials(current, quality, sabotage, q, game);
   const missing = (Object.entries(mats) as [Resource, number][]).filter(([r, n]) => game.materials[r] < n);
   const missingCost = missing.reduce((s, [r, n]) => s + (n - game.materials[r]) * game.prices[r], 0);
   const op = game.operation;
@@ -244,7 +244,7 @@ export function WorkshopView() {
   const node = nodes(game)[op.nodeId];
   const def = CATALOG[current];
   const master = masterOf(game, ws);
-  const unitCost = materialCostAtPrices(scaledMaterials(current, quality, 'NONE', 1), game.prices);
+  const unitCost = materialCostAtPrices(scaledMaterials(current, quality, 'NONE', 1, game), game.prices);
   const unitPrice = def.baseSellPrice * QUALITY_INFO[quality].priceMult;
   const demand = useMemo(() => {
     const m: Partial<Record<ItemId, number>> = {};
@@ -484,7 +484,7 @@ export function WorkshopView() {
               </span>
             </div>
             {(() => {
-              const pd = CATALOG[current].productionDays;
+              const pd = prodDays(game, current);
               const lvl = game.workshops[ws].level;
               const perDay = Math.round((cap / pd) * 10) / 10;
               const upCost = lvl < 3 ? WORKSHOP_INFO[ws].upgradeCost[lvl] : 0;
@@ -614,7 +614,7 @@ function StockList({ game }: { game: GameState }) {
               </div>
             );
           })()}
-          {open && townBuys(sel.itemId) && <TownSellButtons game={game} lot={sel} />}
+          {open && townBuys(sel.itemId, game) && <TownSellButtons game={game} lot={sel} />}
           {!bmClosed && (
             <div className="mt-1 flex items-center justify-end gap-1">
               {fence === sel.id ? (

@@ -1,4 +1,5 @@
 // Intelligence market, suspicion manipulation, master loyalty friction, exposure & last stand.
+import { has } from './skills';
 import { CATALOG, QUALITY_INFO, contextMultiplier, lotName } from './catalog';
 import { FACTION_INFO, nodes, enemyOf } from './campaign';
 import { chance, pick, randInt, type RngHost } from './rng';
@@ -41,7 +42,12 @@ export function mutCreateIntel(state: GameState, about: Faction, itemId: ItemId)
 }
 
 export function forgerCost(state: GameState): number {
-  return ESPIONAGE.forgerBaseCost + (state.flags.forgerUses ?? 0) * ESPIONAGE.forgerCostStep;
+  const c = ESPIONAGE.forgerBaseCost + (state.flags.forgerUses ?? 0) * ESPIONAGE.forgerCostStep;
+  return has(state, 'SABOTEUR_4') ? Math.round((c * 0.6) / 10) * 10 : c;
+}
+
+export function plantCost(state: GameState): number {
+  return has(state, 'SABOTEUR_4') ? Math.round((ESPIONAGE.plantCost * 0.6) / 10) * 10 : ESPIONAGE.plantCost;
 }
 
 /** Sell intel to the enemy of the faction it is about. Mutates. */
@@ -83,13 +89,14 @@ export function mutHireForger(state: GameState, f: Faction): string {
 }
 
 export function mutPlantEvidence(state: GameState, f: Faction): string {
-  if (state.gold < ESPIONAGE.plantCost) throw new Error(L(`Potřebujete ${ESPIONAGE.plantCost} zl.`, `You need ${ESPIONAGE.plantCost} g.`));
-  state.gold -= ESPIONAGE.plantCost;
-  state.todayLedger.expenses += ESPIONAGE.plantCost;
-  state.todayLedger.items.push({ label: L('Podstrčené důkazy', "Planted evidence"), amount: -ESPIONAGE.plantCost });
+  const cost = plantCost(state);
+  if (state.gold < cost) throw new Error(L(`Potřebujete ${cost} zl.`, `You need ${cost} g.`));
+  state.gold -= cost;
+  state.todayLedger.expenses += cost;
+  state.todayLedger.items.push({ label: L('Podstrčené důkazy', "Planted evidence"), amount: -cost });
   const fs = state.factions[f];
   const silent = state.masters.some((m) => m.trait === 'SILENT');
-  const backfire = ESPIONAGE.plantBackfire * (silent ? 0.6 : 1);
+  const backfire = has(state, 'SABOTEUR_4') ? 0 : ESPIONAGE.plantBackfire * (silent ? 0.6 : 1);
   if (chance(state, backfire)) {
     fs.suspicion = Math.min(100, fs.suspicion + 15);
     fs.trust = Math.max(0, fs.trust - 10);

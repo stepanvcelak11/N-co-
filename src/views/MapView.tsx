@@ -1,4 +1,5 @@
 import { DayCard } from '../components/DayCard';
+import { activeFx, holderName, provinceFx, provinceShort, type Fx, type FxTone } from '../engine/territory';
 import { VarietyCard } from '../components/VarietyCard';
 import { GENERAL_TRAITS } from '../engine/mods';
 import { FrontNews } from '../components/FrontNews';
@@ -50,7 +51,7 @@ export function MapView() {
   const game = useGame((s) => s.game);
   const [selected, setSelected] = useState(game.operation.nodeId);
   const [reportIdx, setReportIdx] = useState(0);
-  const [tab, setTab] = useState<'news' | 'node'>('news');
+  const [tab, setTab] = useState<'news' | 'node' | 'land'>('news');
   const op = game.operation;
   const stage = op.regroupDays > 0 ? op.stages[0] : currentStage(op);
   const total = op.stages.length + op.extraDays;
@@ -93,6 +94,7 @@ export function MapView() {
               {(
                 [
                   ['news', L('📰 Hlášení', '📰 Reports')],
+                  ['land', L('🗺 Co to dělá', '🗺 Effects')],
                   ['node', `📍 ${wide ? SHORT[sel.tpl ?? sel.id] ?? sel.name : sel.name}`],
                 ] as const
               ).map(([id, label]) => (
@@ -120,7 +122,9 @@ export function MapView() {
           className="min-h-[240px] tab:min-h-0"
           bodyClass="min-h-0 overflow-y-auto p-2 text-[11px] leading-snug tab:text-xs"
         >
-          {tab === 'news' ? (
+          {tab === 'land' ? (
+            <LandTab game={game} onSelect={selectNode} />
+          ) : tab === 'news' ? (
             <>
               <div className="mb-2">
                 <FrontNews game={game} compact />
@@ -175,6 +179,7 @@ export function MapView() {
                   {L('/den', '/day')}
                 </span>
               </div>
+              <FxList fx={provinceFx(game, sel.id)} />
               <div className="mt-2">
                 <PrivilegeCard game={game} />
               </div>
@@ -205,6 +210,64 @@ export function MapView() {
         </div>
         <ArmyCompare game={game} power={power} attacker={op.attacker} />
       </Panel>
+      </div>
+    </div>
+  );
+}
+
+const FX_COLOR: Record<FxTone, string> = { good: '#3fd68f', bad: '#ff7a6a', warn: '#ffae3d', neutral: '#d2be96' };
+
+function FxList({ fx }: { fx: Fx[] }) {
+  return (
+    <ul className="mt-1.5 space-y-1">
+      {fx.map((f, i) => (
+        <li key={i} className="flex gap-1.5 rounded px-1.5 py-1" style={{ background: `${FX_COLOR[f.tone]}14`, boxShadow: `inset 3px 0 0 ${FX_COLOR[f.tone]}` }}>
+          <span className="shrink-0 text-sm leading-none" aria-hidden>
+            {f.icon}
+          </span>
+          <span style={{ color: f.tone === 'neutral' ? '#f2e8cf' : FX_COLOR[f.tone] }}>{f.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What the map does to you now, then every province with its holder and role. */
+function LandTab({ game, onSelect }: { game: GameState; onSelect: (id: number) => void }) {
+  const map = nodes(game);
+  return (
+    <div className="space-y-2">
+      <div>
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-brass">{L('Právě teď na vás působí', 'Working on you right now')}</div>
+        <FxList fx={activeFx(game)} />
+      </div>
+      <div>
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-brass">{L('Kdo co drží', 'Who holds what')}</div>
+        <ul className="space-y-1">
+          {map.map((n) => {
+            const h = game.nodeOwner[n.id];
+            const c = ownerColor(h);
+            const fx = provinceFx(game, n.id);
+            const short = provinceShort(game, n.id);
+            return (
+              <li key={n.id}>
+                <button type="button" onClick={() => onSelect(n.id)} className="flex w-full items-center gap-1.5 rounded border border-slate-edge bg-[#1a1009] px-1.5 py-1 text-left hover:border-brass/60" style={{ boxShadow: `inset 4px 0 0 ${c}` }}>
+                  <span className="shrink-0 text-sm" aria-hidden>
+                    {fx[0].icon}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-parchment">{n.name}</span>
+                    <span className="block truncate text-[10px]" style={{ color: FX_COLOR[short.tone] }}>{short.text}</span>
+                  </span>
+                  <span className="shrink-0 rounded px-1 text-[10px] font-semibold" style={{ background: `${c}26`, color: c }}>
+                    {holderName(h)}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10px] text-brass">+{n.income}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

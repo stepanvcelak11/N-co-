@@ -479,7 +479,25 @@ Hráč: „strašně moc textů, všechno musím číst“. Zásada: každé č�
 - **Město:** zdroje surovin bez výpočtu návratnosti, větší karty přes celou výšku. Nákup surovin (Správa) a stavba zdrojů (Město) jsou oddělené, na trhu zbyl jen štítek 🏭 +N/den.
 - **Správa:** popisky „skladem / koupit / prodat 5“, u mistrů „věrnost“, „/den“, „% rychleji“ a strana sympatií slovem. Stráž je nahoře jako karta se štíty a jmény výhod.
 
-## 25. Nápady do budoucna
+## 25. Strom dovedností místo mistrů, co dělá území, nová úvodní obrazovka (19. iterace)
+Hráč: „po 10 dnech dělám pořád to samé, jen plním jiné questy“, „pomocníci do obchodu stejně nemají vliv“. Odpověď: hráč si sám volí styl hry a ten se v průběhu války prohlubuje.
+- **Strom dovedností** (`engine/skills.ts`, nová kolonka *Dovednosti*, klávesa 6). Osm cest po čtyřech krocích:
+  - ⚒ **Zbrojíř:** Rychlé ruce (30 % o den dřív), Velké dávky (+2 ks do dávky), Mistrovská dílna (mistrovská kvalita ×1,2 surovin), Pásová výroba (vše o den rychleji).
+  - 🗡 **Sabotér:** Skryté vady (odhalení −30 % na přejímce i v bitvě), Noční učeň (Grimm −30 % ceny, +20 % úspěch), Zametené stopy (podezření −2/den), Mistr klamu (padělatel a důkazy −40 %, důkazy nikdy neselžou).
+  - 🌙 **Pašerák:** Noční cesty (černý trh +25 %), Upravené váhy (šizení ve městě se odhalí o polovinu méně), Bez řečí (černý trh bez podezření), Pašerácká síť (každé ráno 2 ks nejdražší suroviny).
+  - 🏦 **Bankéř:** Lepší kupony (úrok ×1,5), Sázkař (výhry +25 %), Spořitelna (2 % z pokladny denně, max 60), Pojištění (nesplacené dluhopisy neztrácí hodnotu).
+  - 🤝 **Diplomat:** Vlídné slovo (důvěra z dodávek ×1,4), Smlouvání (+15 %), Dlouhá paměť (vysoká důvěra se ztrácí poloviční rychlostí), Dvorní dodavatel (zakázky +10 %).
+  - ⛏ **Průmyslník:** Bohatší žíly (+1/den na zdroj), Levná stavba (−30 %), Úsporný provoz (údržba ½), Nezastavitelné doly (jedou i při boji, ×1,5).
+  - 🔬 **Vynálezce:** Rýsovací prkno (vývoj o den kratší), Levné plány (−30 %), Chytré náhražky (projdou přejímkou bez podezření), Geniální konstrukce (mistrovské zboží +15 %).
+  - 🏘 **Kupec:** Stálí zákazníci (město +3 ks denně), Dobrá značka (město +20 %), Přítel cechu (pověst 2× rychleji), Obchodní dům (město koupí vše).
+- **Pravidla:** jedna cesta je **zaměření** (první volba zdarma a dá krok 1 hned; kroky cesty −35 % ceny a o den kratší; změna 400 zl.). Kroky se učí **po jednom** za 220/420/680/950 zl. a 1–4 dny; odpočet běží v noci, souběžně s Rýsovnou. Další krok se odemkne po předchozím, učit se lze i z cizích cest.
+- **Mistři odstraněni.** Místo nich platíte tovaryše (42 zl./den × obtížnost) a nájem. Starší uložené hry ztratí mistry; kdo nějakého měl, dostane Rychlé ruce. Balíček „Druhý mistr“ je teď „Cechovní škola“ (Rychlé ruce + Velké dávky), tajná zakázka „Plná dílna“ je „Všeuměl“ (8 dovedností). Krok průvodce „Najměte mistra“ je teď „Zvolte si styl hry“.
+- **Co dělá území:** mapa má záložku *🗺 Co to dělá*: nahoře „Právě teď na vás působí“ (boj v dolech = železo +80 %, držitel dolů vám věří = −30 %, stojící zdroje, zima, výsada vítěze, přeskupení…), pod tím všech 7 provincií s držitelem, příjmem a jedním řádkem „co to znamená pro vás“. Detail provincie má totéž rozepsané (`engine/territory.ts`).
+- **Úvodní obrazovka** ladí se hrou: dřevěný stůl, pergamen s malou mapou (Impérium nahoře, Aliance dole, Železný Brod na řece), osm cest dole, menu jako levý sloupec hry s barevnými položkami. Animovaná noční scéna zmizela (i kvůli trhání obrazu na tabletech).
+- **Levý sloupec** ve hře je roztažený na celou výšku: větší ikony, popisek pod nimi.
+- Správa se vejde na obrazovku (mřížky `minmax(0,…)`), překreslení proti trhání na Androidu se opakuje po přepnutí pohledu.
+
+## 26. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

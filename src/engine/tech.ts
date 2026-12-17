@@ -1,6 +1,7 @@
 // Know-how tree ("Rýsovna") and the day labourer ("Nádeník").
 // You start knowing two simple forge recipes; every other recipe is researched
 // for gold and days. A workshop opens with its first known recipe.
+import { has } from './skills';
 import { techMod } from './mods';
 import { CATALOG, ITEM_IDS, RESOURCE_INFO } from './catalog';
 import type { GameState, ItemId, Labourer, Resource, WorkshopId } from './types';
@@ -63,12 +64,12 @@ export function researchDays(s: GameState, id: ItemId): number {
   const ws = CATALOG[id].workshop;
   const hasMaster = !!s.workshops[ws].masterId;
   const mod = techMod(s, id);
-  return Math.max(1, fast - (hasMaster ? 1 : 0) + (mod === 'dear' ? 1 : mod === 'cheap' ? -1 : 0));
+  return Math.max(1, fast - (hasMaster || has(s, 'INVENTOR_1') ? 1 : 0) + (mod === 'dear' ? 1 : mod === 'cheap' ? -1 : 0));
 }
 
 export function researchCost(s: GameState, id: ItemId): number {
   const mod = techMod(s, id);
-  return Math.round(TECH_BY_ITEM[id].cost * (s.tutorial ? 0.6 : 1) * (mod === 'dear' ? 1.5 : mod === 'cheap' ? 0.55 : 1));
+  return Math.round(TECH_BY_ITEM[id].cost * (s.tutorial ? 0.6 : 1) * (mod === 'dear' ? 1.5 : mod === 'cheap' ? 0.55 : 1) * (has(s, 'INVENTOR_2') ? 0.7 : 1));
 }
 
 // ---------------------------------------------------------------- labourer

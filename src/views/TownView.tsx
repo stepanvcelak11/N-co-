@@ -3,7 +3,7 @@
 // Right: own material sites (passive production every morning).
 import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO, lotName } from '../engine/catalog';
 import { buildSite } from '../engine/simulation';
-import { SITES, SITE_MAX, siteHalted, siteLevel, sitesUpkeep } from '../engine/sites';
+import { SITES, SITE_MAX, siteCost, siteHalted, siteLevel, siteOutput, sitesUpkeep } from '../engine/sites';
 import { TOWN, repMult, townBuys, townOpen, townState } from '../engine/town';
 import { isKnown } from '../engine/tech';
 import type { GameState, Resource } from '../engine/types';
@@ -18,7 +18,7 @@ import { L, GOLD, days } from '../i18n';
 
 function TownMarketPanel({ game }: { game: GameState }) {
   const open = townOpen(game);
-  const lots = game.stock.filter((l) => townBuys(l.itemId));
+  const lots = game.stock.filter((l) => townBuys(l.itemId, game));
   const t = townState(game);
   return (
     <Panel icon="🏘" title={L('Městský trh', 'Town market')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
@@ -85,7 +85,7 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
   const def = SITES[r];
   const lvl = siteLevel(game, r);
   const halted = lvl > 0 && siteHalted(game, r);
-  const next = lvl < SITE_MAX ? def.cost[lvl] : 0;
+  const next = lvl < SITE_MAX ? siteCost(game, r) : 0;
   const c = RESOURCE_COLOR[r];
   return (
     <li
@@ -109,7 +109,7 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
               <Pill kind="warn">{L('⛔ dnes stojí', '⛔ idle today')}</Pill>
             ) : (
               <Pill color={c}>
-                +{lvl * def.out} {RESOURCE_INFO[r].name.toLowerCase()} {L('/den', '/day')}
+                +{siteOutput(game, r)} {RESOURCE_INFO[r].name.toLowerCase()} {L('/den', '/day')}
               </Pill>
             ))}
         </span>
@@ -125,7 +125,7 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
           <span className="flex flex-col items-center leading-tight">
             <span>{lvl ? L('⇧ Rozšířit', '⇧ Expand') : L('🏭 Postavit', '🏭 Build')}</span>
             <span className="font-mono text-[10px] opacity-90">
-              {fmt(next)} {GOLD} · +{def.out}/{L('den', 'day')}
+              {fmt(next)} {GOLD} · +{siteOutput(game, r, lvl + 1) - siteOutput(game, r)}/{L('den', 'day')}
             </span>
           </span>
         </Btn>
@@ -159,7 +159,7 @@ function SitesPanel({ game }: { game: GameState }) {
       {owned.length > 0 && (
         <p className="rounded bg-[#1a1009] px-1.5 py-1 text-[10px] text-parchment">
           {L('Každé ráno', 'Every morning')}:{' '}
-          {owned.map((r) => `${RESOURCE_INFO[r].name} +${siteLevel(game, r) * SITES[r].out}`).join(', ')}
+          {owned.map((r) => `${RESOURCE_INFO[r].name} +${siteOutput(game, r)}`).join(', ')}
         </p>
       )}
       <ul className="flex flex-1 flex-col gap-1.5">

@@ -3,6 +3,7 @@
 // toolbox (town market, night visits to the Grimms, sabotage of the winner,
 // intelligence, black market...) instead of the same routine every morning.
 // Choice is a hash of seed and day, so it never consumes the game RNG.
+import { has } from './skills';
 import { FACTION_INFO } from './campaign';
 import { CATALOG } from './catalog';
 import { mutCreateIntel } from './espionage';
@@ -103,7 +104,8 @@ export function isMod(s: GameState, m: DayModId): boolean {
 
 /** Cost of a night visit to the Grimms today. */
 export function rivalSabotageCost(s: GameState): number {
-  return isMod(s, 'GRIMM_CONVOY') ? Math.round(RIVAL.sabotageCost / 2) : RIVAL.sabotageCost;
+  const c = isMod(s, 'GRIMM_CONVOY') ? Math.round(RIVAL.sabotageCost / 2) : RIVAL.sabotageCost;
+  return has(s, 'SABOTEUR_2') ? Math.round((c * 0.7) / 10) * 10 : c;
 }
 
 /** Days until a night visit is possible again (0 = now). */

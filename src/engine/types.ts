@@ -333,6 +333,8 @@ export interface GameState {
   pendingEffects: PendingEffect[];
   flags: Record<string, number>;
   /** Know-how tree. Missing in old saves = everything known. */
+  /** Strom dovedností (play-style skills). Present in every game since the masters were retired. */
+  skills?: import('./skills').SkillsState;
   tech?: { known: ItemId[]; researching: { item: ItemId; daysLeft: number; daysTotal: number; boosted?: boolean } | null };
   /** Day labourer who restocks materials every morning. */
   labourer?: Labourer;

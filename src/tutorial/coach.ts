@@ -1,8 +1,6 @@
 // Guided trial game: a sequence of small objectives. Each step either waits for the
 // player to do something (done) or for them to read and continue (manual).
 import { FACTION_INFO } from '../engine/campaign';
-import { CATALOG, WORKSHOP_INFO } from '../engine/catalog';
-import { workshopOpen } from '../engine/tech';
 import type { Faction, GameState } from '../engine/types';
 import type { ViewId } from '../store/gameStore';
 import { L } from '../i18n';
@@ -42,9 +40,6 @@ const endDay = (n: number, extra = ''): CoachStep => ({
   done: (c) => c.game.day > n,
 });
 
-/** Tavern candidates for a workshop that is open (or being researched) and has no master yet. */
-const hireable = (g: GameState) =>
-  g.masterPool.filter((m) => !g.workshops[m.specialty].masterId && (workshopOpen(g, m.specialty) || (!!g.tech?.researching && CATALOG[g.tech.researching.item].workshop === m.specialty)));
 const bought = (g: GameState) => [...g.ledger.flatMap((l) => l.items), ...g.todayLedger.items].some((i) => (i.label.startsWith('Nákup:') || i.label.startsWith('Purchase:')));
 
 export const COACH: CoachStep[] = [
@@ -194,16 +189,16 @@ export const COACH: CoachStep[] = [
     target: (c) => (c.view === 'map' ? 'day-card' : 'nav-map'),
   },
   {
-    id: 'master',
+    id: 'skills',
     day: 3,
-    title: L('Najměte mistra', "Hire a master"),
-    text: (c) => {
-      const open = hireable(c.game);
-      if (!open.length) return L('V hostinci teď nesedí nikdo pro vaše otevřené dílny. Nevadí. Mistři přicházejí každých pár dní. Pokračujte.', "Nobody in the tavern right now suits your open workshops. That's fine. Masters arrive every few days. Carry on.");
-      return L(`Mistr zrychluje výrobu (a vývoj receptů v jeho dílně), ale chce mzdu a má své sympatie. Ve Správě v záložce Lidé čeká v hostinci mistr pro dílnu ${WORKSHOP_INFO[open[0].specialty].name}. Do zavřených dílen mistry zatím nenajímejte, nemají tam co dělat.`, `A master speeds up production (and recipe research in their workshop), but wants a wage and has their own sympathies. In Management, on the People tab, a master for the ${WORKSHOP_INFO[open[0].specialty].name} waits in the tavern. Don't hire masters for closed workshops yet, they'd have nothing to do.`);
-    },
-    target: (c) => (c.view === 'management' ? 'staff' : 'nav-management'),
-    done: (c) => c.game.masters.length >= 2 || !hireable(c.game).length,
+    title: L('Zvolte si styl hry', 'Pick your play style'),
+    text: () =>
+      L(
+        'V kolonce Dovednosti je strom osmi cest: Zbrojíř, Sabotér, Pašerák, Bankéř, Diplomat, Průmyslník, Vynálezce a Kupec. Jednu zvolte jako zaměření. První krok dostanete hned zdarma a další kroky té cesty jsou levnější a rychlejší. Kroky se pak učí po jednom za zlato a pár dní.',
+        'The Skills tab holds a tree of eight paths: Armourer, Saboteur, Smuggler, Banker, Diplomat, Industrialist, Inventor and Merchant. Choose one as your focus. You get its first step free at once and further steps on that path are cheaper and faster. Steps are then learned one at a time for gold and a few days.',
+      ),
+    target: (c) => (c.view === 'skills' ? 'skills' : 'nav-skills'),
+    done: (c) => !!c.game.skills?.focus,
   },
   endDay(3),
   // ───────────── Den 4: stinné páky
