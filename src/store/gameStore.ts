@@ -92,6 +92,9 @@ interface Store {
   lowFx: boolean;
   /** true once the player chose low-FX themselves; until then Android defaults to it */
   lowFxSet: boolean;
+  /** Each new day opens on the Map (front news, battle) instead of staying where the day was ended. */
+  homeOnNewDay: boolean;
+  toggleHomeOnNewDay: () => void;
   toggleLowFx: () => void;
   showJournal: boolean;
   setShowJournal: (b: boolean) => void;
@@ -152,6 +155,8 @@ export const useGame = create<Store>()(
       setCoachMin: (b) => set({ coachMin: b }),
       lowFx: PREFERS_LOW_FX,
       lowFxSet: false,
+      homeOnNewDay: true,
+      toggleHomeOnNewDay: () => set({ homeOnNewDay: !get().homeOnNewDay }),
       toggleLowFx: () => set({ lowFx: !get().lowFx, lowFxSet: true }),
       showJournal: false,
       setShowJournal: (b) => set({ showJournal: b }),
@@ -215,7 +220,7 @@ export const useGame = create<Store>()(
           return;
         }
         const s = r.state;
-        set({ game: s, dayReport: !s.ending, confirmEnd: false });
+        set({ game: s, dayReport: !s.ending, confirmEnd: false, ...(get().homeOnNewDay && !s.ending ? { view: 'map' as const } : {}) });
         if (s.ending) recordHall(s);
         sound.setTension(tensionLevel(s));
         const fought = s.reports.length && s.reports[s.reports.length - 1].day === before.day;
@@ -278,7 +283,7 @@ export const useGame = create<Store>()(
       name: 'balance-of-iron-save',
       version: SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, haptic: s.haptic, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet }),
+      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, haptic: s.haptic, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet, homeOnNewDay: s.homeOnNewDay }),
       migrate: (persisted) => {
         const p = persisted as { game?: GameState };
         if (p?.game) p.game = migrateSave(p.game);

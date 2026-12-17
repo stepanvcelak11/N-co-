@@ -608,6 +608,10 @@ export function SettingsModal() {
   const [vol, setVol] = useState(sound.volume);
   const [d, setD] = useState<DifficultyId>(game.difficulty);
   const music = useGame((s) => s.music);
+  const homeOnNewDay = useGame((s) => s.homeOnNewDay);
+  const toggleHome = useGame((s) => s.toggleHomeOnNewDay);
+  const lowFx = useGame((s) => s.lowFx);
+  const toggleLowFx = useGame((s) => s.toggleLowFx);
   const toggleMusic = useGame((s) => s.toggleMusic);
   const haptic = useGame((s) => s.haptic);
   const toggleHaptic = useGame((s) => s.toggleHaptic);
@@ -659,7 +663,8 @@ export function SettingsModal() {
           <Toggle icon="🔊" label={L("Zvuk", "Sound")} on={!muted} onClick={toggleMute} />
           <Toggle icon="🎵" label={L("Hudba", "Music")} on={music} onClick={toggleMusic} />
           {haptics.supported && <Toggle icon="📳" label={L("Vibrace", "Vibration")} on={haptic} onClick={toggleHaptic} title={L("Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě", "A short vibration on battles, captured nodes, finished production and errors")} />}
-          <Toggle icon="🪶" label={L("Úsporné efekty", "Low effects")} on={useGame.getState().lowFx} onClick={useGame.getState().toggleLowFx} title={L("Vypne animace — pomůže, pokud se obraz trhá nebo hra seká", "Turns off animations — helps if the picture tears or the game stutters")} />
+          <Toggle icon="🗺" label={L('Nový den začít na Mapě', 'Start each day on the Map')} on={homeOnNewDay} onClick={toggleHome} title={L('Po ukončení dne hra přepne na Mapu, kde je zpravodaj z fronty a hlášení z bitvy.', 'After you end the day the game switches to the Map with the front news and the battle report.')} />
+          <Toggle icon="🪶" label={L("Úsporné efekty", "Low effects")} on={lowFx} onClick={toggleLowFx} title={L("Vypne animace — pomůže, pokud se obraz trhá nebo hra seká", "Turns off animations — helps if the picture tears or the game stutters")} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-[180px] flex-1 items-center gap-2 text-ash">

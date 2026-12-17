@@ -356,6 +356,8 @@ Ostatní ukazatele zůstávají v pořádku a beze změny:
 - obtížnosti jdou za sebou správně: Učeň má majetek 6 000, Mistr 4 600, Cechmistr 3 500, Železná přežije zhruba polovinu her;
 - jednostranné zásobování dál vede k pádu hlavního města.
 
+**Ovládání:** každý nový den teď začíná na Mapě. Je tam zpravodaj z fronty, průběh operace a taktické hlášení, takže hráč hned vidí, co se v noci stalo; ranní hlášení se otevře nad ní. Dřív hra zůstala na obrazovce, kde hráč den ukončil. Kdo chce zůstat na místě, vypne to v Pracovně (⚙ › „Nový den začít na Mapě“).
+
 ## 18. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
