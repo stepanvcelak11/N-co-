@@ -143,7 +143,7 @@ export default function App() {
           {view === 'skills' && <SkillsView />}
         </main>
         </AccentContext.Provider>
-        <Dashboard />
+        {view !== 'skills' && <Dashboard />}
       </div>
       <DayReportModal />
       <ConfirmEndModal />

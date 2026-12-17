@@ -18,8 +18,12 @@ export default {
         display: ['"BoI Icons"', '"Palatino Linotype"', 'Palatino', '"Book Antiqua"', 'Georgia', 'serif'],
         mono: ['"BoI Icons"', 'ui-monospace', '"Cascadia Mono"', 'Menlo', 'Consolas', 'monospace'],
       },
-      screens: { tab: '900px', desk: '1281px' },
+      screens: { tab: '900px' },
     },
   },
-  plugins: [],
+  plugins: [
+    // `desk:` follows the layout width, not the window: on a PC the UI is zoomed up, so a
+    // 1920 px window has a tablet-sized layout and must look like the tablet (see main.tsx).
+    ({ addVariant }) => addVariant('desk', ':where(html.desk) &'),
+  ],
 };

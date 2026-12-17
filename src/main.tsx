@@ -20,7 +20,8 @@ function fitHeight() {
   const w = Math.round(window.visualViewport?.width ?? window.innerWidth);
   const h = Math.round(window.visualViewport?.height ?? window.innerHeight);
   if (!(h > 0 && w > 0)) return;
-  const auto = w >= 1100 && h >= 640 ? Math.max(1, Math.min(w / 1280, h / 760, 1.9)) : 1;
+  // A PC shows the tablet layout, only bigger: about 1280×800 layout pixels, scaled up.
+  const auto = w >= 1100 && h >= 640 ? Math.max(1, Math.min(w / 1280, h / 800, 1.9)) : 1;
   const z = Math.max(0.75, uiScale() * auto);
   const root = document.getElementById('root');
   if (root) root.style.zoom = z === 1 ? '' : String(z);
@@ -28,6 +29,8 @@ function fitHeight() {
   st.setProperty('--app-h', `${h / z}px`);
   st.setProperty('--app-w', `${w / z}px`);
   st.setProperty('--ui-zoom', String(z));
+  // Extra desktop columns only when the layout itself is wide (e.g. "Smaller" UI on a big screen).
+  document.documentElement.classList.toggle('desk', w / z >= 1400);
 }
 fitHeight();
 window.addEventListener('resize', fitHeight);

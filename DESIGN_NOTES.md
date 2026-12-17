@@ -564,7 +564,13 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - Aby se hudba neopakovala: 19 frází (9 nových). Píseň má 6–8 frází, téma se uprostřed vrátí obměněné (ozdobné tóny, jiný nástroj) a závěr je pokaždé jiný. Nedávno hrané fráze (posledních 30) se vybírají méně. Mezi písněmi je 18–35 s jen zvuků dílny. Opravena chyba, kvůli které pauza mezi písněmi skoro nenastala, a fráze „ornament“, které chyběl půl takt.
 - Velikost na PC: výběr startu se vykresloval mimo zvětšený kořen (portál do body), teď do #root. Šířky a výšky ve vw/vh (dialogy, průvodce, detail dovednosti) se počítají z velikosti hry místo okna, mapa dělí výšku okna zoomem.
 
-## 30. Nápady do budoucna
+## 30. PC = zvětšený tablet, strom přes celou šířku (24. iterace)
+
+- Hráč na PC: „každá stránka má nějakou vadu, jaká na tabletu není“. Příčina: breakpointy Tailwindu se řídí skutečnou šířkou okna, kdežto zvětšené rozvržení má šířku tabletu. Na 1920 px se tak zapnulo desktopové rozvržení (pravý sloupec s frontou, víc úzkých sloupců v Audienční síni), které se po zvětšení nevešlo.
+- Teď se `desk:` neřídí šířkou okna (media query), ale třídou `html.desk`. Tu nastaví main.tsx, jen když je samotné rozvržení široké aspoň 1400 px. Zvětšení cílí na asi 1280×800 px rozvržení, takže PC ukazuje přesně tabletový vzhled, jen větší. Desktopové sloupce se vrátí, když si hráč na velké obrazovce zvolí „Menší“ rozhraní.
+- Strom dovedností: panel „Jak strom funguje“ vedle stromu překážel. Panel se teď ukáže jen po klepnutí na uzel, pravidla a komba jsou pod tlačítkem „📖 Pravidla a komba“. Pravý sloupec s frontou je na stránce stromu skrytý, strom má celou šířku.
+
+## 31. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

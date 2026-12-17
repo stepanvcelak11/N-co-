@@ -460,7 +460,12 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
   if (!id) {
     return (
       <div className="flex h-full flex-col gap-2 text-[11px] leading-snug text-parchment/90 tab:text-xs">
-        <div className="font-display text-sm text-brass">{L('Jak strom funguje', 'How the tree works')}</div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display text-sm text-brass">{L('Jak strom funguje', 'How the tree works')}</span>
+          <button type="button" onClick={onClose} className="grid h-7 w-7 place-items-center rounded border border-slate-edge text-ash hover:text-parchment" aria-label={L('Zavřít', 'Close')}>
+            ✕
+          </button>
+        </div>
         <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo. Druhé se otevře po 3 naučených uzlech, třetí po 6.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot. The 2nd opens after 3 learned nodes, the 3rd after 6.`)} />
         <Rule icon="↗" text={L('Každý naučený uzel zdraží další o 5 % — specializace se vyplácí víc než sbírání všeho.', 'Every node you learn makes the next 5 % dearer — specialising pays more than collecting everything.')} />
         <Rule icon="●" text={L('Každý uzel stojí bod (vrchol 2). Nový bod přibude každý druhý den — za válku otevřete asi třetinu stromu.', 'Every node costs a point (capstone 2). A new point comes every other day — a war opens about a third of the tree.')} />
@@ -468,7 +473,6 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
         <Rule icon="🔍" text={L('Kolečkem nebo dvěma prsty přibližujte, tažením posouvejte. Při přiblížení uvidíte jména uzlů.', 'Zoom with the wheel or two fingers, drag to pan. Zoomed in you see node names.')} />
         <Rule icon="⧗" text={L('Učení stojí zlato a dny; odpočet běží každou noc.', 'Learning costs gold and days; the countdown runs every night.')} />
         <Combos game={game} />
-        <div className="mt-auto rounded border border-dashed border-slate-edge p-1.5 text-center text-ash">{L('Klepněte na uzel ve stromu', 'Tap a node in a tree')}</div>
       </div>
     );
   }
@@ -641,6 +645,15 @@ function Stat({ label, value, bad }: { label: string; value: React.ReactNode; ba
 export function SkillsView() {
   const game = useGame((s) => s.game);
   const [sel, setSel] = useState<SkillId | null>(null);
+  const [help, setHelp] = useState(false);
+  const pick = useCallback((id: SkillId) => {
+    setSel(id);
+    setHelp(false);
+  }, []);
+  const close = useCallback(() => {
+    setSel(null);
+    setHelp(false);
+  }, []);
   const [focusOn, setFocusOn] = useState<{ id: SkillId | PathId; n: number } | null>(null);
   const jump = (id: SkillId | PathId) => setFocusOn((o) => ({ id, n: (o?.n ?? 0) + 1 }));
   const sk = game.skills;
@@ -659,6 +672,17 @@ export function SkillsView() {
             'One big tree: your workshop in the middle, eight paths growing out of it, each branching differently. Pick up to three focuses — you can build several styles at once. Skill points come every other day, so a whole war opens about a third of the tree: choose what suits you.',
           )}
         </InfoTip>
+        <button
+          type="button"
+          data-skill-help
+          onClick={() => {
+            setSel(null);
+            setHelp((h) => !h);
+          }}
+          className={cx('rounded px-2 py-0.5 text-[11px]', help ? 'btn-brass font-semibold' : 'btn-ghost')}
+        >
+          📖 {L('Pravidla a komba', 'Rules & combos')}
+        </button>
         <span
           data-points
           className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]"
@@ -714,14 +738,16 @@ export function SkillsView() {
         </span>
       </div>
       <div className="flex min-h-0 flex-1 gap-2">
-        <ZoomPane game={game} sel={sel} onPick={setSel} focusOn={focusOn} />
-        <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto rounded-md border border-slate-edge bg-[#1a1009] p-2 tab:flex desk:w-[290px]">
-          <Detail id={sel} game={game} onClose={() => setSel(null)} />
-        </aside>
+        <ZoomPane game={game} sel={sel} onPick={pick} focusOn={focusOn} />
+        {(sel || help) && (
+          <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto rounded-md border border-slate-edge bg-[#1a1009] p-2 tab:flex desk:w-[290px]">
+            <Detail id={sel} game={game} onClose={close} />
+          </aside>
+        )}
       </div>
-      {sel && (
+      {(sel || help) && (
         <div className="fixed inset-x-0 bottom-0 z-40 max-h-[calc(var(--app-h,100vh)*0.58)] overflow-y-auto rounded-t-lg border-t-2 border-brass bg-[#1a1009] p-2 shadow-2xl tab:hidden">
-          <Detail id={sel} game={game} onClose={() => setSel(null)} />
+          <Detail id={sel} game={game} onClose={close} />
         </div>
       )}
     </div>
