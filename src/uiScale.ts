@@ -10,3 +10,9 @@ export function setUiScale(v: number) {
   localStorage.setItem(UI_SCALE_KEY, String(v));
   window.dispatchEvent(new Event('boi-uiscale'));
 }
+
+/** Current CSS zoom of the app (1 on phones); viewport sizes divided by it are layout pixels. */
+export function uiZoom(): number {
+  if (typeof document === 'undefined') return 1;
+  return Number(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1;
+}

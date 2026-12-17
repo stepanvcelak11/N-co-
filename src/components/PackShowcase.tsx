@@ -61,7 +61,7 @@ export function PackPicker({ value, onChange }: { value?: StartPackId; onChange:
         )}
         <span className="shrink-0 text-[11px] text-brass">{L('přehlídka ▸', 'showcase ▸')}</span>
       </button>
-      {open && createPortal(<PackShowcase value={value} onPick={(v) => { onChange(v); setOpen(false); }} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<PackShowcase value={value} onPick={(v) => { onChange(v); setOpen(false); }} onClose={() => setOpen(false)} />, document.getElementById('root') ?? document.body)}
     </>
   );
 }

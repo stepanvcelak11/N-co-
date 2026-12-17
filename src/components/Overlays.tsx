@@ -865,7 +865,7 @@ export function Toasts() {
   const toasts = useGame((s) => s.toasts);
   // Click-through on purpose: a toast must never block a button underneath it.
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(86vw,340px)] flex-col gap-1 tab:top-14" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(calc(var(--app-w,100vw)*0.86),340px)] flex-col gap-1 tab:top-14" aria-live="polite">
       {toasts.slice(-2).map((t) => {
         const c = t.tone === 'bad' ? '#ff5f4f' : t.tone === 'good' ? '#3fd68f' : '#6fa8d6';
         return (

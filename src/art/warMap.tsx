@@ -1,3 +1,4 @@
+import { uiZoom } from '../uiScale';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 // Válečný stůl: the campaign as a parchment war map on the general's table.
 // Seven provinces along the front, washed in the colour of whoever holds them,
@@ -265,7 +266,7 @@ export function WarMap({
   const band = Math.round(bandPx * unit);
   // Upright, the map is as wide as the box allows; lying, it has a fixed depth.
   // Lying (phone): the map fills the screen below the top bar and the panel header.
-  const vh = typeof window !== 'undefined' ? Math.round(window.visualViewport?.height ?? window.innerHeight) : 800;
+  const vh = typeof window !== 'undefined' ? Math.round((window.visualViewport?.height ?? window.innerHeight) / uiZoom()) : 800;
   const C = portrait ? Math.round(Math.max(520, Math.min(1100, (size.w || 500) * unit))) : Math.round(Math.max(320, Math.min(560, (vh - 84) * unit - band)));
   const f: Frame = useMemo(() => ({ P: portrait ? (t: number, s: number) => [s * C, t * A] : (t: number, s: number) => [t * A, s * C] }), [portrait, C]);
   const W = portrait ? C : A;

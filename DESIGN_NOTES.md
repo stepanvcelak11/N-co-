@@ -561,6 +561,8 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - v klidu přidá žalozpěv, při napětí války fanfáru, rychlejší tempo a hustší buben.
 - Na přání hráče vážnější a hladší: pomalejší tempo, tři nové chorálové fráze s dlouhými tóny (i s temným B), legatová flétna bez ostrého nádechu, klidná loutna (jen opěrné tóny), buben jen jako tlumený tep, teplejší bordun. Poskakující a fanfárové fráze jen při vysokém napětí.
 - Druhé doladění: to bylo až moc pomalé a hluboké „mručení“ (bordun niněry i basový tón výhně) vadilo. Tempo je teď uprostřed (osmina 0,255 s), bordun i tón výhně jsou pryč, vítr je tišší. Zůstaly flétna, loutna, tlumený buben a občasné údery kladiv.
+- Aby se hudba neopakovala: 19 frází (9 nových). Píseň má 6–8 frází, téma se uprostřed vrátí obměněné (ozdobné tóny, jiný nástroj) a závěr je pokaždé jiný. Nedávno hrané fráze (posledních 30) se vybírají méně. Mezi písněmi je 18–35 s jen zvuků dílny. Opravena chyba, kvůli které pauza mezi písněmi skoro nenastala, a fráze „ornament“, které chyběl půl takt.
+- Velikost na PC: výběr startu se vykresloval mimo zvětšený kořen (portál do body), teď do #root. Šířky a výšky ve vw/vh (dialogy, průvodce, detail dovednosti) se počítají z velikosti hry místo okna, mapa dělí výšku okna zoomem.
 
 ## 30. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.

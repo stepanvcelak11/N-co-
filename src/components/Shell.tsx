@@ -202,7 +202,7 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label={L("Suroviny", "Materials")} className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,96vw)] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Suroviny", "Materials")} className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,calc(var(--app-w,100vw)*0.96))] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center text-[10px] uppercase tracking-wide text-ash">
           <span className="flex-1">{L('Surovina', "Material")}</span>
           <span className="w-16 text-right">{L('sklad', "stock")}</span>
@@ -320,7 +320,7 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="fixed right-2 top-12 z-40 w-[min(400px,96vw)] rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="fixed right-2 top-12 z-40 w-[min(400px,calc(var(--app-w,100vw)*0.96))] rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center gap-2">
           <span className="font-display text-xs uppercase tracking-[0.15em] text-brass">{L('⚖ Rovnováha války', "⚖ War balance")}</span>
           <button type="button" className="ml-auto px-1 text-ash hover:text-parchment" onClick={onClose} aria-label={L("Zavřít", "Close")}>

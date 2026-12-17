@@ -130,7 +130,7 @@ export function Coach() {
           ▾
         </button>
       </div>
-      <p className="max-h-[32vh] overflow-y-auto px-2.5 py-2 text-[11px] leading-relaxed text-parchment/95 tab:text-[13px]">{cur.text(ctx)}</p>
+      <p className="max-h-[calc(var(--app-h,100vh)*0.32)] overflow-y-auto px-2.5 py-2 text-[11px] leading-relaxed text-parchment/95 tab:text-[13px]">{cur.text(ctx)}</p>
       <div className="flex items-center gap-1.5 border-t border-slate-edge px-2 py-1.5">
         {cur.done ? (
           <span className={cx('flex-1 text-[10px]', isDone ? 'text-[#7fd1c6]' : 'text-ash')}>{isDone ? L('✓ Hotovo!', '✓ Done!') : L('◌ Čekám, až to uděláte…', "◌ Waiting for you to do it…")}</span>

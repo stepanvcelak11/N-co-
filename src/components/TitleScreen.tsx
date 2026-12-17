@@ -208,7 +208,7 @@ export function TitleScreen() {
           <WarTable />
         </div>
 
-        <div className="flex min-h-0 w-full shrink-0 flex-col sm:w-[min(46vw,380px)] tab:w-[420px]">
+        <div className="flex min-h-0 w-full shrink-0 flex-col sm:w-[min(calc(var(--app-w,100vw)*0.46),380px)] tab:w-[420px]">
           <div className="frame flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md p-2 tab:p-4" style={{ backgroundColor: '#1d130aee' }}>
             {panel === 'menu' && (
               <div className="flex min-h-full flex-col gap-1.5 tab:gap-2">

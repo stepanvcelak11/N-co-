@@ -3,39 +3,66 @@
 // No audio files; tunes are short hand-written phrases strung together at random.
 
 type Note = [midi: number, eighths: number]; // midi 0 = rest
+type Mood = 'calm' | 'any' | 'tense';
 interface Phrase {
+  id: string;
+  /** Four 6/8 bars = 24 eighths. */
   tune: Note[];
   /** One chord root (midi) per 6/8 bar for the lute. */
   bass: number[];
   /** Minor or major third over the root. */
   minor: boolean[];
+  mood: Mood;
 }
 
 const D4 = 62, E4 = 64, F4 = 65, G4 = 67, A4 = 69, B4 = 71, C5 = 72, D5 = 74, E5 = 76, F5 = 77, G5 = 79, A5 = 81;
 const C4 = 60, Bb4 = 70, Bb3 = 58;
+const T = true, F = false;
 
-const PHRASES: Phrase[] = [
-  // A — the opening dance
-  { tune: [[D4, 2], [E4, 1], [F4, 2], [G4, 1], [A4, 3], [G4, 2], [F4, 1], [E4, 2], [D4, 1], [E4, 2], [F4, 1], [D4, 6]], bass: [50, 50, 48, 50], minor: [true, true, false, true] },
-  // B — rising answer
-  { tune: [[A4, 2], [C5, 1], [D5, 2], [C5, 1], [A4, 3], [G4, 3], [F4, 2], [G4, 1], [A4, 2], [G4, 1], [F4, 3], [E4, 3]], bass: [50, 48, 53, 45], minor: [true, false, false, true] },
-  // C — high and proud
-  { tune: [[D5, 3], [C5, 2], [A4, 1], [G4, 2], [A4, 1], [F4, 3], [E4, 2], [F4, 1], [G4, 2], [E4, 1], [D4, 6]], bass: [50, 48, 48, 50], minor: [true, false, false, true] },
-  // D — skipping
-  { tune: [[F4, 1], [G4, 1], [A4, 1], [A4, 2], [F4, 1], [G4, 1], [A4, 1], [B4, 1], [C5, 3], [A4, 2], [G4, 1], [F4, 2], [E4, 1], [D4, 3], [0, 3]], bass: [53, 48, 45, 50], minor: [false, false, true, true] },
-  // E — the slow lament (used when calm)
-  { tune: [[A4, 3], [G4, 2], [F4, 1], [E4, 4], [D4, 2], [F4, 3], [E4, 2], [C4, 1], [D4, 6]], bass: [50, 48, 46, 50], minor: [true, false, false, true] },
-  // F — fanfare-ish (used when tense)
-  { tune: [[D5, 1], [D5, 1], [D5, 1], [A4, 3], [C5, 1], [C5, 1], [C5, 1], [G4, 3], [F4, 2], [G4, 1], [A4, 2], [F4, 1], [E4, 3], [D4, 3]], bass: [50, 48, 53, 50], minor: [true, false, false, true] },
-  // H — solemn chant, long notes (index 7)
-  { tune: [[D5, 4], [C5, 2], [A4, 6], [Bb4, 3], [A4, 3], [G4, 6]], bass: [50, 53, 43, 45], minor: [true, false, true, true] },
-  // I — the vigil (index 8)
-  { tune: [[F4, 3], [G4, 3], [A4, 6], [G4, 2], [F4, 2], [E4, 2], [D4, 6]], bass: [50, 46, 48, 50], minor: [true, false, false, true] },
-  // J — low descent (index 9)
-  { tune: [[A4, 6], [G4, 3], [F4, 3], [E4, 4], [F4, 2], [D4, 3], [Bb3, 3]], bass: [50, 46, 45, 46], minor: [true, false, true, false] },
-  // G — upper ornament
-  { tune: [[E5, 1], [F5, 1], [G5, 1], [A5, 3], [G5, 2], [F5, 1], [E5, 2], [D5, 1], [C5, 2], [D5, 1], [E5, 3], [D5, 3]], bass: [50, 48, 48, 50], minor: [true, false, false, true] },
+export const PHRASES: Phrase[] = [
+  { id: 'opening', mood: 'any', tune: [[D4, 2], [E4, 1], [F4, 2], [G4, 1], [A4, 3], [G4, 2], [F4, 1], [E4, 2], [D4, 1], [E4, 2], [F4, 1], [D4, 6]], bass: [50, 50, 48, 50], minor: [T, T, F, T] },
+  { id: 'rising', mood: 'any', tune: [[A4, 2], [C5, 1], [D5, 2], [C5, 1], [A4, 3], [G4, 3], [F4, 2], [G4, 1], [A4, 2], [G4, 1], [F4, 3], [E4, 3]], bass: [50, 48, 53, 45], minor: [T, F, F, T] },
+  { id: 'proud', mood: 'any', tune: [[D5, 3], [C5, 2], [A4, 1], [G4, 2], [A4, 1], [F4, 3], [E4, 2], [F4, 1], [G4, 2], [E4, 1], [D4, 6]], bass: [50, 48, 48, 50], minor: [T, F, F, T] },
+  { id: 'skipping', mood: 'tense', tune: [[F4, 1], [G4, 1], [A4, 1], [A4, 2], [F4, 1], [G4, 1], [A4, 1], [B4, 1], [C5, 3], [A4, 2], [G4, 1], [F4, 2], [E4, 1], [D4, 3], [0, 3]], bass: [53, 48, 45, 50], minor: [F, F, T, T] },
+  { id: 'lament', mood: 'calm', tune: [[A4, 3], [G4, 2], [F4, 1], [E4, 4], [D4, 2], [F4, 3], [E4, 2], [C4, 1], [D4, 6]], bass: [50, 48, 46, 50], minor: [T, F, F, T] },
+  { id: 'fanfare', mood: 'tense', tune: [[D5, 1], [D5, 1], [D5, 1], [A4, 3], [C5, 1], [C5, 1], [C5, 1], [G4, 3], [F4, 2], [G4, 1], [A4, 2], [F4, 1], [E4, 3], [D4, 3]], bass: [50, 48, 53, 50], minor: [T, F, F, T] },
+  { id: 'chant', mood: 'calm', tune: [[D5, 4], [C5, 2], [A4, 6], [Bb4, 3], [A4, 3], [G4, 6]], bass: [50, 53, 43, 45], minor: [T, F, T, T] },
+  { id: 'vigil', mood: 'any', tune: [[F4, 3], [G4, 3], [A4, 6], [G4, 2], [F4, 2], [E4, 2], [D4, 6]], bass: [50, 46, 48, 50], minor: [T, F, F, T] },
+  { id: 'descent', mood: 'calm', tune: [[A4, 6], [G4, 3], [F4, 3], [E4, 4], [F4, 2], [D4, 3], [Bb3, 3]], bass: [50, 46, 45, 46], minor: [T, F, T, F] },
+  { id: 'ornament', mood: 'any', tune: [[E5, 1], [F5, 1], [G5, 1], [A5, 3], [G5, 2], [F5, 1], [E5, 2], [D5, 1], [C5, 2], [D5, 1], [E5, 3], [D5, 6]], bass: [50, 48, 48, 50], minor: [T, F, F, T] },
+  { id: 'pilgrim', mood: 'any', tune: [[D4, 3], [F4, 3], [G4, 2], [A4, 1], [A4, 3], [C5, 3], [A4, 2], [G4, 1], [A4, 6]], bass: [50, 48, 48, 45], minor: [T, F, F, T] },
+  { id: 'answer', mood: 'any', tune: [[A4, 3], [G4, 2], [F4, 1], [E4, 3], [F4, 3], [G4, 2], [F4, 1], [E4, 2], [C4, 1], [D4, 6]], bass: [50, 48, 48, 50], minor: [T, F, F, T] },
+  { id: 'high-lament', mood: 'calm', tune: [[F5, 3], [E5, 2], [D5, 1], [C5, 4], [A4, 2], [Bb4, 3], [A4, 2], [G4, 1], [A4, 6]], bass: [46, 45, 43, 45], minor: [F, T, T, T] },
+  { id: 'knights', mood: 'any', tune: [[D5, 2], [D5, 1], [C5, 2], [A4, 1], [C5, 3], [G4, 3], [A4, 2], [Bb4, 1], [A4, 2], [G4, 1], [F4, 3], [E4, 3]], bass: [50, 48, 46, 45], minor: [T, F, F, T] },
+  { id: 'homeward', mood: 'any', tune: [[F4, 2], [E4, 1], [D4, 3], [E4, 2], [F4, 1], [G4, 3], [A4, 2], [G4, 1], [F4, 2], [E4, 1], [D4, 6]], bass: [50, 48, 48, 50], minor: [T, F, F, T] },
+  { id: 'turning', mood: 'any', tune: [[A4, 1], [Bb4, 1], [A4, 1], [G4, 3], [F4, 1], [G4, 1], [F4, 1], [E4, 3], [D4, 2], [E4, 1], [F4, 2], [G4, 1], [A4, 6]], bass: [50, 48, 46, 45], minor: [T, F, F, T] },
+  { id: 'march', mood: 'tense', tune: [[D4, 1], [D4, 1], [D4, 1], [A4, 3], [G4, 1], [F4, 1], [G4, 1], [A4, 3], [C5, 2], [A4, 1], [G4, 2], [F4, 1], [D4, 6]], bass: [50, 48, 48, 50], minor: [T, F, F, T] },
+  { id: 'cradle', mood: 'calm', tune: [[A4, 6], [G4, 3], [F4, 3], [E4, 3], [G4, 3], [F4, 3], [E4, 3]], bass: [50, 48, 45, 45], minor: [T, F, T, T] },
+  { id: 'dawn', mood: 'any', tune: [[D4, 2], [F4, 1], [A4, 3], [D5, 3], [C5, 3], [A4, 2], [G4, 1], [F4, 2], [G4, 1], [A4, 6]], bass: [50, 46, 48, 45], minor: [T, F, F, T] },
 ];
+
+/** Dorian D, for ornaments (upper neighbour notes). */
+const SCALE = new Set([55, 57, 58, 60, 62, 64, 65, 67, 69, 70, 71, 72, 74, 76, 77, 79, 81, 82, 84]);
+const endsHome = (p: Phrase) => p.tune[p.tune.length - 1][0] % 12 === 2;
+
+interface Line {
+  tune: Note[];
+  bass: number[];
+  minor: boolean[];
+  voice: 'recorder' | 'lute';
+}
+
+/** A repeated phrase comes back changed: neighbour-note ornaments on some long notes. */
+function ornament(p: Phrase, rnd: () => number): Note[] {
+  const out: Note[] = [];
+  for (const [m, len] of p.tune) {
+    if (m && len >= 3 && rnd() < 0.45) {
+      const up = SCALE.has(m + 2) ? m + 2 : m + 1;
+      out.push([m, 1], [up, 1], [m, len - 2]);
+    } else out.push([m, len]);
+  }
+  return out;
+}
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -47,7 +74,11 @@ export class Minstrel {
   private noise: AudioBuffer;
   private timer: number | null = null;
   private next = 0; // audio time of the next bar
-  private queue: { phrase: Phrase; bar: number; voice: 'recorder' | 'lute' }[] = [];
+  private queue: { line: Line; bar: number }[] = [];
+  /** Recently played phrase ids, newest last: they are picked less often. */
+  private recent: string[] = [];
+  private lastEnd = '';
+  private songs = 0;
   private drone: { nodes: AudioNode[]; g: GainNode } | null = null;
   private restUntil = 0;
   tension = 0.2;
@@ -194,21 +225,62 @@ export class Minstrel {
     return 0.255 - this.tension * 0.035;
   }
 
-  private pickPhrases() {
-    const tense = this.tension > 0.65;
-    const pool = [7, 8, 9, 4, 2, 1, 7, 8, tense ? 5 : 9];
-    const first = [7, 8, 0][Math.floor(Math.random() * 3)];
-    const order = [first, ...Array.from({ length: 2 }, () => pool[Math.floor(Math.random() * pool.length)]), 7];
-    order.forEach((i, k) => {
-      const voice = k === 1 && Math.random() < 0.4 ? 'lute' : 'recorder';
-      for (let bar = 0; bar < 4; bar++) this.queue.push({ phrase: PHRASES[i], bar, voice });
+  private pick(pool: Phrase[], avoid: Set<string>): Phrase {
+    const w = pool.map((p) => {
+      const n = this.recent.filter((x) => x === p.id).length;
+      return avoid.has(p.id) ? 0.01 : 1 / (1 + 4 * n);
     });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < pool.length; i++) if ((r -= w[i]) <= 0) return pool[i];
+    return pool[pool.length - 1];
+  }
+
+  /** One song: 6–8 phrases, a theme that returns varied, a home cadence that changes. */
+  private compose() {
+    const calm = this.tension < 0.35;
+    const tense = this.tension > 0.6;
+    const pool = PHRASES.filter((p) => p.mood === 'any' || (p.mood === 'calm' && !tense) || (p.mood === 'tense' && tense));
+    const used = new Set<string>();
+    const theme = this.pick(pool.filter((p) => !endsHome(p) || calm), used);
+    used.add(theme.id);
+    const len = 6 + Math.floor(Math.random() * 3);
+    const seq: Phrase[] = [theme];
+    while (seq.length < len - 1) {
+      // the theme returns once in the middle
+      if (seq.length === Math.floor(len / 2)) {
+        seq.push(theme);
+        continue;
+      }
+      const p = this.pick(pool, used);
+      used.add(p.id);
+      seq.push(p);
+    }
+    const end = this.pick(pool.filter(endsHome), new Set([...used, this.lastEnd]));
+    seq.push(end);
+    this.lastEnd = end.id;
+    const seen = new Set<string>();
+    const luteAt = 1 + Math.floor(Math.random() * (len - 2));
+    seq.forEach((p, k) => {
+      const again = seen.has(p.id) || this.recent.includes(p.id);
+      seen.add(p.id);
+      const line: Line = {
+        tune: again ? ornament(p, Math.random) : p.tune,
+        bass: p.bass,
+        minor: p.minor,
+        voice: k === luteAt || (again && Math.random() < 0.35) ? 'lute' : 'recorder',
+      };
+      for (let bar = 0; bar < 4; bar++) this.queue.push({ line, bar });
+      this.recent.push(p.id);
+    });
+    this.recent = this.recent.slice(-30);
+    this.songs++;
   }
 
   /** Schedules one 6/8 bar starting at t. */
   private bar(t: number) {
-    const item = this.queue.shift()!;
-    const { phrase, bar, voice } = item;
+    const { line, bar } = this.queue.shift()!;
+    const { voice } = line;
+    const phrase = line;
     const e = this.eighth();
     // lute: root – fifth – octave – third pattern
     const root = phrase.bass[bar];
@@ -246,10 +318,10 @@ export class Minstrel {
           continue;
         }
         if (!this.queue.length) {
-          // a breath between tunes
-          if (this.next > this.ctx.currentTime + 1) this.restUntil = this.next + 3 + Math.random() * 5;
-          this.pickPhrases();
-          if (this.restUntil > this.next) continue;
+          // between songs: 18–35 s of just the workshop, so tunes never loop back to back
+          if (this.songs > 0) this.restUntil = this.next + 18 + Math.random() * 17;
+          this.compose();
+          continue;
         }
         this.next += this.bar(this.next);
       }
