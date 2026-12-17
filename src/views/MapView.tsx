@@ -1,4 +1,5 @@
 import { FrontNews } from '../components/FrontNews';
+import { PrivilegeCard } from '../components/PrivilegeCard';
 import { isKnown } from '../engine/tech';
 import { useState } from 'react';
 import { STATUS } from '../theme';
@@ -113,6 +114,9 @@ export function MapView() {
             </span>
           </div>
           <TerritoryOverview game={game} selected={sel.id} onSelect={setSelected} />
+          <div className="mt-2">
+            <PrivilegeCard game={game} />
+          </div>
         </Panel>
       </div>
       <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto tab:gap-2 desk:contents">

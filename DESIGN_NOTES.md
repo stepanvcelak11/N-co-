@@ -311,6 +311,15 @@ Zpětná vazba hráče a co jsem s ní udělal:
 - **„Někde je Aliance vlevo a někde vpravo.“** Všechny ukazatele mají teď stejnou orientaci jako mapa: **Impérium vlevo (červeně), Aliance vpravo (tyrkysově)**. Ukazatel napětí v horní liště (dřív měl Alianci vlevo), přetahovaná fronty na Mapě i v ranním hlášení (dřív obránce vlevo a útočník vpravo, takže se strany prohazovaly s každou operací) i pruh území. Útok se zobrazuje jako posun hranice do poloviny obránce.
 - **Ukazatel rovnováhy s procenty a grafem:** horní ukazatel ukazuje „Imp 62 % · 38 % Ali“, tedy kdo má navrch (poloha fronty + síla armád). Po klepnutí se otevře graf vývoje po dnech: nad čarou 50 % vede Impérium, pod ní Aliance. Ukáže i počet území a vysvětlení, jak se procenta počítají. Hodnoty se ukládají denně do `balanceLog`.
 
+- **Vlastní zdroje: pasivní výroba surovin** (`sites.ts`, Správa › Trh, řádek 🏭 u každé suroviny). Každá surovina má jeden zdroj s úrovněmi 1–3: Podíl v Železných dolech (železo +2/úroveň, 450/600/800 zl., údržba 10), Uhlířský milíř (uhlí +2, 300/400/550, 6), Pila na Rudé řece (dřevo +3, 300/400/550, 8), Ledkárna (síra +1, 400/550/700, 6) a Koželužna (kůže +2, 380/500/650, 9). Ráno dodá suroviny ještě před nákupem nádeníka. Údržba se platí se mzdami.
+  - **Válka do toho mluví:** když se bojuje o Železné doly, podíl v dolech ten den stojí. Totéž platí pro milíř při bitvě o Uhelné pánve a pro pilu při bitvě o most nebo bažiny. Ledkárna a koželužna jsou bezpečné, ale pomalejší nebo dražší.
+  - **Balanc:** návratnost 1. úrovně je ~11–21 dní při základních cenách. Ceny ale s válkou rostou (+25 % do 45. dne), takže zdroj postavený brzy se vyplatí, pozdě už ne. Je to investice, která soupeří o zlato s Rýsovnou a rozšířením dílen.
+- **Výsady vítěze: válka držená u kraje mapy** (`privilege.ts`). Zajímavá alternativa k „držet frontu uprostřed“:
+  - Strana, která drží **4+ ze 7 území** a má k vám **důvěru 45+**, vám platí **denní výsadu** (40 / 90 / 150 zl. při 4 / 5 / 6 územích, ze své válečné pokladny) a její nové zakázky jsou o **5 / 10 / 15 % dražší**.
+  - Při 6 územích ale stojí u bran hlavního města soupeře a jeden špatný den znamená konec neutrality. Hráč tak může vědomě „pěstovat“ mírnou převahu jedné strany a vydělávat na ní, místo aby ji tlačil zpět.
+  - Výsada je jako **👑 karta** na Mapě pod územím a v grafu rovnováhy. Ukazuje, kdo ji dává, stupeň, peníze, chybějící důvěru a riziko. Vznik a zánik výsady se píše do kroniky.
+  - Nové testy: 4 pro zdroje a 3 pro výsady. Balanční běh 150 kampaní dál vychází (MASTER: 19–20 z 20 přežije).
+
 ## 15. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.

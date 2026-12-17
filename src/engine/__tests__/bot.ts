@@ -228,6 +228,7 @@ export function botTurn(state: GameState, baseStrat: BotStrategy): GameState {
     }
     buyer = buyer === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
   }
+  if (s.ending) return s; // an action this turn ended the game
   const r = endDay(s);
   if (!r.ok) throw new Error(r.message);
   return r.state;

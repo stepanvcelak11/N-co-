@@ -7,6 +7,7 @@ import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../en
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
 import { netWorth } from '../engine/simulation';
 import { workshopOpen } from '../engine/tech';
+import { PrivilegeCard } from './PrivilegeCard';
 import { dayChecklist, warTension } from '../engine/advisor';
 import { RESOURCES, WORKSHOPS } from '../engine/types';
 import { useGame, type ViewId } from '../store/gameStore';
@@ -341,6 +342,9 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
           <span style={{ color: CHART.ALLIANCE }}>území Aliance: {owned('ALLIANCE')} ■</span>
         </div>
         <p className="mt-1 text-[11px] text-parchment/90">{t.text}</p>
+        <div className="mt-1">
+          <PrivilegeCard game={game} />
+        </div>
         <p className="mt-0.5 text-[10px] text-ash">Procenta ukazují, kdo má navrch: kombinace polohy fronty a síly armád (vojsko, morálka, hybnost). 50 : 50 je dokonalá rovnováha.</p>
       </div>
     </>

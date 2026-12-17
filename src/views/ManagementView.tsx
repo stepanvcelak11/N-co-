@@ -5,6 +5,7 @@ import { ECONOMY, SYMPATHY_NAME, TRAIT_INFO } from '../engine/economy';
 import {
   VICTORY,
   bondValue,
+  buildSite,
   buyMaterial,
   capacityOf,
   configureLabourer,
@@ -23,7 +24,7 @@ import {
   stockValue,
   totalBonds,
 } from '../engine/simulation';
-import type { ChronicleKind, GameState, Master, WorkshopId } from '../engine/types';
+import type { ChronicleKind, GameState, Master, Resource, WorkshopId } from '../engine/types';
 import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
@@ -32,6 +33,7 @@ import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
+import { SITES, SITE_MAX, siteHalted, siteLevel } from '../engine/sites';
 import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets, workshopOpen } from '../engine/tech';
 
 function Stepper({ value, onChange, step = 1, min = 0, max = 99, label, color }: { value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; label: string; color?: string }) {
@@ -47,6 +49,38 @@ function Stepper({ value, onChange, step = 1, min = 0, max = 99, label, color }:
         +
       </button>
     </span>
+  );
+}
+
+/** Own material site for one resource: build / upgrade, output and upkeep. */
+function SiteLine({ game, r }: { game: GameState; r: Resource }) {
+  const run = useGame((s) => s.run);
+  const def = SITES[r];
+  const lvl = siteLevel(game, r);
+  const halted = lvl > 0 && siteHalted(game, r);
+  const next = lvl < SITE_MAX ? def.cost[lvl] : 0;
+  const c = RESOURCE_COLOR[r];
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1 rounded px-1 py-0.5 text-[10px]" style={{ background: lvl ? `${c}14` : 'transparent', boxShadow: lvl ? `inset 0 0 0 1px ${c}40` : undefined }} title={def.flavor}>
+      <span aria-hidden>{def.icon}</span>
+      <span className={cx('min-w-0 flex-1 truncate', lvl ? 'text-parchment' : 'text-ash')}>
+        {def.name}
+        {lvl > 0 && (
+          <span className="ml-1 inline-flex gap-0.5 align-middle">
+            {[1, 2, 3].map((l) => (
+              <span key={l} className="inline-block h-1.5 w-1.5 rotate-45" style={{ background: l <= lvl ? c : '#2e3442' }} />
+            ))}
+          </span>
+        )}
+      </span>
+      {lvl > 0 && (halted ? <Pill kind="warn">⛔ dnes stojí</Pill> : <Pill color={c}>+{lvl * def.out}/den</Pill>)}
+      {lvl > 0 && <span className="font-mono text-ash">−{lvl * def.upkeep} zl.</span>}
+      {lvl < SITE_MAX && (
+        <Btn small variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next} title={`${lvl ? 'Rozšířit' : 'Postavit'} za ${next} zl.: +${def.out}/den, údržba +${def.upkeep} zl./den`}>
+          {lvl ? '⇧' : '🏭 Postavit'} {fmt(next)}
+        </Btn>
+      )}
+    </div>
   );
 }
 
@@ -185,12 +219,13 @@ function Market({ game }: { game: GameState }) {
                   −5
                 </Btn>
               </div>
+              <SiteLine game={game} r={r} />
             </li>
           );
         })}
       </ul>
       <p className="mt-1.5 text-[10px] leading-snug text-ash">
-        Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Výkup za {Math.round(ECONOMY.sellBackRatio * 100)} %.
+        Vlastní zdroj (🏭) vyrábí surovinu každé ráno sám, za malou denní údržbu. Když se bojuje poblíž, ten den stojí. Cena = základ × kontrola dolů/pánví × válečná poptávka × výkyvy. Velké nákupy zvedají cenu (tlak trhu slábne každý den). Výkup za {Math.round(ECONOMY.sellBackRatio * 100)} %.
       </p>
     </Panel>
   );

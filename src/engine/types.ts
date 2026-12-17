@@ -319,6 +319,8 @@ export interface GameState {
   tech?: { known: ItemId[]; researching: { item: ItemId; daysLeft: number; daysTotal: number; boosted?: boolean } | null };
   /** Day labourer who restocks materials every morning. */
   labourer?: Labourer;
+  /** Levels (0–3) of owned material sites. */
+  sites?: Partial<Record<Resource, number>>;
   /** War balance per day (−1 Aliance … +1 Impérium), for the balance chart. */
   balanceLog?: { day: number; v: number }[];
   /** Player's own plan / notes (Zápisník). Pure UI data, the engine never reads it. */

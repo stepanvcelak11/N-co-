@@ -14,6 +14,7 @@ const RULES: [RegExp, string, string][] = [
   [/^Nákup:|Spekulativní nákup|Palivo/, '🛒', '#9fb4c8'],
   [/^Nádeník/, '🧺', '#9fb4c8'],
   [/^Vývoj/, '🔬', '#5aa9e6'],
+  [/^Výsada/, '👑', '#f2c14e'],
   [/^Prodej|Spekulace/, '💰', '#f2c14e'],
   [/[Dd]luhopis|^Kupon/, '📜', '#f2c14e'],
   [/^Nástupné|^Prémie|^Protinabídka|stávky|Žoldnéř/, '🤝', '#56c28a'],

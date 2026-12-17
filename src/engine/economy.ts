@@ -1,6 +1,7 @@
 // Market prices, faction purchasing AI (contracts), masters pool.
 import { CATALOG, RESOURCE_INFO, WORKSHOP_CAPACITY, contextMultiplier } from './catalog';
 import { knownItems } from './tech';
+import { privilegePriceMult } from './privilege';
 import { CAPITAL, FACTION_INFO, NODES, enemyOf, nextStage, currentStage } from './campaign';
 import { chance, pick, randInt, randRange, type RngHost } from './rng';
 import { diff } from './difficulty';
@@ -156,7 +157,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
       if (!top.length) break;
       const itemId = pick(state, top).id;
       const def = CATALOG[itemId];
-      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod);
+      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod * privilegePriceMult(state, f));
       let qty = randInt(state, 2, def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 4 : rich ? 7 : 5);
       while (qty > 1 && spent + qty * price > budget) qty--;
       if (spent + qty * price > budget) break;

@@ -38,6 +38,8 @@ import { DIFFICULTY, diff } from './difficulty';
 import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
 import { warTension } from './advisor';
+import { mutPayPrivilege } from './privilege';
+import { SITES, SITE_MAX, mutSitesProduce, siteLevel, sitesUpkeep } from './sites';
 import type {
   ActionResult,
   ChronicleEntry,
@@ -242,7 +244,7 @@ export function totalBonds(s: GameState): number {
 }
 
 export function dailyWages(s: GameState): number {
-  return Math.round(s.masters.reduce((a, m) => a + m.dailyWage, 0) * diff(s).wageMult) + ECONOMY.workshopRent + s.guards * ECONOMY.guardWage + (s.labourer?.hired ? LABOURER_WAGE : 0);
+  return Math.round(s.masters.reduce((a, m) => a + m.dailyWage, 0) * diff(s).wageMult) + ECONOMY.workshopRent + s.guards * ECONOMY.guardWage + (s.labourer?.hired ? LABOURER_WAGE : 0) + sitesUpkeep(s);
 }
 
 export function factionIncome(s: GameState, f: Faction): number {
@@ -319,6 +321,23 @@ function progressResearch(s: GameState) {
   const ws = CATALOG[r.item].workshop;
   const first = s.tech!.known.filter((id) => CATALOG[id].workshop === ws).length === 1;
   chron(s, 'WORKSHOP', `Rýsovna dokončila vývoj: ${CATALOG[r.item].name}.${first ? ` Otevírá se ${WORKSHOP_INFO[ws].name}!` : ''}`, 'good');
+}
+
+export function buildSite(state: GameState, res: Resource): ActionResult {
+  return act(state, (d) => {
+    const lvl = siteLevel(d, res);
+    if (lvl >= SITE_MAX) throw new Error(`${SITES[res].name} je na maximu.`);
+    const cost = SITES[res].cost[lvl];
+    if (d.gold < cost) throw new Error(`Stavba stojí ${cost} zl.`);
+    d.gold -= cost;
+    d.todayLedger.expenses += cost;
+    d.todayLedger.items.push({ label: `Rozšíření: ${SITES[res].name}`, amount: -cost });
+    d.sites = { ...(d.sites ?? {}), [res]: lvl + 1 };
+    const out = (lvl + 1) * SITES[res].out;
+    return lvl === 0
+      ? `${SITES[res].name} postaven. Každé ráno +${out} ${RESOURCE_INFO[res].name.toLowerCase()} (údržba ${SITES[res].upkeep} zl./den).`
+      : `${SITES[res].name} rozšířen na úroveň ${lvl + 1}: +${out}/den.`;
+  });
 }
 
 export const GUARD_HIRE = 90;
@@ -1000,7 +1019,7 @@ export function endDay(state: GameState): ActionResult {
   const wages = dailyWages(s);
   s.gold -= wages;
   s.todayLedger.expenses += wages;
-  s.todayLedger.items.push({ label: 'Mzdy, nájem a stráže', amount: -wages });
+  s.todayLedger.items.push({ label: 'Mzdy, nájem, stráže a údržba', amount: -wages });
 
   if (s.lastStand) {
     const r = mutResolveLastStand(s);
@@ -1063,6 +1082,10 @@ export function endDay(state: GameState): ActionResult {
   applyPendingEffects(s);
   s.balanceLog = [...(s.balanceLog ?? []), { day: s.day, v: Math.round(warTension(s).pressure * 1000) / 1000 }].slice(-90);
   if (!s.ending) {
+    const priv = mutPayPrivilege(s);
+    if (priv) chron(s, 'FINANCE', priv, priv.startsWith('Výsada vítěze zanikla') ? 'warn' : 'good');
+    const made = mutSitesProduce(s);
+    if (made) chron(s, 'TRADE', made, made.includes('Stojí') ? 'warn' : 'good');
     const shop = mutLabourerShop(s);
     if (shop) chron(s, 'TRADE', shop, 'neutral');
   }

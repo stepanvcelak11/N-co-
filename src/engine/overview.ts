@@ -1,8 +1,9 @@
 // Pure helpers behind the Zápisník (journal): what is on the player's plate right now.
 import { dayChecklist } from './advisor';
-import { CATALOG, WORKSHOP_INFO } from './catalog';
+import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } from './catalog';
+import { SITES, siteLevel } from './sites';
 import { FACTION_INFO } from './campaign';
-import { WORKSHOPS, type Faction, type GameState } from './types';
+import { RESOURCES, WORKSHOPS, type Faction, type GameState } from './types';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('cs-CZ');
 
@@ -38,6 +39,9 @@ export function overviewLines(g: GameState): { todo: Line[]; running: Line[] } {
     const want = Object.entries(g.labourer.targets).filter(([, q]) => q > 0).length;
     running.push({ icon: '🛒', text: want ? `Nádeník každé ráno doplňuje ${want} ${want === 1 ? 'surovinu' : want < 5 ? 'suroviny' : 'surovin'} (rezerva ${fmt(g.labourer.reserve)} zl.).` : 'Nádeník je najatý, ale nemá seznam — nastavte cíle v Trhu.', tone: want ? 'info' : 'warn' });
   }
+  const own = RESOURCES.filter((r) => siteLevel(g, r) > 0);
+  if (own.length)
+    running.push({ icon: '🏭', text: `Vlastní zdroje každé ráno: ${own.map((r) => `${RESOURCE_INFO[r].name.toLowerCase()} +${siteLevel(g, r) * SITES[r].out}`).join(', ')}.`, tone: 'info' });
   for (const c of g.contracts.filter((x) => x.accepted && !x.express)) {
     const left = c.deadlineDay - g.day;
     running.push({
