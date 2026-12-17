@@ -5,7 +5,6 @@ import {
   RESOURCE_INFO,
   SABOTAGE_INFO,
   STAGE_INFO,
-  WEATHER_INFO,
   WORKSHOP_CAPACITY,
   WORKSHOP_INFO,
   contextMultiplier,
@@ -13,7 +12,7 @@ import {
   materialCostAtPrices,
   scaledMaterials,
 } from '../engine/catalog';
-import { FACTION_INFO, NODES, enemyOf } from '../engine/campaign';
+import { FACTION_INFO, nodes, enemyOf } from '../engine/campaign';
 import { TRAIT_INFO, todaysStage } from '../engine/economy';
 import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, productionPlan, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
 import { townBuys, townOpen } from '../engine/town';
@@ -242,7 +241,7 @@ export function WorkshopView() {
   const missingCost = missing.reduce((s, [r, n]) => s + (n - game.materials[r]) * game.prices[r], 0);
   const op = game.operation;
   const stage = todaysStage(game);
-  const node = NODES[op.nodeId];
+  const node = nodes(game)[op.nodeId];
   const def = CATALOG[current];
   const master = masterOf(game, ws);
   const unitCost = materialCostAtPrices(scaledMaterials(current, quality, 'NONE', 1), game.prices);
@@ -331,7 +330,7 @@ export function WorkshopView() {
         ) : tab === 'recipe' ? (
           <div className="space-y-2">
             <div className="rounded border border-slate-edge bg-[#1a1009] px-2 py-1 text-[10px] text-ash tab:text-[11px]">
-              {L('Dnes', 'Today')}: <span className="text-brass">{STAGE_INFO[stage].name}</span> {L('u', 'at')} {node.name} · {L('počasí', 'weather')} {WEATHER_INFO[game.weather].name.toLowerCase()} · {L('útočí', 'attacking')}{' '}
+              {L('Dnes', 'Today')}: <span className="text-brass">{STAGE_INFO[stage].name}</span> {L('u', 'at')} {node.name} · {L('útočí', 'attacking')}{' '}
               <span style={{ color: FACTION_INFO[op.attacker].color }}>{FACTION_INFO[op.attacker].short}</span>
             </div>
             <div className="space-y-1">

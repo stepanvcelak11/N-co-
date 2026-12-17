@@ -1,6 +1,6 @@
 // Read-only analysis helpers for the UI: war balance and the end-of-day checklist.
 import { CATALOG } from './catalog';
-import { CAPITAL, FACTION_INFO, NODES } from './campaign';
+import { CAPITAL, FACTION_INFO, nodes } from './campaign';
 import { dailyWages } from './simulation';
 import type { Faction, GameState } from './types';
 import { WORKSHOPS } from './types';
@@ -43,7 +43,7 @@ export function warTension(s: GameState): WarTension {
     }
   }
   let text: string;
-  if (threatened && level === 'CRITICAL') text = L(`${NODES[CAPITAL[threatened]].name} je v obležení! Pád = konec vaší neutrality.`, `${NODES[CAPITAL[threatened]].name} is under siege! Its fall = the end of your neutrality.`);
+  if (threatened && level === 'CRITICAL') text = L(`${nodes(s)[CAPITAL[threatened]].name} je v obležení! Pád = konec vaší neutrality.`, `${nodes(s)[CAPITAL[threatened]].name} is under siege! Its fall = the end of your neutrality.`);
   else if (threatened) text = L(`Fronta je u bran: ${FACTION_INFO[threatened].short} brání poslední uzel před hlavním městem.`, `The front is at the gates: ${FACTION_INFO[threatened].short} defends the last node before the capital.`);
   else if (leader && Math.abs(strength) > 0.2) text = L(`${FACTION_INFO[leader].short} má drtivou převahu. Bez pomoci slabšímu brzy padne další uzel.`, `${FACTION_INFO[leader].short} has crushing superiority. Without help to the weaker side another node will fall soon.`);
   else if (leader) text = L(`${FACTION_INFO[leader].short} má navrch. Rovnováha se naklání.`, `${FACTION_INFO[leader].short} has the upper hand. The balance is tipping.`);

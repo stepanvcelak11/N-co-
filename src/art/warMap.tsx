@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 // each with its coat of arms; the front is a toothed line with a great attack
 // arrow, the armies are counters like on a board game. The same drawing serves
 // upright (tablet/desktop: Impérium north) and lying (phones: Impérium west).
-import { BATTLE, CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
+import { BATTLE, CAPITAL, FACTION_INFO, NODES, nodes } from '../engine/campaign';
 import type { Faction, GameState, ItemId, Terrain } from '../engine/types';
 import { L, isEn } from '../i18n';
 import { ItemIcon } from './icons';
@@ -103,7 +103,7 @@ function Emblem({ terrain }: { terrain: Terrain }) {
 }
 
 // ---------------------------------------------------------------- landscape
-const Landscape = memo(function Landscape({ f }: { f: Frame }) {
+const Landscape = memo(function Landscape({ f, terrains }: { f: Frame; terrains: string }) {
   const { P } = f;
   const mountain = (t: number, s: number, sc: number, k: number) => {
     const [x, y] = P(t, s);
@@ -168,25 +168,31 @@ const Landscape = memo(function Landscape({ f }: { f: Frame }) {
   });
   return (
     <g className="pointer-events-none">
-      {mountain(0.05, 0.12, 1.2, 1)}
-      {mountain(0.08, 0.85, 1.1, 2)}
-      {mountain(0.17, 0.7, 0.9, 3)}
-      {mountain(0.22, 0.1, 1.1, 4)}
-      {mountain(0.28, 0.82, 0.8, 5)}
-      {mountain(0.36, 0.08, 0.75, 6)}
-      {trees(0.15, 0.55, 6, 1)}
-      {trees(0.33, 0.25, 7, 2)}
-      {trees(0.44, 0.84, 6, 3)}
-      {trees(0.6, 0.62, 5, 4)}
-      {trees(0.66, 0.88, 7, 5)}
-      {trees(0.8, 0.15, 6, 6)}
-      {trees(0.9, 0.85, 5, 7)}
-      {tufts(0.58, 0.14, 1)}
-      {tufts(0.64, 0.4, 2)}
-      {tufts(0.55, 0.48, 3)}
-      {heap(0.76, 0.85, 1)}
-      {heap(0.8, 0.42, 2)}
-      {heap(0.74, 0.3, 3)}
+      {terrains.split(',').map((tr, p) => {
+        // Scenery follows the terrain of each province, wherever this war put it.
+        const t0 = p / N;
+        const w = 1 / N;
+        const flip = p % 2 ? 1 : 0;
+        const at = (a: number) => t0 + w * a;
+        const sA = flip ? 0.86 : 0.12;
+        const sB = flip ? 0.12 : 0.84;
+        switch (tr) {
+          case 'CITADEL':
+            return <g key={p}>{mountain(at(0.3), 0.12, 1.2, p * 10)}{mountain(at(0.55), 0.85, 1.1, p * 10 + 1)}</g>;
+          case 'MINES':
+            return <g key={p}>{mountain(at(0.25), sA, 1.1, p * 10)}{mountain(at(0.7), sB, 0.9, p * 10 + 1)}{mountain(at(0.5), flip ? 0.08 : 0.9, 0.8, p * 10 + 2)}</g>;
+          case 'FORTRESS':
+            return <g key={p}>{mountain(at(0.4), sA, 0.75, p * 10)}{trees(at(0.6), sB, 6, p * 10 + 1)}</g>;
+          case 'SWAMP':
+            return <g key={p}>{tufts(at(0.3), 0.14, p * 10)}{tufts(at(0.65), 0.4 + flip * 0.3, p * 10 + 1)}{tufts(at(0.45), 0.82, p * 10 + 2)}</g>;
+          case 'COALFIELDS':
+            return <g key={p}>{heap(at(0.35), 0.85, p * 10)}{heap(at(0.65), 0.42, p * 10 + 1)}{heap(at(0.25), 0.28, p * 10 + 2)}</g>;
+          case 'BRIDGE':
+            return <g key={p}>{trees(at(0.3), 0.84, 6, p * 10)}{trees(at(0.75), 0.16, 5, p * 10 + 1)}</g>;
+          default:
+            return <g key={p}>{trees(at(0.4), sB, 5, p * 10)}</g>;
+        }
+      })}
       <path d={riverD} fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" opacity="0.55" />
       <path d={riverD} fill="none" stroke={RIVER} strokeWidth="13" strokeLinecap="round" />
       <path d={riverD} fill="none" stroke="#a9c9d6" strokeWidth="2" strokeDasharray="8 16" />
@@ -258,41 +264,6 @@ function Token({ game, f, x, y, share, attack, k, chipUp }: { game: GameState; f
   );
 }
 
-function Weather({ weather, w, h }: { weather: GameState['weather']; w: number; h: number }) {
-  if (weather === 'RAIN' || weather === 'STORM')
-    return (
-      <g className="pointer-events-none" opacity={weather === 'STORM' ? 0.5 : 0.32}>
-        <g className="animate-[rain_0.7s_linear_infinite]">
-          {Array.from({ length: 60 }, (_, i) => {
-            const x = (i * 149) % w;
-            const y = ((i * 83) % (h + 60)) - 60;
-            return <path key={i} d={`M${x} ${y}l-8 22`} stroke="#4f6f86" strokeWidth="1.4" />;
-          })}
-        </g>
-        {weather === 'STORM' && <rect width={w} height={h} fill="#fff" className="animate-[lightning_6s_linear_infinite]" opacity="0" />}
-      </g>
-    );
-  if (weather === 'FOG')
-    return (
-      <g className="pointer-events-none">
-        {[0.15, 0.4, 0.65, 0.88].map((f, i) => (
-          <ellipse key={f} cx={w * (0.3 + (i % 2) * 0.4)} cy={h * f} rx={w * 0.6} ry="40" fill="#f6f1e4" opacity="0.4" className="animate-[drift_14s_ease-in-out_infinite_alternate]" />
-        ))}
-      </g>
-    );
-  if (weather === 'FROST')
-    return (
-      <g className="pointer-events-none">
-        <rect width={w} height={h} fill="#dff1ff" opacity="0.18" />
-        <g className="animate-[snow_6s_linear_infinite]">
-          {Array.from({ length: 45 }, (_, i) => (
-            <circle key={i} cx={(i * 97) % w} cy={((i * 61) % (h + 40)) - 40} r={1.2 + (i % 3) * 0.7} fill="#fff" opacity="0.85" />
-          ))}
-        </g>
-      </g>
-    );
-  return null;
-}
 
 // ---------------------------------------------------------------- the map
 export function WarMap({
@@ -320,6 +291,7 @@ export function WarMap({
     return () => ro.disconnect();
   }, []);
   const portrait = orient === 'portrait';
+  const map = nodes(game);
   // viewBox units per CSS pixel; the HUD band keeps a fixed pixel height.
   const narrow = portrait && size.w > 0 && size.w < 480;
   const bandPx = portrait ? (narrow ? 96 : 74) : 58;
@@ -423,7 +395,7 @@ export function WarMap({
   });
   // Territory counts and income for the HUD.
   const held = (x: Faction) => game.nodeOwner.filter((o) => o === x).length;
-  const income = (x: Faction) => NODES.reduce((a, n) => a + (game.nodeOwner[n.id] === x ? n.income : 0), 0);
+  const income = (x: Faction) => map.reduce((a, n) => a + (game.nodeOwner[n.id] === x ? n.income : 0), 0);
   const pctE = 50 + ((attacker === 'EMPIRE' ? 1 : -1) * op.progress) / 2;
   const hs = band / (narrow ? 96 : 74); // HUD scale
   // Narrow upright map: title, full-width bar, then stats in rows below.
@@ -523,7 +495,7 @@ export function WarMap({
             </g>
           );
         })}
-        <Landscape f={f} />
+        <Landscape f={f} terrains={map.map((n) => n.terrain).join(',')} />
         {/* province borders: thick where the holder changes */}
         {NODES.slice(0, -1).map((_, i) => {
           const differ = game.nodeOwner[i] !== game.nodeOwner[i + 1];
@@ -550,14 +522,14 @@ export function WarMap({
             })}
         </g>
         {/* province seats */}
-        {NODES.map((n) => {
+        {map.map((n) => {
           const o = game.nodeOwner[n.id];
           const [x, y] = P(seatT(n.id), SEAT_S[n.id]);
           const ring = o ? TINT[o] : '#8d8a80';
           const isFront = n.id === fid;
           const cap = n.id === CAPITAL.EMPIRE || n.id === CAPITAL.ALLIANCE;
           const r = 27;
-          const name = fsz * n.name.length * 0.55 > (portrait ? C * 0.42 : A / N) * 1.25 ? SHORT[n.id] ?? n.name : n.name;
+          const name = fsz * n.name.length * 0.55 > (portrait ? C * 0.42 : A / N) * 1.25 ? SHORT[n.tpl ?? n.id] ?? n.name : n.name;
           const lw = fsz * 0.56 * (name.length + String(n.income).length + 2);
           const lx = Math.min(Math.max(x, lw / 2 + 8), W - lw / 2 - 8) - x;
           const below = r * k + fsz * 1.05;
@@ -621,7 +593,6 @@ export function WarMap({
             </g>
           </g>
         )}
-        <Weather weather={game.weather} w={W} h={H} />
         <rect width={W} height={H} fill="url(#wm-burn)" className="pointer-events-none" />
         <rect x="3" y="3" width={W - 6} height={H - 6} fill="none" stroke={INK} strokeWidth="3" opacity="0.7" className="pointer-events-none" />
         <rect x="9" y="9" width={W - 18} height={H - 18} fill="none" stroke={INK} strokeWidth="1" opacity="0.5" className="pointer-events-none" />

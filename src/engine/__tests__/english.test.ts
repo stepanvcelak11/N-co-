@@ -27,7 +27,7 @@ const { BALANCER_SHARK, HONEST, SHARK, playGame, LANG_FINGERPRINT } = await impo
 // People and places keep their Czech names; everything else must be English.
 const NAMES = /Hanuš|Kladiv\w*|Šklíb\w*|Tobiáš\w*|Váha|Nováková|Jaroš|Vlček|Izák|Sámo|Vojt\w*|Jarmil|Otmar|Hlas|Vorel\w*|Grimm\w*|Ulrich|Rorik\w*|Lyr\w*|Aurel/g;
 // Generated master names: "Eliška Šmídová", "Wendelin z Přístavu".
-const PERSON = /\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+ (?:z Přístavu|z Brodu|[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)/g;
+const PERSON = /\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+ (?:z Přístavu|z Brodu|of the Harbour|of Ironford|[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)/g;
 const CZ = /[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]|\b(zl|ks|den|dny|dní|nebo|není|jsou|také|loajalit\w*|stráž\w*|podezření|důvěr\w*|lze|bez|pro|jen)\b/;
 
 function corpus(): string[] {

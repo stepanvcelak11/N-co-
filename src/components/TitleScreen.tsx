@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { sound } from '../audio/soundEngine';
 import { DIFFICULTY } from '../engine/difficulty';
 import { ENDING_INFO, TRIAL_DAYS } from '../engine/simulation';
-import type { DifficultyId } from '../engine/types';
+import type { DifficultyId, StartPackId } from '../engine/types';
+import { PackPicker } from './PackShowcase';
 import { Emblem, TitleBackdrop } from '../art/scenes';
 import { useGame } from '../store/gameStore';
 import { DifficultyPicker, HallOfFame } from './Overlays';
@@ -48,6 +49,7 @@ export function TitleScreen() {
   const toggleLowFx = useGame((s) => s.toggleLowFx);
   const [panel, setPanel] = useState<Panel>('menu');
   const [d, setD] = useState<DifficultyId>(game.difficulty === 'APPRENTICE' && game.tutorial ? 'MASTER' : game.difficulty);
+  const [pack, setPack] = useState<StartPackId | undefined>(undefined);
   const canContinue = !game.ending && (game.day > 1 || game.stats.batchesDelivered > 0 || Object.values(game.workshops).some((w) => w.queue.length > 0));
   const firstTime = !canContinue && game.day === 1 && !game.tutorial;
 
@@ -110,14 +112,17 @@ export function TitleScreen() {
                 <p className="text-[10px] leading-snug text-ash">
                   {L('Čím vyšší obtížnost, tím víc má jedna armáda navrch už na začátku. Na Cechmistrovi a Železné pěsti stojí fronta rovnou u bran.', 'The higher the difficulty, the bigger one army’s edge at the start. On Guildmaster and Iron Fist the front starts right at the gates.')}
                 </p>
-                <div className="flex gap-1.5">
+                <h3 className="text-[10px] uppercase tracking-wide text-ash">{L('Čím začnete', 'Your start')}</h3>
+                <PackPicker value={pack} onChange={setPack} />
+                <p className="text-[10px] leading-snug text-ash">{L('Každá válka má jinou mapu, velitele, trh i tajnou zakázku.', 'Every war has its own map, commanders, market and a secret commission.')}</p>
+                <div className="sticky -bottom-2 -mx-2 flex gap-1.5 bg-[#2a1c10]/95 px-2 pb-2 pt-1.5 tab:-bottom-3 tab:-mx-3 tab:px-3 tab:pb-3">
                   <button type="button" className="min-h-[44px] rounded-md border border-slate-edge px-3 text-sm text-ash hover:text-parchment" onClick={() => setPanel('menu')}>
                     {L('Zpět', 'Back')}
                   </button>
                   <button
                     type="button"
                     className="min-h-[44px] flex-1 rounded-md border border-brass bg-brass font-display text-coal hover:bg-[#e2b46a]"
-                    onClick={() => newGame(undefined, d)}
+                    onClick={() => newGame(undefined, d, { pack })}
                   >
                     {L('Do války', 'To war')} · {DIFFICULTY[d].name}
                   </button>

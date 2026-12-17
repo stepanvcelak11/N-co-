@@ -3,8 +3,8 @@ import { RESOURCE_COLOR, SECTION, WORKSHOP_COLOR } from '../theme';
 import { overviewLines } from '../engine/overview';
 import { CHART } from '../art/charts';
 import { useEffect, useState } from 'react';
-import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../engine/catalog';
-import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
+import { CATALOG, RESOURCE_INFO, STAGE_INFO, lotName } from '../engine/catalog';
+import { FACTION_INFO, nodes, currentStage } from '../engine/campaign';
 import { netWorth } from '../engine/simulation';
 import { workshopOpen } from '../engine/tech';
 import { PrivilegeCard } from './PrivilegeCard';
@@ -12,7 +12,7 @@ import { dayChecklist, warTension } from '../engine/advisor';
 import { RESOURCES, WORKSHOPS } from '../engine/types';
 import { useGame, type ViewId } from '../store/gameStore';
 import { Btn, DeadlinePill, Pill, cx, fmt, Panel } from './ui';
-import { Coin, ItemIcon, ResourceIcon, WeatherIcon, WorkshopIcon } from '../art/icons';
+import { Coin, ItemIcon, ResourceIcon, WorkshopIcon } from '../art/icons';
 import { ForceBars, Ring } from '../art/charts';
 import { townOpen, townQty, townState } from '../engine/town';
 import { DAY_MODS, dayMod, goalProgress } from '../engine/daily';
@@ -80,8 +80,6 @@ export function TopBar() {
   const toggleMute = useGame((s) => s.toggleMute);
   const nextDay = useGame((s) => s.nextDay);
   const setShowSettings = useGame((s) => s.setShowSettings);
-  const w = WEATHER_INFO[game.weather];
-  const wf = WEATHER_INFO[game.weatherForecast];
   const nw = netWorth(game);
   const maxSusp = Math.max(game.factions.EMPIRE.suspicion, game.factions.ALLIANCE.suspicion);
   const setConfirmEnd = useGame((s) => s.setConfirmEnd);
@@ -150,12 +148,6 @@ export function TopBar() {
         </span>
       </button>
       {resOpen && <ResourcePopover onClose={() => setResOpen(false)} />}
-      <div className="hidden items-center gap-1 text-[11px] text-ash tab:flex" title={L(`${w.name} → zítra ${wf.name}`, `${w.name} → tomorrow ${wf.name}`)}>
-        <WeatherIcon id={game.weather} size={18} />
-        <span className="hidden desk:inline">{w.name}</span>
-        <span className="opacity-60">→</span>
-        <WeatherIcon id={game.weatherForecast} size={14} className="opacity-70" />
-      </div>
       <TensionMeter />
       {maxSusp >= 60 && (
         <span className="hidden animate-pulse rounded border border-warn/60 px-1 text-[10px] text-warn tab:inline" title={L("Vysoké podezření", "High suspicion")}>
@@ -458,7 +450,7 @@ export function Rail() {
       <div className="mt-auto hidden rounded border border-slate-edge p-2 text-[10px] leading-snug text-ash tab:block">
         <div className="font-display text-[11px] text-brass">{L('Železný Brod', "Ironford")}</div>
         {L('Manufaktura U Kovadliny', "The Anvil Manufactory")}
-        <div className="mt-1">{L('Fronta', 'Front')}: {NODES[game.operation.nodeId].name}</div>
+        <div className="mt-1">{L('Fronta', 'Front')}: {nodes(game)[game.operation.nodeId].name}</div>
       </div>
     </nav>
   );
@@ -530,7 +522,7 @@ export function Dashboard() {
       <DeskTodo />
       <Panel icon="📯" title={L("Poslední hlášení", "Latest report")} className="min-h-0 flex-1" bodyClass="min-h-0 overflow-y-auto p-2">
         <p className="mb-1 text-[11px] text-ash">
-          {NODES[op.nodeId].name} · {op.regroupDays > 0 ? L('přeskupení', "regrouping") : STAGE_INFO[currentStage(op)].name}
+          {nodes(game)[op.nodeId].name} · {op.regroupDays > 0 ? L('přeskupení', "regrouping") : STAGE_INFO[currentStage(op)].name}
         </p>
         {last?.forces && (
           <div className="mb-2">

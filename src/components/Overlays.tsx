@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/soundEngine';
 import { haptics } from '../audio/haptics';
 import { STAGE_INFO } from '../engine/catalog';
-import { FACTION_INFO, NODES } from '../engine/campaign';
+import { FACTION_INFO, nodes } from '../engine/campaign';
 import { getEvent } from '../engine/events';
 import { ENDING_INFO, exportSave, netWorth, resolveEvent } from '../engine/simulation';
 import { readHall, useGame } from '../store/gameStore';
 import { dayChecklist } from '../engine/advisor';
 import { DIFFICULTY } from '../engine/difficulty';
-import type { DifficultyId } from '../engine/types';
+import type { DifficultyId, StartPackId } from '../engine/types';
+import { SECRET_INFO, SECRET_REWARD } from '../engine/variety';
+import { PackPicker } from './PackShowcase';
 import { Btn, Modal, Pill, cx, fmt } from './ui';
 import { hintChips, hintTone, safestOption } from './hintChips';
 import { Medallion, TownScene } from '../art/scenes';
@@ -163,7 +165,7 @@ export function DayReportModal() {
               </span>
               {report ? (
                 <>
-                  <b className="text-brass">{NODES[report.nodeId].name}</b>
+                  <b className="text-brass">{nodes(game)[report.nodeId].name}</b>
                   <span className="text-ash">· {STAGE_INFO[report.stage].name}</span>
                   {report.outcome && <span className="ml-auto rounded bg-[#f08a24]/20 px-1.5 font-semibold text-[#f08a24]">{report.outcome === 'CAPTURED' ? L('🏴 dobyto', '🏴 captured') : report.outcome === 'REPELLED' ? L('🛡 odraženo', '🛡 repelled') : L('⚖ pat', '⚖ stalemate')}</span>}
                 </>
@@ -431,6 +433,11 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
                 <span className="min-w-0 flex-1 truncate font-semibold" style={{ color: c }}>
                   {h.title}
                 </span>
+                {h.goal && (
+                  <span className="shrink-0" style={{ color: h.goalDone ? '#e8b04a' : '#8a7a5e' }} title={`${L('Tajná zakázka', 'Secret commission')}: ${h.goal}${h.goalDone ? ' ✓' : ''}`}>
+                    {h.goalDone ? '✦' : '✧'}
+                  </span>
+                )}
                 <span className="shrink-0 rounded-full px-1.5 text-[10px]" style={{ color: dc, background: `${dc}22`, boxShadow: `inset 0 0 0 1px ${dc}55` }}>
                   {h.difficulty}
                 </span>
@@ -461,6 +468,7 @@ function EndingBody() {
   const newGame = useGame((s) => s.newGame);
   const setScreen = useGame((s) => s.setScreen);
   const [d, setD] = useState<DifficultyId>(game.tutorial ? 'MASTER' : game.difficulty);
+  const [pack, setPack] = useState<StartPackId | undefined>(undefined);
   const info = ENDING_INFO[game.ending!];
   const st = game.stats;
   return (
@@ -471,6 +479,11 @@ function EndingBody() {
         <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? L('Vítězství', "Victory") : L('Konec', "End")} · {dayN(Math.min(game.day, game.maxDays))}</div>
         <h1 className={cx('mt-1 font-display text-xl tab:text-3xl', info.win ? 'text-brass' : 'text-[#e07a6e]')}>{info.title}</h1>
         <p className="mt-2 font-display text-[13px] leading-relaxed text-parchment/90 tab:text-base">{game.endingText}</p>
+        {game.secretGoal && (
+          <p className="mt-1 text-[11px] tab:text-[13px]" style={{ color: game.secretGoal.done ? '#e8b04a' : '#b9a882' }}>
+            {game.secretGoal.done ? '✦' : '✧'} {L('Tajná zakázka', 'Secret commission')}: <b>{SECRET_INFO[game.secretGoal.id].title}</b> · {game.secretGoal.done ? L(`splněna, +${SECRET_REWARD} zl.`, `fulfilled, +${SECRET_REWARD} g`) : L('nesplněna', 'not fulfilled')}
+          </p>
+        )}
         {game.lastStand && game.lastStand.log.length > 0 && (
           <ul className="mt-2 max-h-28 space-y-0.5 overflow-y-auto text-[11px] text-[#f0b67f]">
             {game.lastStand.log.map((l, i) => (
@@ -488,7 +501,7 @@ function EndingBody() {
           </div>
           <div className="space-y-2 rounded border border-slate-edge bg-coal/40 p-2">
             <div className="text-[10px] uppercase tracking-wide text-ash">{L('Fronta na konci', "Front at the end")}</div>
-            <FrontStrip owners={game.nodeOwner} names={NODES.map((n) => n.name)} />
+            <FrontStrip owners={game.nodeOwner} names={nodes(game).map((n) => n.name)} />
             <div className="text-[10px] uppercase tracking-wide text-ash">{L(`Bitvy (posledních ${game.reports.length})`, `Battles (last ${game.reports.length})`)}</div>
             <BattleTally reports={game.reports} />
           </div>
@@ -521,6 +534,8 @@ function EndingBody() {
           <div>
             <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Další válka · obtížnost', "Next war · difficulty")}</h3>
             <DifficultyPicker value={d} onChange={setD} />
+            <h3 className="mb-1 mt-2 text-[10px] uppercase tracking-wide text-ash">{L('Čím začnete', 'Your start')}</h3>
+            <PackPicker value={pack} onChange={setPack} />
           </div>
           <div>
             <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Síň slávy', "Hall of fame")}</h3>
@@ -528,7 +543,7 @@ function EndingBody() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Btn variant="brass" onClick={() => newGame(undefined, d)}>
+          <Btn variant="brass" onClick={() => newGame(undefined, d, { pack })}>
             {game.tutorial ? L('Začít opravdovou válku', "Start the real war") : L('Nová válka', "New war")}
           </Btn>
           <Btn onClick={() => setScreen('title')}>{L('Hlavní menu', "Main menu")}</Btn>
@@ -750,7 +765,7 @@ const BRIEFING = [
   },
   {
     title: L('1 · Taktická mapa', "1 · Tactical map"),
-    text: L('Fronta postupuje vícedenními operacemi po fázích (Průzkum → Přechod → Udržení…). Každá fáze zvýhodňuje jiné vybavení. Ukazatel přetahované ukazuje, kdo vyhrává: nad +15 útočník dobude uzel, pod −15 obránce útok odrazí. Sledujte počasí — déšť ničí plátovou zbroj i řecký oheň.', "The front advances in multi-day operations, phase by phase (Recon → Crossing → Hold…). Each phase favours different equipment. The tug-of-war meter shows who is winning: above +15 the attacker takes the node, below −15 the defender repels the attack. Watch the weather — rain ruins plate armour and Greek fire."),
+    text: L('Fronta postupuje vícedenními operacemi po fázích (Průzkum → Přechod → Udržení…). Každá fáze zvýhodňuje jiné vybavení. Ukazatel přetahované ukazuje, kdo vyhrává: nad +15 útočník dobude uzel, pod −15 obránce útok odrazí.', "The front advances in multi-day operations, phase by phase (Recon → Crossing → Hold…). Each phase favours different equipment. The tug-of-war meter shows who is winning: above +15 the attacker takes the node, below −15 the defender repels the attack."),
     view: 'map' as const,
   },
   {

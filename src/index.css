@@ -183,3 +183,8 @@
   0%, 100% { outline-color: #ffcc4d; }
   50% { outline-color: rgba(242, 193, 78, 0.35); }
 }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

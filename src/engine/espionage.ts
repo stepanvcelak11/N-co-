@@ -1,6 +1,6 @@
 // Intelligence market, suspicion manipulation, master loyalty friction, exposure & last stand.
 import { CATALOG, QUALITY_INFO, contextMultiplier, lotName } from './catalog';
-import { FACTION_INFO, NODES, enemyOf } from './campaign';
+import { FACTION_INFO, nodes, enemyOf } from './campaign';
 import { chance, pick, randInt, type RngHost } from './rng';
 import type { Faction, GameState, IntelShard, ItemId, Master, ProductionOrder, Sabotage } from './types';
 import { L } from '../i18n';
@@ -32,7 +32,7 @@ export function mutCreateIntel(state: GameState, about: Faction, itemId: ItemId)
   const tpl = INTEL_TEMPLATES[itemId];
   if (!tpl) return null;
   if (state.intel.filter((i) => i.about === about).length >= 3) return null;
-  const node = NODES[state.operation.nodeId];
+  const node = nodes(state)[state.operation.nodeId];
   const text = pick(state, tpl).replace('{F}', FACTION_INFO[about].short).replace('{N}', node.name);
   const value = Math.round(randInt(state, 350, 800) / 10) * 10;
   const shard: IntelShard = { id: state.nextId++, about, text, value, expiresDay: state.day + 4, itemId };

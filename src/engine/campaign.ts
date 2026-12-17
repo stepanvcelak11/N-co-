@@ -1,8 +1,9 @@
-// Node map, multi-day operations, weather and the daily battle model.
+// Node map, multi-day operations and the daily battle model.
 // Functions prefixed with `mut` mutate a draft GameState (callers clone first).
-import { CATALOG, contextMultiplier, lotName, QUALITY_INFO, STAGE_INFO, WEATHER_INFO } from './catalog';
-import { chance, nextRandom, pick, randRange, type RngHost } from './rng';
+import { CATALOG, contextMultiplier, lotName, QUALITY_INFO, STAGE_INFO } from './catalog';
+import { chance, pick, randRange, type RngHost } from './rng';
 import { diff } from './difficulty';
+import { gmods } from './mods';
 import type {
   ArsenalLot,
   BattleLine,
@@ -10,6 +11,7 @@ import type {
   Faction,
   ForcePart,
   GameState,
+  MapLayout,
   NodeDef,
   Operation,
   OperationStage,
@@ -50,7 +52,7 @@ export const NODES: NodeDef[] = [
     stages: ['APPROACH', 'BOMBARDMENT', 'BREACH', 'URBAN_MELEE'],
     defenseBonus: 1.3,
     income: 60,
-    description: L('Hvězdicová pevnost s dělostřeleckými baštami. Brána do impéria.', "A star fort with artillery bastions. The gate to the Empire."),
+    description: L('Hvězdicová pevnost s dělostřeleckými baštami. Kdo ji drží, drží bránu do vnitrozemí.', "A star fort with artillery bastions. Whoever holds it holds the gate to the heartland."),
   },
   {
     id: 3,
@@ -98,6 +100,25 @@ export const NODES: NodeDef[] = [
   },
 ];
 
+/** This war's map: the template nodes in the order of the game's layout (see variety.ts). */
+const layoutCache = new Map<string, NodeDef[]>();
+export function nodes(s: { layout?: MapLayout } | null | undefined): NodeDef[] {
+  const l = s?.layout;
+  if (!l) return NODES;
+  const key = `${l.order.join(',')}|${l.income.join(',')}`;
+  let v = layoutCache.get(key);
+  if (!v) {
+    v = l.order.map((t, pos) => ({ ...NODES[t], id: pos, tpl: t, income: l.income[pos] ?? NODES[t].income }));
+    layoutCache.set(key, v);
+  }
+  return v;
+}
+
+/** Position of the first node with this terrain in the game's layout (−1 if none). */
+export function terrainAt(s: { layout?: MapLayout } | null | undefined, t: NodeDef['terrain']): number {
+  return nodes(s).findIndex((n) => n.terrain === t);
+}
+
 export const CAPITAL: Record<Faction, number> = { EMPIRE: 0, ALLIANCE: 6 };
 export const FACTION_INFO: Record<Faction, { name: string; short: string; envoy: string; color: string; adj: string }> = {
   EMPIRE: { name: L('Severní impérium', "Northern Empire"), short: L('Impérium', "Empire"), envoy: L('Generál Vane', "General Vane"), color: '#ee5f4c', adj: L('imperiální', "imperial") },
@@ -111,7 +132,7 @@ export const BATTLE = {
   progressPerPower: 0.11,
   /** Max progress swing per day. */
   maxSwing: 42,
-  noise: 7,
+  noise: 8,
   winThreshold: 15,
   maxExtraDays: 2,
   arsenalWear: 0.32,
@@ -120,8 +141,8 @@ export const BATTLE = {
   intelBonus: 0.15,
   pontoonPenalty: 0.5,
   /** Momentum: winning feeds the war machine. */
-  edgeOnCapture: 0.03,
-  edgeOnRepel: 0.03,
+  edgeOnCapture: 0.04,
+  edgeOnRepel: 0.04,
   edgeDecay: 0.996,
   frostPenalty: 0.85,
   medicineReduction: 0.45,
@@ -154,11 +175,11 @@ export function nextStage(op: Operation): OperationStage {
   return 'ATTRITION';
 }
 
-export function createOperation(nodeId: number, attacker: Faction, day: number, regroupDays = 1): Operation {
+export function createOperation(nodeId: number, attacker: Faction, day: number, regroupDays = 1, map: NodeDef[] = NODES): Operation {
   return {
     nodeId,
     attacker,
-    stages: [...NODES[nodeId].stages],
+    stages: [...map[nodeId].stages],
     stageIndex: 0,
     progress: 0,
     startedDay: day,
@@ -169,24 +190,16 @@ export function createOperation(nodeId: number, attacker: Faction, day: number, 
 
 // ---------------------------------------------------------------- weather
 
-export function rollWeather(host: RngHost, day: number, prev: Weather): Weather {
-  // Autumn sliding into winter: frost likelihood grows over the campaign.
-  const winter = Math.min(1, Math.max(0, (day - 18) / 22));
-  if (chance(host, 0.38)) return prev; // persistence
-  const table: { w: Weather; p: number }[] = [
-    { w: 'CLEAR', p: 0.4 - winter * 0.2 },
-    { w: 'RAIN', p: 0.24 - winter * 0.1 },
-    { w: 'FOG', p: 0.18 },
-    { w: 'FROST', p: 0.06 + winter * 0.36 },
-    { w: 'STORM', p: 0.08 },
-  ];
-  const total = table.reduce((s, t) => s + t.p, 0);
-  let r = nextRandom(host) * total;
-  for (const t of table) {
-    r -= t.p;
-    if (r <= 0) return t.w;
-  }
+// Weather was removed from the game: contracts already tell the player what the armies need,
+// so a daily weather roll only added noise. The field stays in the save as 'CLEAR'.
+export function rollWeather(_host: RngHost, _day: number, _prev: Weather): Weather {
   return 'CLEAR';
+}
+
+/** The war runs from autumn into winter: from day 31 soldiers without winter gear suffer. */
+export const WINTER_DAY = 31;
+export function isWinter(s: { day: number }): boolean {
+  return s.day >= WINTER_DAY;
 }
 
 // ---------------------------------------------------------------- battle
@@ -221,7 +234,7 @@ export function computeSide(
   stage: OperationStage,
   opposingSmoke: boolean,
 ): SideCalc {
-  const node = NODES[state.operation.nodeId];
+  const node = nodes(state)[state.operation.nodeId];
   const fs = state.factions[faction];
   const lines: BattleLine[] = [];
   let suspicionGain = 0;
@@ -235,6 +248,16 @@ export function computeSide(
   const base = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * defenseBonus * (1 + edge);
   if (edge >= 0.1) lines.push({ side: faction, tone: 'good', text: L(`${FACTION_INFO[faction].short} má válečnou převahu — veteráni, plné sklady a sebevědomí velení (×${(1 + edge).toFixed(2)}).`, `${FACTION_INFO[faction].short} has the upper hand: veterans, full depots and confident command (×${(1 + edge).toFixed(2)}).`) });
   else if (edge <= -0.08) lines.push({ side: faction, tone: 'bad', text: L(`${FACTION_INFO[faction].short} bojuje s nováčky a prázdnými sklady (×${(1 + edge).toFixed(2)}).`, `${FACTION_INFO[faction].short} fights with recruits and empty depots (×${(1 + edge).toFixed(2)}).`) });
+  // The commander's character.
+  const gen = state.generals?.[faction];
+  if (gen) {
+    const gm = gmods(state, faction);
+    const k = role === 'ATTACK' ? gm.attack : gm.defense;
+    if (k !== 1) {
+      multiplierPre *= k;
+      lines.push({ side: faction, tone: k > 1 ? 'good' : 'bad', text: L(`${FACTION_INFO[faction].short}: velí ${gen.name} (${gm.name}) ×${k.toFixed(2)}.`, `${FACTION_INFO[faction].short}: ${gen.name} (${gm.name}) in command ×${k.toFixed(2)}.`) });
+    }
+  }
   // Rubber band: long supply lines weaken the attacker, home ground steels the defender.
   const distHome = Math.abs(node.id - CAPITAL[faction]);
   if (role === 'ATTACK' && distHome > 2) {
@@ -328,12 +351,12 @@ export function computeSide(
       lines.push({ side: faction, tone: 'bad', text: L(`Posily nemají přes vodu jak dorazit (−20 %).`, `Reinforcements have no way across the water (−20 %).`) });
     }
   }
-  if ((state.weather === 'FROST' || node.terrain === 'MINES') && !hasWinterGear) {
+  if ((isWinter(state) || node.terrain === 'MINES') && !hasWinterGear) {
     multiplier *= BATTLE.frostPenalty;
     lines.push({
       side: faction,
       tone: 'bad',
-      text: state.weather === 'FROST' ? L(`Mráz bere prsty i odvahu — chybí zimní výstroj (−15 %).`, `Frost takes fingers and courage: no winter gear (−15 %).`) : L(`Ledový vítr v průsmyku vysiluje vojáky bez výstroje (−15 %).`, `The icy wind in the pass exhausts soldiers without winter gear (−15 %).`),
+      text: node.terrain !== 'MINES' ? L(`Zimní mráz bere prsty i odvahu — chybí zimní výstroj (−15 %).`, `Winter frost takes fingers and courage: no winter gear (−15 %).`) : L(`Ledový vítr v průsmyku vysiluje vojáky bez výstroje (−15 %).`, `The icy wind in the pass exhausts soldiers without winter gear (−15 %).`),
     });
   }
 
@@ -390,7 +413,7 @@ function scaleParts(side: SideCalc, final: number): ForcePart[] {
 export function mutResolveBattleDay(state: GameState): BattleReport {
   const op = state.operation;
   const stage = currentStage(op);
-  const node = NODES[op.nodeId];
+  const node = nodes(state)[op.nodeId];
   const att = op.attacker;
   const def = enemyOf(att);
   const smokeAtt = sumQty(state.arsenal, att, 'smoke_bombs', true) >= 0.9;
@@ -420,7 +443,7 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
   const lossFor = (side: SideCalc, won: boolean) => {
     let troopLoss = won ? 2.5 : 4 + Math.min(4, Math.abs(swing) / 10);
     let moraleLoss = won ? -2 : 5 + Math.min(5, Math.abs(swing) / 8);
-    if ((state.weather === 'FROST' || node.terrain === 'MINES') && !side.hasWinterGear) {
+    if ((isWinter(state) || node.terrain === 'MINES') && !side.hasWinterGear) {
       troopLoss += 1.5;
       moraleLoss += 1.5;
     }
@@ -428,6 +451,9 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
       troopLoss *= 1 - BATTLE.medicineReduction;
       if (moraleLoss > 0) moraleLoss *= 1 - BATTLE.medicineReduction;
     }
+    const gm = gmods(state, side.faction);
+    troopLoss *= gm.loss;
+    if (moraleLoss > 0) moraleLoss *= gm.morale;
     const fs = state.factions[side.faction];
     fs.troops = Math.max(20, fs.troops - troopLoss);
     fs.morale = Math.max(5, Math.min(100, fs.morale - moraleLoss));
@@ -440,7 +466,7 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
   lines.unshift({
     side: attWon ? att : def,
     tone: 'neutral',
-    text: L(`${STAGE_INFO[stage].name}, ${node.name} (${WEATHER_INFO[state.weather].name.toLowerCase()}): ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} získává navrch (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`, `${STAGE_INFO[stage].name} at ${node.name} (${WEATHER_INFO[state.weather].name.toLowerCase()}): ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} gains the upper hand (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`),
+    text: L(`${STAGE_INFO[stage].name}, ${node.name}: ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} získává navrch (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`, `${STAGE_INFO[stage].name} at ${node.name}: ${flavour} ${attWon ? FACTION_INFO[att].short : FACTION_INFO[def].short} gains the upper hand (${swing > 0 ? '+' : ''}${swing.toFixed(0)}).`),
   });
   lines.push(...A.lines, ...D.lines);
   if (A.hasMedicine) lines.push({ side: att, tone: 'good', text: L(`Polní masti zachránily mnoho raněných (ztráty −45 %).`, `Field salves saved many of the wounded (losses −45 %).`) });
@@ -452,8 +478,8 @@ export function mutResolveBattleDay(state: GameState): BattleReport {
   });
 
   // Suspicion from sabotage evidence lands on the faction that suffered it.
-  state.factions[att].suspicion = Math.min(100, state.factions[att].suspicion + A.suspicionGain);
-  state.factions[def].suspicion = Math.min(100, state.factions[def].suspicion + D.suspicionGain);
+  state.factions[att].suspicion = Math.min(100, state.factions[att].suspicion + A.suspicionGain * gmods(state, att).suspicion);
+  state.factions[def].suspicion = Math.min(100, state.factions[def].suspicion + D.suspicionGain * gmods(state, def).suspicion);
 
   // Intel bonus lasts one battle phase.
   for (const f of [att, def]) if (state.factions[f].intelBonusDays > 0) state.factions[f].intelBonusDays -= 1;
@@ -520,7 +546,7 @@ export function mutAdvanceOperation(state: GameState): { outcome: OperationOutco
       capitalFallen = def;
     } else {
       const next = op.nodeId + dir;
-      state.operation = createOperation(next, att, state.day + 1);
+      state.operation = createOperation(next, att, state.day + 1, 1, nodes(state));
     }
     // Victors gain morale, losers lose
     state.factions[att].morale = Math.min(100, state.factions[att].morale + 4);
@@ -534,13 +560,13 @@ export function mutAdvanceOperation(state: GameState): { outcome: OperationOutco
     state.factions[att].morale = Math.max(5, state.factions[att].morale - 6);
     shiftEdge(state, def, BATTLE.edgeOnRepel);
     shiftEdge(state, att, -BATTLE.edgeOnRepel);
-    state.operation = createOperation(counter, def, state.day + 1);
+    state.operation = createOperation(counter, def, state.day + 1, 1, nodes(state));
   } else {
     // Stalemate: the line holds; whoever has better morale takes the initiative,
     // and the next operation is fought on the same node.
     const nextAtt = state.factions.EMPIRE.morale >= state.factions.ALLIANCE.morale ? 'EMPIRE' : 'ALLIANCE';
     const target = state.nodeOwner[op.nodeId] === nextAtt ? op.nodeId + (nextAtt === 'EMPIRE' ? 1 : -1) : op.nodeId;
-    state.operation = createOperation(target, nextAtt, state.day + 1, 2);
+    state.operation = createOperation(target, nextAtt, state.day + 1, 2, nodes(state));
   }
   return { outcome, capitalFallen };
 }

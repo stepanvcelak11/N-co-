@@ -1,5 +1,5 @@
 // Reactive envoy dialogue: Generál Vane (Empire) and Komisařka Lyra (Alliance).
-import { NODES, enemyOf } from './campaign';
+import { nodes, enemyOf } from './campaign';
 import type { Faction, GameState } from './types';
 import { L } from '../i18n';
 
@@ -96,7 +96,7 @@ export function envoyLine(s: GameState, f: Faction): string {
   const mood = envoyMood(s, f);
   const lines = f === 'EMPIRE' ? VANE[mood] : LYRA[mood];
   const idx = (s.day + (f === 'EMPIRE' ? 0 : 1)) % lines.length;
-  const node = NODES[s.operation.nodeId].name;
+  const node = nodes(s)[s.operation.nodeId].name;
   let line = lines[idx].replace('{N}', node);
   // Jealousy: comments on supplying the enemy
   const mine = s.flags[`deliv_${f}`] ?? 0;

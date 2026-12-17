@@ -458,7 +458,18 @@ Obě starší mapy (`map.tsx` a `portraitMap.tsx`) jsou smazané. Nahradila je j
   - Stráž je na jednom řádku s ikonami výhod.
 - **Armády** stojí proti sobě přímo přes čáru fronty, vedle napadeného uzlu. Šipka útoku míří do sloupce napadeného uzlu a jména, která by zakryla, se přesunou nad medailon.
 
-## 23. Nápady do budoucna
+## 23. Každá válka jiná, start z přehlídky, konec počasí (17. iterace)
+Cíl: aby se dvě hry nehrály stejně. Vše se losuje jen v „Nové válce“ (`createInitialState(..., { variety: true, pack })`); zkušební hra, testy a boti zůstávají v klasické podobě, takže otisk hry se nemění kvůli variabilitě.
+- **Mapa:** hlavní města (0, 6) a Kamenný most (3) drží místo, prostřední čtyři provincie (doly, uhelná pánev, bažiny, pevnost) se zamíchají a jejich příjem kolísá ×0,75–1,3. Ceny surovin, zastavení vlastních zdrojů i událost zával dolu se řídí terénem, ne pevným číslem uzlu (`nodes(s)`, `terrainAt`). Krajina na stole se kreslí podle terénu.
+- **Velitelé:** každá strana má generála s povahou (Opatrný, Řezník, Inovátor, Úplatný, Veterán). Povaha mění útok/obranu, ztráty, morálku, ceny a počet kusů v zakázkách, ochotu platit za nové zbraně, důvěru i podezíravost. Obě strany nikdy nemají stejnou povahu. Po porážce může být velitel odvolán (dobytí 30 %, odražený útok 20 %).
+- **Tajná zakázka:** jeden z 8 úkolů (truhla pro dědice, tajný mecenáš, most mezi světy, přítel pašeráků, pán šeptandy, čestný cech, plná dílna, pán zdrojů). Na konci přežité války +1 500 zl. Postup je vidět v panelu Dnes; síň slávy ukazuje ✦/✧.
+- **Zvrat války:** mezi 30 % a 60 % války přijde jeden z 6 zvratů (mor u silnější strany, žoldnéři pro slabší, blokáda přístavu, příměří, nová žíla, povodeň). Ukazuje se jako pruh v panelu Dnes.
+- **Rýsovna a trh:** jeden koncový recept je zakázaný, dva levné a dva drahé na vývoj. Na trhu je jedna surovina vzácná (+30 %) a jiná hojná (−20 %); štítky přímo u ceny.
+- **Start:** 10 balíčků (alchymistovo dědictví, úvěr Vorlů, podíl v dolech, rodinné styky, známí z bažin, plný sklad, druhý mistr, zděděné dluhopisy, bratři z milice, přítel přístavu). Vybírají se v **přehlídce**: karty s medailonem, příběhem a řádky plusů/minusů, nebo „čistý štít“. Přehlídka je v Nové válce i na konci hry.
+- **Počasí odstraněno.** Hráč stejně vyrábí podle toho, co armády objednávají, takže denní hod počasím byl jen šum. Zůstala zima: od 31. dne (a v horském průsmyku) bez zimní výstroje ztráty; událost Ledová noc přichází v zimě. Starší uložené hry se převedou na jasno.
+- Válka bez počasí byla méně rozhodná (nečinný hráč viděl pád města ve 33 % místo 47 % her), proto denní šum bitvy 7→8 a hybnost za vítězství 0,03→0,04 (teď 53 %).
+
+## 24. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

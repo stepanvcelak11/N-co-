@@ -1,7 +1,7 @@
 // "Zpravodaj z fronty": a few short sentences on what is happening at the front
 // and why, so the player does not have to decode bars and multipliers.
 import { CATALOG, STAGE_INFO, contextMultiplier } from './catalog';
-import { FACTION_INFO, NODES, currentStage, enemyOf } from './campaign';
+import { FACTION_INFO, nodes, currentStage, enemyOf } from './campaign';
 import { warTension } from './advisor';
 import { knownItems } from './tech';
 import type { Faction, GameState, ItemId } from './types';
@@ -22,7 +22,7 @@ const gen = (f: Faction) => (f === 'EMPIRE' ? L('Impéria', 'the Empire') : L('A
 export function frontNews(s: GameState): NewsLine[] {
   const out: NewsLine[] = [];
   const op = s.operation;
-  const node = NODES[op.nodeId];
+  const node = nodes(s)[op.nodeId];
   const att = op.attacker;
   const def = enemyOf(att);
 
@@ -32,7 +32,7 @@ export function frontNews(s: GameState): NewsLine[] {
     const won: Faction = r.powerAttacker >= r.powerDefender ? r.attacker : enemyOf(r.attacker);
     const lost = enemyOf(won);
     const moved = Math.round(Math.abs(r.progressAfter - r.progressBefore));
-    const where = NODES[r.nodeId].name;
+    const where = nodes(s)[r.nodeId].name;
     if (r.outcome === 'CAPTURED') out.push({ icon: '🏴', text: L(`${where} je v rukou ${gen(r.attacker)}! Fronta se posouvá.`, `${where} is in the hands of ${gen(r.attacker)}! The front moves.`), tone: 'bad', side: r.attacker });
     else if (r.outcome === 'REPELLED') out.push({ icon: '🛡', text: L(`Obrana vydržela: ${where} dál drží ${short(enemyOf(r.attacker))}. Útok se rozpadl.`, `The defence held: ${short(enemyOf(r.attacker))} still holds ${where}. The attack fell apart.`), tone: 'info', side: enemyOf(r.attacker) });
     else

@@ -196,6 +196,8 @@ function Market({ game }: { game: GameState }) {
                 </Pill>
                 {vsBase > 1.3 && <Pill kind="warn" title={L('Výrazně nad běžnou cenou', 'Well above the usual price')}>{L('drahé', 'dear')}</Pill>}
                 {vsBase < 0.9 && <Pill kind="good" title={L('Pod běžnou cenou', 'Below the usual price')}>{L('levné', 'cheap')}</Pill>}
+                {(game.priceMods?.[r] ?? 1) > 1 && <Pill kind="bad" title={L('Letos je téhle suroviny málo: celou válku o 30 % dražší.', 'This material is scarce this year: 30 % dearer all war.')}>{L('vzácné', 'scarce')}</Pill>}
+                {(game.priceMods?.[r] ?? 1) < 1 && <Pill kind="good" title={L('Letos je téhle suroviny všude dost: celou válku o 20 % levnější.', 'This material is plentiful this year: 20 % cheaper all war.')}>{L('hojné', 'plentiful')}</Pill>}
                 <span className="ml-auto hidden sm:block">
                   <Sparkline data={hist} width={96} height={28} color={c} />
                 </span>

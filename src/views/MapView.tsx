@@ -1,12 +1,14 @@
 import { DayCard } from '../components/DayCard';
+import { VarietyCard } from '../components/VarietyCard';
+import { GENERAL_TRAITS } from '../engine/mods';
 import { BetCard } from '../components/BetCard';
 import { FrontNews } from '../components/FrontNews';
 import { PrivilegeCard } from '../components/PrivilegeCard';
 import { isKnown } from '../engine/tech';
 import { useEffect, useState } from 'react';
 import { STATUS } from '../theme';
-import { CATALOG, STAGE_INFO, WEATHER_INFO, contextMultiplier } from '../engine/catalog';
-import { FACTION_INFO, NODES, currentStage, enemyOf } from '../engine/campaign';
+import { CATALOG, STAGE_INFO, contextMultiplier } from '../engine/catalog';
+import { FACTION_INFO, nodes, currentStage, enemyOf } from '../engine/campaign';
 import { forecastBattle } from '../engine/simulation';
 import type { BattleReport, Faction, GameState } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
@@ -14,7 +16,7 @@ import { useGame } from '../store/gameStore';
 import { SHORT, WarMap } from '../art/warMap';
 import { edgeLabel } from '../engine/scenarios';
 import { CHART, ForceBars } from '../art/charts';
-import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
+import { ItemIcon, Coin } from '../art/icons';
 import { InfoTip, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 import { L } from '../i18n';
 
@@ -55,8 +57,8 @@ export function MapView() {
   const op = game.operation;
   const stage = op.regroupDays > 0 ? op.stages[0] : currentStage(op);
   const total = op.stages.length + op.extraDays;
-  const node = NODES[op.nodeId];
-  const sel = NODES[selected];
+  const node = nodes(game)[op.nodeId];
+  const sel = nodes(game)[selected];
   const fc = forecastBattle(game);
   const defender = enemyOf(op.attacker);
   const power = { [op.attacker]: fc.att, [defender]: fc.def } as Record<Faction, number>;
@@ -83,9 +85,6 @@ export function MapView() {
           right={
             <span className="flex items-center gap-2 text-[10px] text-ash">
               <MapLegend />
-              <span className="flex items-center gap-1">
-                <WeatherIcon id={game.weather} size={16} /> {WEATHER_INFO[game.weather].name} → <WeatherIcon id={game.weatherForecast} size={14} />
-              </span>
             </span>
           }
           className="shrink-0 tab:min-h-0"
@@ -100,7 +99,7 @@ export function MapView() {
               {(
                 [
                   ['news', L('📰 Hlášení', '📰 Reports')],
-                  ['node', `📍 ${wide ? SHORT[sel.id] ?? sel.name : sel.name}`],
+                  ['node', `📍 ${wide ? SHORT[sel.tpl ?? sel.id] ?? sel.name : sel.name}`],
                 ] as const
               ).map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setTab(id)} className={cx('rounded px-1.5 py-0.5 uppercase tracking-[0.1em]', tab === id ? 'bg-black/30 text-parchment' : 'opacity-60 hover:opacity-100')}>
@@ -135,7 +134,7 @@ export function MapView() {
               {report ? (
                 <>
                   <div className="mb-1 flex flex-wrap gap-1 text-[10px] text-ash">
-                    <Tag>{NODES[report.nodeId].name}</Tag>
+                    <Tag>{nodes(game)[report.nodeId].name}</Tag>
                     <Tag>{STAGE_INFO[report.stage].name}</Tag>
                     <Tag color="#e8b04a">
                       {report.progressBefore} → {report.progressAfter}
@@ -188,6 +187,7 @@ export function MapView() {
         bodyClass="min-h-0 space-y-2 overflow-y-auto p-2"
       >
         <DayCard game={game} />
+        <VarietyCard game={game} />
         <div>
           <div className="mb-1 flex flex-wrap gap-1">
             {timeline.map((s, i) => {
@@ -230,11 +230,17 @@ function SideRow({ game, f, attack }: { game: GameState; f: Faction; attack: boo
   const fs = game.factions[f];
   const e = fs.edge ?? 0;
   const m = Math.round(fs.morale);
+  const g = game.generals?.[f];
   return (
     <div className="flex flex-wrap items-center gap-1 rounded px-1.5 py-1 text-[10px] tab:text-[11px]" style={{ background: `${FACTION_INFO[f].color}14`, boxShadow: `inset 3px 0 0 ${FACTION_INFO[f].color}` }}>
       <b className="mr-auto" style={{ color: FACTION_INFO[f].color }}>
         {attack ? '⚔' : '🛡'} {FACTION_INFO[f].short}
       </b>
+      {g && (
+        <Pill kind="muted" title={`${g.name}: ${GENERAL_TRAITS[g.trait].name}. ${GENERAL_TRAITS[g.trait].desc}`}>
+          {GENERAL_TRAITS[g.trait].icon} {GENERAL_TRAITS[g.trait].name}
+        </Pill>
+      )}
       <Pill kind={m < 40 ? 'bad' : m < 65 ? 'warn' : 'good'} title={L('Morálka', 'Morale')}>
         ❤ {m}
       </Pill>
@@ -271,7 +277,7 @@ function ForecastBlock({ att, def, attacker }: { att: number; def: number; attac
       ? { text: L(`${FACTION_INFO[attacker].short} nejspíš prolomí obranu. Chcete-li to zastavit, posilte ${FACTION_INFO[defender].short}.`, `${FACTION_INFO[attacker].short} will probably break through. To stop it, strengthen ${FACTION_INFO[defender].short}.`), kind: 'bad' as const }
       : r < 0.8
         ? { text: L(`Obrana ${FACTION_INFO[defender].short} útok nejspíš odrazí.`, `The ${FACTION_INFO[defender].short} defence will probably repel the attack.`), kind: 'good' as const }
-        : { text: L('Vyrovnaný střet. O výsledku rozhodnou dodávky a počasí.', "An even clash. Deliveries and weather will decide."), kind: 'warn' as const };
+        : { text: L('Vyrovnaný střet. O výsledku rozhodnou dodávky.', "An even clash. Deliveries will decide."), kind: 'warn' as const };
   const row = (f: Faction, v: number, role: string) => (
     <div>
       <div className="mb-0.5 flex justify-between text-[10px]">

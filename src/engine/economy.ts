@@ -1,8 +1,9 @@
 // Market prices, faction purchasing AI (contracts), masters pool.
 import { CATALOG, RESOURCE_INFO, WORKSHOP_CAPACITY, contextMultiplier } from './catalog';
-import { knownItems } from './tech';
+import { STARTING_TECH, knownItems } from './tech';
 import { privilegePriceMult } from './privilege';
-import { CAPITAL, FACTION_INFO, NODES, enemyOf, nextStage, currentStage } from './campaign';
+import { gmods, priceMult } from './mods';
+import { CAPITAL, FACTION_INFO, nodes, terrainAt, enemyOf, nextStage, currentStage, WINTER_DAY } from './campaign';
 import { chance, pick, randInt, randRange, type RngHost } from './rng';
 import { diff } from './difficulty';
 import type { Contract, Faction, GameState, ItemId, Master, MasterTrait, OperationStage, Resource, Role, WorkshopId } from './types';
@@ -44,10 +45,11 @@ export function computePrice(state: GameState, res: Resource, host: RngHost): nu
     if (holder && state.factions[holder].trust < 25) return 1.15;
     return 1;
   };
-  if (res === 'iron') nodeMod = holderMod(1);
-  if (res === 'coal') nodeMod = holderMod(5);
-  if (res === 'wood' && (battleAt === 3 || battleAt === 4)) nodeMod = 1.2;
-  if (res === 'leather' && (state.weather === 'FROST' || state.weatherForecast === 'FROST')) nodeMod = 1.2;
+  const map = nodes(state);
+  if (res === 'iron') nodeMod = holderMod(terrainAt(state, 'MINES'));
+  if (res === 'coal') nodeMod = holderMod(terrainAt(state, 'COALFIELDS'));
+  if (res === 'wood' && battleAt >= 0 && (map[battleAt].terrain === 'BRIDGE' || map[battleAt].terrain === 'SWAMP')) nodeMod = 1.2;
+  if (res === 'leather' && state.day >= WINTER_DAY - 3) nodeMod = 1.2;
   if (res === 'sulfur') {
     const alchemyOrders = state.contracts.filter((c) => CATALOG[c.itemId].workshop === 'ALCHEMY').length;
     nodeMod = 1 + alchemyOrders * 0.025;
@@ -56,7 +58,7 @@ export function computePrice(state: GameState, res: Resource, host: RngHost): nu
   const pressure = 1 + (state.flags[`pressure_${res}`] ?? 0) * ECONOMY.pressurePerUnit;
   const block = state.day < state.marketBlockedUntil ? 1.25 : 1;
   const fluct = randRange(host, 0.9, 1.15);
-  return Math.max(4, Math.round(base * nodeMod * warDemand * pressure * block * fluct));
+  return Math.max(4, Math.round(base * nodeMod * warDemand * pressure * block * fluct * priceMult(state, res)));
 }
 
 export function mutUpdatePrices(state: GameState): void {
@@ -75,7 +77,7 @@ export function mutUpdatePrices(state: GameState): void {
 /** How useful an item is for a faction over the given stages (average multiplier). */
 export function itemUtility(state: GameState, faction: Faction, itemId: ItemId, stages: OperationStage[]): number {
   const op = state.operation;
-  const node = NODES[op.nodeId];
+  const node = nodes(state)[op.nodeId];
   const role: Role = op.attacker === faction ? 'ATTACK' : 'DEFENSE';
   const weather = state.weatherForecast;
   let u = 0;
@@ -87,7 +89,7 @@ export function itemUtility(state: GameState, faction: Faction, itemId: ItemId, 
     const crossing = role === 'ATTACK' && (node.terrain === 'BRIDGE' || node.terrain === 'SWAMP') && stages.includes('CROSSING');
     u = crossing ? 3.2 : 0.3;
   }
-  if (itemId === 'winter_gear') u = weather === 'FROST' || node.terrain === 'MINES' || state.day > 30 ? 2.0 : 0.5;
+  if (itemId === 'winter_gear') u = node.terrain === 'MINES' || state.day >= WINTER_DAY - 4 ? 2.0 : 0.5;
   if (itemId === 'field_medicine') u = 1.1 + (100 - state.factions[faction].troops) / 40;
   if (itemId === 'cipher_wheels') u = 1.6;
   if (itemId === 'smoke_bombs') u = role === 'ATTACK' && stages.some((s) => s === 'APPROACH' || s === 'CROSSING') ? 1.8 : 0.6;
@@ -102,7 +104,7 @@ function remainingStages(state: GameState): OperationStage[] {
 }
 
 function contractNote(faction: Faction, itemId: ItemId, express: boolean, state: GameState): string {
-  const node = NODES[state.operation.nodeId];
+  const node = nodes(state)[state.operation.nodeId];
   const def = CATALOG[itemId];
   if (express) {
     return faction === 'EMPIRE'
@@ -158,8 +160,10 @@ export function mutGenerateContracts(state: GameState): Contract[] {
       if (!top.length) break;
       const itemId = pick(state, top).id;
       const def = CATALOG[itemId];
-      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod * privilegePriceMult(state, f));
-      let qty = randInt(state, 2, def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 4 : rich ? 7 : 5);
+      const gm = gmods(state, f);
+      const genMult = gm.price * (STARTING_TECH.includes(itemId) ? 1 : gm.newTech);
+      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod * privilegePriceMult(state, f) * genMult);
+      let qty = randInt(state, 2, def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 4 : rich ? 7 : 5) + (def.productionDays <= 2 ? gm.qty : 0);
       while (qty > 1 && spent + qty * price > budget) qty--;
       if (spent + qty * price > budget) break;
       spent += qty * price;
@@ -195,7 +199,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
         .sort((a, b) => b.u - a.u);
       const itemId = candidates[0].id;
       const def = CATALOG[itemId];
-      const price = Math.round(def.baseSellPrice * 1.5 * desperation * priceMod);
+      const price = Math.round(def.baseSellPrice * 1.5 * desperation * priceMod * gmods(state, f).price);
       const qty = randInt(state, 1, 3);
       // Express orders are paid from the war chest itself — urgency beats prudence.
       if (fs.treasury - ECONOMY.expressReserve - openValue(state, f) - spent >= qty * price) {

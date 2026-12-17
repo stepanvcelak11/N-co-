@@ -176,6 +176,14 @@ export interface NodeDef {
   /** Daily treasury income for the holder. */
   income: number;
   description: string;
+  /** Template index in NODES (the layout of a game may shuffle the middle nodes). */
+  tpl?: number;
+}
+
+/** A war's own map: which template node sits at each position, and its income. */
+export interface MapLayout {
+  order: number[];
+  income: number[];
 }
 
 export interface FactionState {
@@ -348,6 +356,14 @@ export interface GameState {
   marketBlockedUntil: number;
   difficulty: DifficultyId;
   scenario?: Scenario;
+  /** Variety (variety.ts): this war's own map, commanders, secret goal, twist, start, recipes and market. */
+  layout?: MapLayout;
+  generals?: Record<Faction, General>;
+  secretGoal?: SecretGoal;
+  twist?: TwistState;
+  startPack?: StartPackId;
+  techMods?: Partial<Record<ItemId, TechMod>>;
+  priceMods?: Partial<Record<Resource, number>>;
   /** Guided trial game: shorter campaign, coach overlay. */
   tutorial?: boolean;
   rival: RivalState;
@@ -365,6 +381,38 @@ export interface GameState {
 
 export type DifficultyId = 'APPRENTICE' | 'MASTER' | 'GUILDMASTER' | 'IRON';
 export type HaggleTier = 'MODEST' | 'FIRM' | 'GREEDY';
+
+export type GeneralTrait = 'CAUTIOUS' | 'BUTCHER' | 'INNOVATOR' | 'CORRUPT' | 'VETERAN';
+/** Field commander of one side: their character shapes battles and orders. */
+export interface General {
+  name: string;
+  trait: GeneralTrait;
+  since: number;
+}
+
+export type SecretGoalId = 'FORTUNE' | 'KINGMAKER' | 'BRIDGE_PEACE' | 'SMUGGLER' | 'SPYMASTER' | 'HONEST' | 'GUILD' | 'LANDLORD';
+/** A private commission for this war; checked at the end. */
+export interface SecretGoal {
+  id: SecretGoalId;
+  target: number;
+  faction?: Faction;
+  done?: boolean;
+}
+
+export type TwistId = 'PLAGUE' | 'MERCENARIES' | 'BLOCKADE' | 'TRUCE' | 'NEW_VEIN' | 'FLOOD';
+/** One great turn of events in the middle of the war. Planned at the start, hidden until it strikes. */
+export interface TwistState {
+  id: TwistId;
+  day: number;
+  until: number;
+  faction?: Faction;
+  res?: Resource;
+  active?: boolean;
+  over?: boolean;
+}
+
+export type StartPackId = 'ALCHEMY_HEIR' | 'BANK_LOAN' | 'MINE_SHARE' | 'FAMILY_TIES' | 'SMUGGLER_TIES' | 'OLD_STOCK' | 'GUILD_APPRENTICE' | 'WAR_BONDS' | 'MILITIA' | 'ALLIANCE_FRIEND';
+export type TechMod = 'banned' | 'cheap' | 'dear';
 
 /** Competing arms syndicate in Železný Brod. */
 export interface Scenario {

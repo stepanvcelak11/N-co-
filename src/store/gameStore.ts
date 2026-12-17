@@ -4,8 +4,9 @@ import { sound, type SoundName } from '../audio/soundEngine';
 import { haptics } from '../audio/haptics';
 import { createInitialState, endDay, ENDING_INFO, importSave, migrateSave, SAVE_VERSION } from '../engine/simulation';
 import { DIFFICULTY } from '../engine/difficulty';
+import { SECRET_INFO } from '../engine/variety';
 import { warTension } from '../engine/advisor';
-import type { ActionResult, DifficultyId, GameState, ItemId, WorkshopId } from '../engine/types';
+import type { ActionResult, DifficultyId, GameState, ItemId, StartPackId, WorkshopId } from '../engine/types';
 import { L } from '../i18n';
 
 export interface HallEntry {
@@ -17,6 +18,9 @@ export interface HallEntry {
   gold: number;
   difficulty: string;
   seed: number;
+  /** Secret commission: its title and whether it was met. */
+  goal?: string;
+  goalDone?: boolean;
 }
 
 const HALL_KEY = 'boi-hall';
@@ -38,6 +42,8 @@ function recordHall(g: GameState) {
     gold: Math.round(g.gold),
     difficulty: DIFFICULTY[g.difficulty].name,
     seed: g.seed,
+    goal: g.secretGoal ? SECRET_INFO[g.secretGoal.id].title : undefined,
+    goalDone: g.secretGoal?.done,
   };
   try {
     const all = [e, ...readHall()].slice(0, 30);
@@ -109,7 +115,7 @@ interface Store {
   /** Applies an engine action; plays sound on success, shows a toast. */
   run: (fn: (s: GameState) => ActionResult, okSound?: SoundName) => boolean;
   nextDay: () => void;
-  newGame: (seed?: number, difficulty?: DifficultyId, opts?: { tutorial?: boolean }) => void;
+  newGame: (seed?: number, difficulty?: DifficultyId, opts?: { tutorial?: boolean; pack?: StartPackId }) => void;
   importGame: (json: string) => string | null;
   toggleMute: () => void;
   toast: (text: string, tone?: Toast['tone']) => void;
@@ -238,7 +244,7 @@ export const useGame = create<Store>()(
         const tutorial = !!opts?.tutorial;
         const prev = get().game.difficulty ?? 'MASTER';
         set({
-          game: createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial }),
+          game: createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial, variety: !tutorial, pack: opts?.pack }),
           screen: 'game',
           coachStep: 0,
           coachMin: false,

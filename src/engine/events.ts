@@ -1,7 +1,7 @@
 // Branching events. Each option mutates a draft state and returns an outcome text.
 // Delayed consequences go through state.pendingEffects / state.flags (chains).
 import { CATALOG, RESOURCE_INFO, lotName } from './catalog';
-import { FACTION_INFO, enemyOf } from './campaign';
+import { FACTION_INFO, enemyOf, nodes } from './campaign';
 import { chance, pick, randInt } from './rng';
 import { generateMaster } from './economy';
 import { mutCreateIntel } from './espionage';
@@ -116,7 +116,7 @@ export const EVENTS: GameEvent[] = [
     title: L('Ledová noc', "Freezing Night"),
     art: '❄',
     cooldown: 7,
-    condition: (s) => s.weatherForecast === 'FROST' || s.weather === 'FROST',
+    condition: (s) => s.day >= 31,
     weight: () => 2,
     text: () => L('Teplota padá. Kalicí vany zamrzají a dřevo puká. Bez vytápění se ráno nikdo nepostaví k výhni.', "The temperature is falling. Quenching tubs freeze and wood cracks. Without heating nobody will stand at the forge in the morning."),
     options: [
@@ -414,12 +414,12 @@ export const EVENTS: GameEvent[] = [
     title: L('Závaly v dolech', "Cave-ins in the Mines"),
     art: '⛏',
     cooldown: 12,
-    condition: (s) => s.operation.nodeId === 1 || s.operation.nodeId === 5,
+    condition: (s) => ['MINES', 'COALFIELDS'].includes(nodes(s)[s.operation.nodeId].terrain),
     weight: () => 1.5,
-    text: (s) => L(`Boje u ${s.operation.nodeId === 1 ? 'Železných dolů' : 'Uhelných pánví'} zavalily šachty. Ceny ${s.operation.nodeId === 1 ? 'železa' : 'uhlí'} letí vzhůru a překupníci krouží.`, `Fighting at ${s.operation.nodeId === 1 ? 'the Iron Mines' : 'the Coal Basins'} collapsed the shafts. ${s.operation.nodeId === 1 ? 'Iron' : 'Coal'} prices soar and profiteers circle.`),
+    text: (s) => L(`Boje u ${nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'Železných dolů' : 'Uhelných pánví'} zavalily šachty. Ceny ${nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'železa' : 'uhlí'} letí vzhůru a překupníci krouží.`, `Fighting at ${nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'the Iron Mines' : 'the Coal Basins'} collapsed the shafts. ${nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'Iron' : 'Coal'} prices soar and profiteers circle.`),
     options: [
-      { label: L('Nakoupit do zásoby', "Stock up"), hint: L('+10 suroviny za 260 zl.', "+10 material for 260 g"), available: (s) => s.gold >= 260, apply: (s) => { pay(s, 260, L('Spekulativní nákup', "Speculative purchase")); addMat(s, s.operation.nodeId === 1 ? 'iron' : 'coal', 10); return L('Sklad je plný, než ceny vylétly.', "The warehouse is full before the prices soared."); } },
-      { label: L('Spekulovat — prodat své zásoby', "Speculate — sell your stock"), hint: L('Prodá 8 ks za 1.6× cenu', "Sells 8 pcs at 1.6× price"), available: (s) => s.materials[s.operation.nodeId === 1 ? 'iron' : 'coal'] >= 8, apply: (s) => { const r: Resource = s.operation.nodeId === 1 ? 'iron' : 'coal'; addMat(s, r, -8); const v = Math.round(8 * s.prices[r] * 1.6); earn(s, v, L('Spekulace', "Speculation")); return L(`Prodáno za ${v} zl. Překupníci vás nenávidí.`, `Sold for ${v} g. The profiteers hate you.`); } },
+      { label: L('Nakoupit do zásoby', "Stock up"), hint: L('+10 suroviny za 260 zl.', "+10 material for 260 g"), available: (s) => s.gold >= 260, apply: (s) => { pay(s, 260, L('Spekulativní nákup', "Speculative purchase")); addMat(s, nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'iron' : 'coal', 10); return L('Sklad je plný, než ceny vylétly.', "The warehouse is full before the prices soared."); } },
+      { label: L('Spekulovat — prodat své zásoby', "Speculate — sell your stock"), hint: L('Prodá 8 ks za 1.6× cenu', "Sells 8 pcs at 1.6× price"), available: (s) => s.materials[nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'iron' : 'coal'] >= 8, apply: (s) => { const r: Resource = nodes(s)[s.operation.nodeId].terrain === 'MINES' ? 'iron' : 'coal'; addMat(s, r, -8); const v = Math.round(8 * s.prices[r] * 1.6); earn(s, v, L('Spekulace', "Speculation")); return L(`Prodáno za ${v} zl. Překupníci vás nenávidí.`, `Sold for ${v} g. The profiteers hate you.`); } },
       { label: L('Vyčkat', "Wait"), hint: '—', apply: () => L('Trh se uklidní. Nebo ne.', "The market will calm down. Or not.") },
     ],
   },

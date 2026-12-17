@@ -1,4 +1,6 @@
 // Balance of Iron — main simulation. All exported actions are pure: (state, args) → new state.
+import { gmods, incomeMult } from './mods';
+import { mutMaybeReplaceGeneral, mutRollVariety, mutSettleSecret, mutTwistDay } from './variety';
 import {
   CATALOG,
   QUALITY_INFO,
@@ -13,7 +15,7 @@ import {
   BATTLE,
   CAPITAL,
   FACTION_INFO,
-  NODES,
+  nodes,
   createOperation,
   currentStage,
   enemyOf,
@@ -57,6 +59,7 @@ import type {
   Quality,
   Resource,
   Sabotage,
+  StartPackId,
   WorkshopId,
 } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
@@ -125,7 +128,7 @@ function makeFaction(id: Faction): FactionState {
 
 export const TRIAL_DAYS = 15;
 
-export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean } = {}): GameState {
+export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean; variety?: boolean; pack?: StartPackId } = {}): GameState {
   if (opts.tutorial) difficulty = 'APPRENTICE';
   const startGold = DIFFICULTY[difficulty].startGold;
   const s: GameState = {
@@ -195,12 +198,14 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
     // seed a little price history so sparklines aren't empty
     for (let i = 0; i < 6; i++) s.priceHistory[r].push(Math.round(RESOURCE_INFO[r].basePrice * randRange(s, 0.92, 1.1)));
   }
+  const varietyLines = opts.variety && !opts.tutorial ? mutRollVariety(s, startGold, opts.pack) : [];
   mutUpdatePrices(s);
   const created = mutGenerateContracts(s);
   harvestIntel(s, created.map((c) => ({ f: c.faction, item: c.itemId })));
   const sc = mutApplyScenario(s);
-  chron(s, 'WAR', L(`Válka vstupuje do 3. roku. ${sc.title}: ${FACTION_INFO[sc.favored].name} má převahu a chystá útok na ${NODES[s.operation.nodeId].name}.`, `The war enters its third year. ${sc.title}: ${FACTION_INFO[sc.favored].name} has the upper hand and is preparing to attack ${NODES[s.operation.nodeId].name}.`), 'warn');
+  chron(s, 'WAR', L(`Válka vstupuje do 3. roku. ${sc.title}: ${FACTION_INFO[sc.favored].name} má převahu a chystá útok na ${nodes(s)[s.operation.nodeId].name}.`, `The war enters its third year. ${sc.title}: ${FACTION_INFO[sc.favored].name} has the upper hand and is preparing to attack ${nodes(s)[s.operation.nodeId].name}.`), 'warn');
   chron(s, 'WORKSHOP', L('Zdědili jste manufakturu U Kovadliny v Železném Brodě. Mistr Hanuš drží kovárnu.', "You have inherited the Anvil manufactory in Ironford. Master Hanuš runs the forge."), 'neutral');
+  for (const l of varietyLines) chron(s, 'WAR', l, 'neutral');
   mutDailyStart(s);
   return s;
 }
@@ -252,7 +257,7 @@ export function dailyWages(s: GameState): number {
 }
 
 export function factionIncome(s: GameState, f: Faction): number {
-  return ECONOMY.treasuryBaseIncome + NODES.reduce((sum, n) => sum + (s.nodeOwner[n.id] === f ? n.income : 0), 0);
+  return Math.round((ECONOMY.treasuryBaseIncome + nodes(s).reduce((sum, n) => sum + (s.nodeOwner[n.id] === f ? n.income : 0), 0)) * incomeMult(s, f));
 }
 
 export function factionUpkeep(s: GameState, f: Faction): number {
@@ -299,6 +304,7 @@ export function startResearch(state: GameState, itemId: ItemId): ActionResult {
     if (!d.tech) throw new Error(L('Všechny recepty už znáte.', "You already know every recipe."));
     const st = techState(d, itemId);
     if (st === 'known') throw new Error(L('Tento recept už znáte.', "You already know this recipe."));
+    if (st === 'banned') throw new Error(L('Tento recept v téhle válce nikdo neprodá.', 'Nobody sells this recipe in this war.'));
     if (d.tech.researching) throw new Error(L(`Rýsovna už pracuje na: ${CATALOG[d.tech.researching.item].name}.`, `The drafting room is already working on: ${CATALOG[d.tech.researching.item].name}.`));
     if (st === 'locked') {
       const miss = TECH_BY_ITEM[itemId].requires.filter((r) => !isKnown(d, r)).map((r) => CATALOG[r].short);
@@ -619,7 +625,7 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
     if (isMod(d, 'GUILD_INSPECTION') && lot.sabotage === 'NONE') trust += 1;
     d.flags[`units_${c.faction}`] = (d.flags[`units_${c.faction}`] ?? 0) + n;
     if (lot.sabotage !== 'NONE') d.flags[`sabunits_${c.faction}`] = (d.flags[`sabunits_${c.faction}`] ?? 0) + 1;
-    fs.trust = Math.min(100, fs.trust + trust);
+    fs.trust = Math.min(100, fs.trust + trust * gmods(d, c.faction).trust);
     d.flags[`deliv_${c.faction}`] = (d.flags[`deliv_${c.faction}`] ?? 0) + value;
     d.stats.batchesDelivered += 1;
     if (lot.sabotage !== 'NONE') d.stats.sabotagedDelivered += 1;
@@ -1079,7 +1085,7 @@ export function endDay(state: GameState): ActionResult {
       op.regroupDays -= 1;
       regroup(s);
       if (op.regroupDays === 0)
-        chron(s, 'WAR', L(`${FACTION_INFO[op.attacker].name} zahajuje operaci: ${NODES[op.nodeId].name} (${op.stages.length} dny).`, `${FACTION_INFO[op.attacker].name} launches an operation: ${NODES[op.nodeId].name} (${op.stages.length} days).`), 'neutral');
+        chron(s, 'WAR', L(`${FACTION_INFO[op.attacker].name} zahajuje operaci: ${nodes(s)[op.nodeId].name} (${op.stages.length} dny).`, `${FACTION_INFO[op.attacker].name} launches an operation: ${nodes(s)[op.nodeId].name} (${op.stages.length} days).`), 'neutral');
     } else {
       const report = mutResolveBattleDay(s);
       const shattered = report.lines.filter((l) => l.tone === 'sabotage' && (l.text.includes('stopy síry') || l.text.includes('Traces of sulfur')));
@@ -1091,17 +1097,20 @@ export function endDay(state: GameState): ActionResult {
       const { outcome, capitalFallen } = mutAdvanceOperation(s);
       if (outcome) {
         report.outcome = outcome;
-        const n = NODES[report.nodeId].name;
+        const n = nodes(s)[report.nodeId].name;
         const att = FACTION_INFO[report.attacker].short;
         if (outcome === 'CAPTURED') chron(s, 'WAR', L(`${att} dobylo uzel ${n}! Fronta se posouvá.`, `${att} captured node ${n}! The front moves.`), 'warn');
         else if (outcome === 'REPELLED') chron(s, 'WAR', L(`Útok ${att} u ${n} odražen. Obránci přecházejí do protiútoku.`, `The ${att} attack at ${n} was repulsed. The defenders counter-attack.`), 'warn');
         else chron(s, 'WAR', L(`Pat u ${n}. Obě armády krvácí v zákopech.`, `Stalemate at ${n}. Both armies bleed in the trenches.`), 'neutral');
+        const sacked =
+          outcome === 'CAPTURED' ? mutMaybeReplaceGeneral(s, enemyOf(report.attacker), 0.3) : outcome === 'REPELLED' ? mutMaybeReplaceGeneral(s, report.attacker, 0.2) : null;
+        if (sacked) chron(s, 'WAR', sacked, 'warn');
       }
       s.reports.push(report);
       if (s.reports.length > 30) s.reports.shift();
       mutResolveBet(s, report);
       if (capitalFallen) {
-        setEnding(s, 'ABYSS_CAPITAL', L(`Padlo ${NODES[CAPITAL[capitalFallen]].name}.`, `${NODES[CAPITAL[capitalFallen]].name} has fallen.`));
+        setEnding(s, 'ABYSS_CAPITAL', L(`Padlo ${nodes(s)[CAPITAL[capitalFallen]].name}.`, `${nodes(s)[CAPITAL[capitalFallen]].name} has fallen.`));
       }
     }
   }
@@ -1127,6 +1136,7 @@ export function endDay(state: GameState): ActionResult {
   s.weatherForecast = rollWeather(s, s.day + 1, s.weather);
   mutUpdatePrices(s);
   applyPendingEffects(s);
+  if (!s.ending && !s.lastStand) for (const m of mutTwistDay(s)) chron(s, 'WAR', m, 'warn');
   if (!s.ending && !s.lastStand) {
     const line = mutDailyStart(s);
     if (line) chron(s, 'FINANCE', line, 'neutral');
@@ -1151,6 +1161,10 @@ export function endDay(state: GameState): ActionResult {
   }
   if (s.gold < 0 && !s.ending) setEnding(s, 'ABYSS_BANKRUPT', L(`Dluh: ${Math.abs(Math.round(s.gold))} zl.`, `Debt: ${Math.abs(Math.round(s.gold))} g.`));
   checkEndings(s);
+  if (s.ending && ['TYCOON', 'SURVIVOR', 'PEACE', 'SHADOW', 'LAST_STAND_SURVIVED'].includes(s.ending)) {
+    const sg = mutSettleSecret(s);
+    if (sg) chron(s, 'FINANCE', sg, s.secretGoal?.done ? 'good' : 'neutral');
+  }
   s.stats.peakGold = Math.max(s.stats.peakGold, s.gold);
   const last = s.reports[s.reports.length - 1];
   if (last && last.day === state.day) log.push(last.lines[0]?.text ?? '');
@@ -1164,10 +1178,11 @@ export function forecastBattle(state: GameState): { attacker: Faction; att: numb
   const s = clone(state);
   const op = s.operation;
   const stage = op.regroupDays > 0 ? op.stages[0] : currentStage(op);
-  const node = NODES[op.nodeId];
+  const node = nodes(s)[op.nodeId];
   const calc = (f: Faction, defending: boolean) => {
     const fs = s.factions[f];
-    let p = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * (defending ? node.defenseBonus : 1) * (1 + (fs.edge ?? 0));
+    const gm = gmods(s, f);
+    let p = BATTLE.baseTroops * (fs.troops / 100) * (fs.morale / 100) * (defending ? node.defenseBonus : 1) * (1 + (fs.edge ?? 0)) * (defending ? gm.defense : gm.attack);
     for (const l of s.arsenal.filter((x) => x.owner === f)) {
       const d = CATALOG[l.itemId];
       const ctx =
@@ -1286,6 +1301,9 @@ export function migrateSave(st: GameState): GameState {
   if (!s.rival) s.rival = initialRival();
   if (!s.labourer) s.labourer = newLabourer();
   s.stats = Object.assign({ confiscated: 0, blackMarketSales: 0 }, s.stats);
+  // Weather was removed from the game.
+  s.weather = 'CLEAR';
+  s.weatherForecast = 'CLEAR';
   s.version = SAVE_VERSION;
   return s;
 }

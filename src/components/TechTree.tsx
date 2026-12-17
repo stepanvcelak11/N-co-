@@ -6,6 +6,7 @@ import { TECH, TECH_BY_ITEM, isKnown, researchCost, researchDays, techState, wor
 import type { GameState, ItemId, OperationStage, WorkshopId } from '../engine/types';
 import { ItemIcon, Coin } from '../art/icons';
 import { Ring } from '../art/charts';
+import { TECH_MOD_INFO, techMod } from '../engine/mods';
 import { useGame } from '../store/gameStore';
 import { STATUS, WORKSHOP_COLOR } from '../theme';
 import { Btn, Pill, cx, fmt } from './ui';
@@ -17,6 +18,7 @@ const STATE_LOOK: Record<TechState, { label: string; color: string }> = {
   researching: { label: L('🔬 Ve vývoji', "🔬 Researching"), color: STATUS.info },
   available: { label: L('Lze vyvinout', "Can be developed"), color: '#ffcc4d' },
   locked: { label: L('🔒 Zamčeno', "🔒 Locked"), color: STATUS.muted },
+  banned: { label: L('⛔ V téhle válce ne', '⛔ Not in this war'), color: STATUS.bad },
 };
 
 const dayWord = (n: number) => (isEn ? (n === 1 ? 'day' : 'days') : n === 1 ? 'den' : n < 5 ? 'dny' : 'dní');
@@ -42,9 +44,11 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
   const opensWorkshop = st !== 'known' && !workshopOpen(game, def.workshop);
   const r = game.tech?.researching;
   const best = bestStages(id);
+  const mod = techMod(game, id);
   return (
     <div
-      className={cx('flex flex-col rounded border p-1.5 text-[10px] tab:text-[11px]', st === 'locked' && 'opacity-55')}
+      className={cx('flex flex-col rounded border p-1.5 text-[10px] tab:text-[11px]', (st === 'locked' || st === 'banned') && 'opacity-55')}
+      title={st === 'banned' ? TECH_MOD_INFO.banned.desc : undefined}
       style={{
         borderColor: st === 'researching' ? `${STATUS.info}aa` : st === 'available' ? `${wc}88` : '#6b4e2c',
         background: st === 'known' ? `${wc}12` : st === 'researching' ? `${STATUS.info}14` : '#22160c',
@@ -57,7 +61,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
             <ItemIcon id={id} size={18} />
           </Ring>
         ) : (
-          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#1a1009]', st === 'locked' && 'grayscale')}>
+          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#1a1009]', (st === 'locked' || st === 'banned') && 'grayscale')}>
             <ItemIcon id={id} size={24} />
           </span>
         )}
@@ -72,7 +76,12 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1">
         <Pill color={look.color}>{st === 'researching' && r ? `🔬 ${r.daysLeft} ${dayWord(r.daysLeft)}` : look.label}</Pill>
-        {opensWorkshop && <Pill color={wc}>{L('🔓 otevře dílnu', "🔓 opens a workshop")}</Pill>}
+        {opensWorkshop && st !== 'banned' && <Pill color={wc}>{L('🔓 otevře dílnu', "🔓 opens a workshop")}</Pill>}
+        {mod && mod !== 'banned' && st !== 'known' && (
+          <Pill color={mod === 'cheap' ? STATUS.good : STATUS.warn} title={TECH_MOD_INFO[mod].desc}>
+            {TECH_MOD_INFO[mod].icon} {TECH_MOD_INFO[mod].name}
+          </Pill>
+        )}
       </div>
       {best.length > 0 && <div className="mt-0.5 truncate text-ash" title={L("Kde se nejvíc hodí", "Where it suits best")}>⚔ {best.join(', ')}</div>}
       {node.requires.length > 0 && st !== 'known' && (

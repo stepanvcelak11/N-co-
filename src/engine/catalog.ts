@@ -254,7 +254,7 @@ export const CATALOG: Record<ItemId, ItemDef> = {
     roleMultipliers: {},
     failureText: L('švy kožichů povolily a vojáci mrzli v roztrhaných plachtách', "the fur coats came apart at the seams and soldiers froze in torn canvas"),
     qualityNames: qn(L('Zateplená výstroj', "Winter gear"), L('Kožichy „Severní vlk“', "Furs \"Northern Wolf\""), L('Pytlovina s výplní', "Padded sackcloth")),
-    special: L('Eliminuje ztráty z Mrazu a Horského průsmyku.', "Removes losses from Frost and the Mountain Pass."),
+    special: L('Eliminuje ztráty v zimě (od 31. dne) a v Horském průsmyku.', "Removes losses in winter (from day 31) and in the Mountain Pass."),
     icon: '🧥',
   },
   cipher_wheels: {
