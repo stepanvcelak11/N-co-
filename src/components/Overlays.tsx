@@ -520,6 +520,35 @@ function downloadSave(json: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function SetHead({ icon, color, children }: { icon: string; color: string; children: React.ReactNode }) {
+  return (
+    <h3 className="-mb-1 flex items-center gap-1.5 border-t border-slate-edge pt-2.5 text-[10px] font-semibold uppercase tracking-wider first:border-t-0 first:pt-0" style={{ color }}>
+      <span aria-hidden>{icon}</span>
+      {children}
+    </h3>
+  );
+}
+
+/** On/off row with a visual switch instead of "zap./vyp." button text. */
+function Toggle({ icon, label, on, onClick, title }: { icon: string; label: string; on: boolean; onClick: () => void; title?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onClick}
+      title={title}
+      className="flex min-h-[40px] items-center gap-2 rounded border border-slate-edge bg-slate-raised/50 px-2 text-left hover:border-brass/50"
+    >
+      <span aria-hidden>{icon}</span>
+      <span className="flex-1 text-parchment">{label}</span>
+      <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on ? 'bg-[#4cc38a]' : 'bg-[#3a3f4b]')}>
+        <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-parchment shadow transition-[left]', on ? 'left-[18px]' : 'left-0.5')} />
+      </span>
+    </button>
+  );
+}
+
 export function SettingsModal() {
   const show = useGame((s) => s.showSettings);
   const setShow = useGame((s) => s.setShowSettings);
@@ -544,6 +573,7 @@ export function SettingsModal() {
     <Modal onClose={() => setShow(false)} z="z-50">
       <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">Pracovna · uložení a nastavení</div>
       <div className="space-y-3 overflow-y-auto p-3 text-xs">
+        <SetHead icon="💾" color="#5aa9e6">Uložená hra</SetHead>
         <p className="text-ash">Hra se ukládá automaticky do prohlížeče po každé akci. Pro přenos mezi zařízeními exportujte pozici do souboru JSON.</p>
         <div className="flex flex-wrap gap-2">
           <Btn variant="brass" onClick={() => downloadSave(exportSave(game), `balance-of-iron-den${game.day}.json`)}>
@@ -576,22 +606,16 @@ export function SettingsModal() {
           />
         </div>
         {err && <p className="text-empire">{err}</p>}
+        <SetHead icon="🔊" color="#56c28a">Zvuk a ovládání</SetHead>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          <Toggle icon="🔊" label="Zvuk" on={!muted} onClick={toggleMute} />
+          <Toggle icon="🎵" label="Hudba" on={music} onClick={toggleMusic} />
+          {haptics.supported && <Toggle icon="📳" label="Vibrace" on={haptic} onClick={toggleHaptic} title="Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě" />}
+          <Toggle icon="🪶" label="Úsporné efekty" on={useGame.getState().lowFx} onClick={useGame.getState().toggleLowFx} title="Vypne animace — pomůže, pokud se obraz trhá nebo hra seká" />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Btn onClick={toggleMute}>{muted ? 'Zapnout zvuk' : 'Ztlumit zvuk'}</Btn>
-          <Btn onClick={toggleMusic}>{music ? 'Hudba: zap.' : 'Hudba: vyp.'}</Btn>
-          <Btn onClick={() => useGame.getState().setShowKeys(true)} title="Přehled klávesových zkratek (klávesa ?)">
-            ⌨ Zkratky
-          </Btn>
-          {haptics.supported && (
-            <Btn onClick={toggleHaptic} title="Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě">
-              {haptic ? '📳 Vibrace: zap.' : '📴 Vibrace: vyp.'}
-            </Btn>
-          )}
-          <Btn onClick={useGame.getState().toggleLowFx} title="Vypne animace — pomůže, pokud se obraz trhá nebo hra seká">
-            {useGame.getState().lowFx ? 'Úsporné efekty: zap.' : 'Úsporné efekty: vyp.'}
-          </Btn>
-          <label className="flex flex-1 items-center gap-2 text-ash">
-            Hlasitost
+          <label className="flex min-w-[180px] flex-1 items-center gap-2 text-ash">
+            🔉 Hlasitost
             <input
               type="range"
               min={0}
@@ -609,14 +633,18 @@ export function SettingsModal() {
           <Btn small onClick={() => sound.play('hammer')}>
             ▶ test
           </Btn>
+          <Btn small onClick={() => useGame.getState().setShowKeys(true)} title="Přehled klávesových zkratek (klávesa ?)">
+            ⌨ Zkratky
+          </Btn>
         </div>
-        <div className="border-t border-slate-edge pt-3">
-          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">
-            Obtížnost nové hry (současná: {DIFFICULTY[game.difficulty].name})
-          </h3>
+        <div>
+          <SetHead icon="🎚" color="#f0a33c">
+            Obtížnost nové hry · současná: {DIFFICULTY[game.difficulty].name}
+          </SetHead>
           <DifficultyPicker value={d} onChange={setD} />
         </div>
-        <div className="flex flex-wrap gap-2 border-t border-slate-edge pt-3">
+        <SetHead icon="🧭" color="#b48cf2">Hra</SetHead>
+        <div className="flex flex-wrap gap-2">
           <Btn
             onClick={() => {
               setBriefing(0);
@@ -643,12 +671,12 @@ export function SettingsModal() {
             </Btn>
           )}
         </div>
-        <div className="border-t border-slate-edge pt-3">
-          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Síň slávy</h3>
+        <div>
+          <SetHead icon="🏆" color="#d4a359">Síň slávy</SetHead>
           <HallOfFame />
         </div>
         <p className="text-[10px] text-ash">
-          Seed kampaně: {game.seed} · Klávesy: 1–4 pohledy, Enter ukončit den, M zvuk, Esc zavřít
+          Seed kampaně: {game.seed} · klávesové zkratky ukáže klávesa ?
         </p>
       </div>
     </Modal>
