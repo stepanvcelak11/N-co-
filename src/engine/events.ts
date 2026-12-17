@@ -305,7 +305,7 @@ export const EVENTS: GameEvent[] = [
     once: true,
     condition: (s) => s.factions.ALLIANCE.trust >= 55 && s.day >= 8,
     weight: () => 1.5,
-    text: () => L('Komisařka Lyra přichází bez doprovodu. „Z bažin utíkají sirotci horníků. Potřebuji 6 kusů zateplené výstroje — zadarmo. Jednou to Aliance splatí.“', "Commissar Lyra comes without an escort. \"Miners' orphans are fleeing the marshes. I need 6 sets of insulated gear — for free. The Alliance will repay it one day.\""),
+    text: () => L('Komisařka Lyra přichází bez doprovodu. „Z bažin utíkají sirotci horníků. Potřebuji 6 kusů zateplené výstroje — zadarmo. Jednou to Aliance splatí.“', "Commissioner Lyra comes without an escort. \"Miners' orphans are fleeing the marshes. I need 6 sets of insulated gear — for free. The Alliance will repay it one day.\""),
     options: [
       { label: L('Darovat výstroj (6 kůže, 2 dřevo)', "Donate the gear (6 leather, 2 wood)"), hint: L('+12 důvěry Aliance, slib protislužby', "+12 Alliance trust, a promised favour"), available: (s) => s.materials.leather >= 6 && s.materials.wood >= 2, apply: (s) => { addMat(s, 'leather', -6); addMat(s, 'wood', -2); addTrust(s, 'ALLIANCE', 12); s.flags.lyraDebt = 1; return L('Lyra vám stiskla ruku. Poprvé bez rukavice.', "Lyra shook your hand. For the first time without a glove."); } },
       { label: L('Nabídnout za poloviční cenu', "Offer it at half price"), hint: L('+4 důvěry, +150 zl.', "+4 trust, +150 g"), apply: (s) => { earn(s, 150, L('Výstroj pro sirotky', "Gear for orphans")); addTrust(s, 'ALLIANCE', 4); return L('„Obchodník,“ řekla tiše. Ale zaplatila.', "\"Merchant,\" she said quietly. But she paid."); } },

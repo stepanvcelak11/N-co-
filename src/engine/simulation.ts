@@ -788,7 +788,7 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
   SHADOW: {
     title: L('Stínový vládce', "Shadow Ruler"),
     win: true,
-    text: L('Generál i komisařka vám věří víc než svým vládám — a jejich vlády vám dluží víc, než kdy splatí. Nemusíte nosit korunu. Stačí držet jejich dluhopisy.', "The general and the commissar trust you more than their own governments — and their governments owe you more than they will ever repay. You need no crown. Holding their bonds is enough."),
+    text: L('Generál i komisařka vám věří víc než svým vládám — a jejich vlády vám dluží víc, než kdy splatí. Nemusíte nosit korunu. Stačí držet jejich dluhopisy.', "The general and the commissioner trust you more than their own governments — and their governments owe you more than they will ever repay. You need no crown. Holding their bonds is enough."),
   },
   ABYSS_TREASON: {
     title: L('Pád do propasti — Velezrada', "Into the Abyss — High Treason"),

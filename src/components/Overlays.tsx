@@ -749,7 +749,7 @@ const BRIEFING = [
   },
   {
     title: L('3 · Audienční síň', "3 · Audience Hall"),
-    text: L('Generál Vane a komisařka Lyra vypisují zakázky. Podepsané zakázky musíte splnit, jinak ztratíte důvěru. Expresní poptávky z fronty platí +50 %. Zde také prodáváte zpravodajství a kupujete válečné dluhopisy. Důvěra 0 = poprava.', "General Vane and Commissar Lyra issue orders. You must fulfil signed orders or lose trust. Express requests from the front pay +50 %. Here you also sell intelligence and buy war bonds. Trust 0 = execution."),
+    text: L('Generál Vane a komisařka Lyra vypisují zakázky. Podepsané zakázky musíte splnit, jinak ztratíte důvěru. Expresní poptávky z fronty platí +50 %. Zde také prodáváte zpravodajství a kupujete válečné dluhopisy. Důvěra 0 = poprava.', "General Vane and Commissioner Lyra issue orders. You must fulfil signed orders or lose trust. Express requests from the front pay +50 %. Here you also sell intelligence and buy war bonds. Trust 0 = execution."),
     view: 'diplomacy' as const,
   },
   {

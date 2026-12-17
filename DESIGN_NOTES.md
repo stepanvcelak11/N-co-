@@ -320,7 +320,16 @@ Zpětná vazba hráče a co jsem s ní udělal:
   - Výsada je jako **👑 karta** na Mapě pod územím a v grafu rovnováhy. Ukazuje, kdo ji dává, stupeň, peníze, chybějící důvěru a riziko. Vznik a zánik výsady se píše do kroniky.
   - Nové testy: 4 pro zdroje a 3 pro výsady. Balanční běh 150 kampaní dál vychází (MASTER: 19–20 z 20 přežije).
 
-## 15. Nápady do budoucna
+## 15. Anglická verze (9. iterace)
+- **Celá hra je ve dvou jazycích:** čeština (původní) a angličtina. Přepínač **CZ / EN** je vpravo nahoře na titulní obrazovce, v Nastavení a ve hře v Pracovně (⚙).
+  - Bez uložené volby hra vezme jazyk prohlížeče (čeština a slovenština → česky, jinak anglicky). Volba se pamatuje v prohlížeči.
+  - Přepnutí znovu načte stránku, protože katalog, mapa a události se staví při startu. Rozehraná hra zůstane; texty, které už se zapsaly do kroniky, zůstanou v původním jazyce.
+- **Technika:** texty jsou psané vedle sebe jako `L('česky', 'English')` (`src/i18n.ts`). Pomocníci `days()`, `dayN()`, `plural()`, `num()` a `GOLD` (zl. / g) řeší skloňování, pořadí dne a formát čísel.
+- **Jména zůstávají česká** (Železný Brod v angličtině jako *Ironford*, lidé a mistři beze změny), měna v angličtině je *g*.
+- **Jazyk nikdy nemění průběh hry.** Náhodný výběr se nesmí volat uvnitř obou jazykových variant (jinak by se RNG posunul dvakrát). Test `english.test.ts` odehraje hry v angličtině, hledá zbylou češtinu a porovná otisk hry (RNG, den, zlato) s českou verzí.
+- Kód, který dřív porovnával české texty (barva účetních položek, štítky dopadů událostí, kontrola nákupu v průvodci), zná i anglické tvary.
+
+## 16. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.
