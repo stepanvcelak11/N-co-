@@ -7,6 +7,7 @@ import { Emblem, TitleBackdrop } from '../art/scenes';
 import { useGame } from '../store/gameStore';
 import { DifficultyPicker, HallOfFame } from './Overlays';
 import { cx } from './ui';
+import { TIPS } from './tips';
 
 type Panel = 'menu' | 'new' | 'hall' | 'settings';
 
@@ -90,6 +91,7 @@ export function TitleScreen() {
                   <MenuButton onClick={() => setPanel('hall')}>Síň slávy</MenuButton>
                   <MenuButton onClick={() => setPanel('settings')}>Nastavení</MenuButton>
                 </div>
+                <TipCard />
                 {game.ending && (
                   <p className="pt-1 text-center text-[10px] text-ash">
                     Poslední hra: {ENDING_INFO[game.ending].title}, {Math.min(game.day, game.maxDays)}. den
@@ -162,5 +164,29 @@ export function TitleScreen() {
         </div>
       </div>
     </div>
+  );
+}
+
+function TipCard() {
+  const [i, setI] = useState(() => Math.floor(Math.random() * TIPS.length));
+  const tip = TIPS[i % TIPS.length];
+  return (
+    <button
+      type="button"
+      onClick={() => setI((x) => x + 1)}
+      className="flex w-full items-start gap-2 rounded border px-2 py-1.5 text-left"
+      style={{ borderColor: `${tip.color}55`, background: `${tip.color}10`, boxShadow: `inset 3px 0 0 ${tip.color}` }}
+      title="Další rada"
+    >
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded text-sm" style={{ background: `${tip.color}26`, color: tip.color }} aria-hidden>
+        {tip.icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[9px] font-semibold uppercase tracking-wider" style={{ color: tip.color }}>
+          Rada · {(i % TIPS.length) + 1}/{TIPS.length} <span className="font-normal normal-case text-ash">— klepněte pro další</span>
+        </span>
+        <span className="block text-[11px] leading-snug text-parchment/90 tab:text-xs">{tip.text}</span>
+      </span>
+    </button>
   );
 }

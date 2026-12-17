@@ -267,6 +267,7 @@ Hráč si přál, abych hru dál vylepšoval sám, kolo po kole. Co se změnilo:
 25. **Přehled klávesových zkratek:** klávesa ? (nebo ⌨ Zkratky v Pracovně) otevře okno se zkratkami ve třech barevných skupinách (Sekce, Den, Ostatní) jako klávesové čepičky. Když je otevřené, ostatní zkratky nefungují; Esc nebo ? ho zavře.
 26. **Pracovna v sekcích:** 💾 Uložená hra, 🔊 Zvuk a ovládání, 🎚 Obtížnost, 🧭 Hra, 🏆 Síň slávy — každá s barevným nadpisem. Zvuk, hudba, vibrace a úsporné efekty jsou vizuální přepínače (`role=switch`, zelená = zapnuto) místo tlačítek s textem „zap./vyp.“.
 27. **Briefing v barvách sekcí:** každý krok má okraj, ikonu a nadpis v barvě sekce, kterou vysvětluje (mapa modrá, manufaktura oranžová, audienční síň fialová, správa zelená); čísla „3/6“ nahradil pruh kroků obarvených podle sekcí.
+28. **Rada na titulní obrazovce:** 12 strategických rad s ikonou a barvou tématu; náhodná při startu, klepnutím další.
 
 ## 13. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
