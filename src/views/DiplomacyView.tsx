@@ -14,7 +14,7 @@ import { useGame } from '../store/gameStore';
 import { EnvoyPortrait } from '../art/portraits';
 import { Dial, CHART } from '../art/charts';
 import { ItemIcon, Coin } from '../art/icons';
-import { Btn, DeadlinePill, Empty, Meter, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
+import { Btn, DeadlinePill, Empty, InfoTip, Meter, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
 import { LotTags } from './WorkshopView';
 import { L, GOLD } from '../i18n';
 
@@ -260,7 +260,7 @@ function IntelDesk({ game }: { game: GameState }) {
             })}
           </ul>
         )}
-        <p className="mt-1 text-[10px] text-ash">{L('Kupec získá +15 % v příští fázi bitvy. ', "The buyer gains +15 % in the next battle phase. ")} {L(`${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+${ESPIONAGE.intelLeakAmount} podezření u zrazené strany).`, `${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % risk of a leak (+${ESPIONAGE.intelLeakAmount} suspicion with the betrayed side).`)}</p>
+        <div className="mt-1 text-[10px] text-ash">{L('Jak funguje prodej zpráv', 'How selling intel works')}<InfoTip>{L('Kupec získá +15 % v příští fázi bitvy. ', "The buyer gains +15 % in the next battle phase. ")} {L(`${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+${ESPIONAGE.intelLeakAmount} podezření u zrazené strany).`, `${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % risk of a leak (+${ESPIONAGE.intelLeakAmount} suspicion with the betrayed side).`)}</InfoTip></div>
       </div>
       <div>
         <SectionHead icon="🔍" color="#ffae3d" title={L("Manipulace s podezřením", "Managing suspicion")} hint={L(`padělatel −${ESPIONAGE.forgerReduction} · důkazy −${ESPIONAGE.plantReduction} (riziko) · při 100 % vás obviní`, `forger −${ESPIONAGE.forgerReduction} · evidence −${ESPIONAGE.plantReduction} (risk) · at 100 % they accuse you`)} />
@@ -307,7 +307,7 @@ function IntelDesk({ game }: { game: GameState }) {
             </div>
           ))}
         </div>
-        <p className="mt-1 text-[10px] text-ash">{L(`Kupon ${ECONOMY.bondCoupon * 100} % denně. Nákup posílí pokladnu frakce; odprodej ji vysává. Prázdná pokladna platí dodávky dluhopisy.`, `Coupon ${ECONOMY.bondCoupon * 100} % a day. Buying strengthens the faction's treasury; selling drains it. An empty treasury pays for deliveries in bonds.`)}</p>
+        <div className="mt-1 text-[10px] text-ash">{L('Jak fungují dluhopisy', 'How bonds work')}<InfoTip>{L(`Kupon ${ECONOMY.bondCoupon * 100} % denně. Nákup posílí pokladnu frakce; odprodej ji vysává. Prázdná pokladna platí dodávky dluhopisy.`, `Coupon ${ECONOMY.bondCoupon * 100} % a day. Buying strengthens the faction's treasury; selling drains it. An empty treasury pays for deliveries in bonds.`)}</InfoTip></div>
       </div>
     </Panel>
   );

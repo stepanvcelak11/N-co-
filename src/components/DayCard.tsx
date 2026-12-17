@@ -25,7 +25,7 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
               {mod.name}
             </b>
           </div>
-          <p className="leading-snug text-parchment/90">{mod.text}</p>
+          <p className="leading-snug text-parchment/80">{mod.text}</p>
         </div>
       </div>
       {goals.length > 0 && (
@@ -33,7 +33,6 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
           <div className="mt-1.5 flex items-center gap-1.5 text-[9px] uppercase tracking-[0.14em] text-ash">
             <span>{L('Úkoly dne', 'Daily goals')}</span>
             <span className="h-px flex-1 bg-slate-edge" />
-            {!compact && <span className="normal-case tracking-normal">{L('odměna se vyplácí večer', 'rewards are paid in the evening')}</span>}
           </div>
           <ul className="mt-1 space-y-1">
             {goals.map((g, i) => {
@@ -42,7 +41,8 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
               return (
                 <li
                   key={i}
-                  className={cx('flex items-center gap-1.5 rounded px-1.5 py-1', done ? 'bg-[#3fd68f22]' : 'bg-[#0c1019]/80')}
+                  title={`→ ${GOAL_INFO[g.kind].where} · ${L('odměna se vyplácí večer', 'rewards are paid in the evening')}`}
+                  className={cx('flex items-center gap-1.5 rounded px-1.5', compact ? 'py-0.5' : 'py-1', done ? 'bg-[#3fd68f22]' : 'bg-[#0c1019]/80')}
                   style={{ boxShadow: done ? 'inset 0 0 0 1px #3fd68f77' : 'inset 0 0 0 1px #2f3b55' }}
                 >
                   <span className="w-5 shrink-0 text-center text-sm" aria-hidden>
@@ -50,7 +50,6 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cx('block leading-tight', done ? 'text-[#9fe0bf]' : 'text-parchment')}>{goalText(g)}</span>
-                    {!compact && !done && <span className="block truncate text-[9px] text-ash tab:text-[10px]">→ {GOAL_INFO[g.kind].where}</span>}
                   </span>
                   {g.target > 1 && (
                     <span className="font-mono text-[10px]" style={{ color: done ? '#3fd68f' : '#e8b04a' }}>

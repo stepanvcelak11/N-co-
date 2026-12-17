@@ -3,7 +3,7 @@ import { sellToTown } from '../engine/simulation';
 import { TOWN, cheatRisk, townOpen, townQty, townQuote, townState } from '../engine/town';
 import type { GameState, Lot } from '../engine/types';
 import { useGame } from '../store/gameStore';
-import { Btn, fmt } from './ui';
+import { Btn, InfoTip, fmt } from './ui';
 import { STATUS } from '../theme';
 import { L } from '../i18n';
 
@@ -54,14 +54,19 @@ export function TownCard({ game }: { game: GameState }) {
         </span>
         <span className="font-mono text-ash">· {L('dnes koupí', 'buys today')} {Math.floor(t.demand)} {L('ks', 'pcs')}</span>
       </div>
-      <p className="mt-0.5 text-ash">
-        {open
-          ? L(
+      {open ? (
+        <div className="mt-0.5 text-ash">
+          {L('Běžné zboží pro měšťany. Válku nemění.', 'Everyday goods for townsfolk. Never moves the war.')}
+          <InfoTip>
+            {L(
               'Měšťané kupují jen běžné zbraně a zásoby: čepele, halapartny, kuše, masti a zimní výstroj. Prodej městu válku nemění, takže si vyděláte, i když frontu necháte být. Šizení vynese víc, ale každý podvod je riskantnější.',
               'Townsfolk only buy everyday arms and supplies: blades, halberds, crossbows, salves and winter gear. Selling to the town never moves the war, so you earn while leaving the front alone. Cheating pays more, but every cheat is riskier.',
-            )
-          : L(`Cech vás po podvodech na trh nepustí. Pověst se každý den vrací o 2 body; trh se otevře od ${TOWN.closedBelow}.`, `After your cheating the guild bars you from the market. Your name recovers 2 points a day; the market reopens at ${TOWN.closedBelow}.`)}
-      </p>
+            )}
+          </InfoTip>
+        </div>
+      ) : (
+        <p className="mt-0.5 text-ash">{L(`Cech vás po podvodech na trh nepustí. Pověst se každý den vrací o 2 body; trh se otevře od ${TOWN.closedBelow}.`, `After your cheating the guild bars you from the market. Your name recovers 2 points a day; the market reopens at ${TOWN.closedBelow}.`)}</p>
+      )}
     </div>
   );
 }

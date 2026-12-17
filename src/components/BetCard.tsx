@@ -4,7 +4,7 @@ import { FACTION_INFO, enemyOf } from '../engine/campaign';
 import type { Faction, GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { CHART } from '../art/charts';
-import { Btn, cx, fmt } from './ui';
+import { Btn, InfoTip, cx, fmt } from './ui';
 import { L, GOLD } from '../i18n';
 import { useState } from 'react';
 
@@ -31,20 +31,18 @@ export function BetCard({ game }: { game: GameState }) {
         <b className="font-display text-[12px]" style={{ color: c }}>
           {L('Sázková kancelář', 'Bookmaker')}
         </b>
-        <span className="ml-auto text-ash">{L('Sámo z hospody U Mostu', 'Sámo from the Bridge tavern')}</span>
+        <InfoTip>
+          {L('Sámo z hospody U Mostu bere sázky na to, kdo dnes získá navrch. Kurz je podle předpovědi střetu a platí, jak ho vsadíte. Pak můžete výsledek „trochu postrčit“ dodávkami. Velká sázka proti straně se tam doslechne. Výsledek přijde v ranním hlášení.', 'Sámo from the Bridge tavern takes bets on who gets the upper hand today. Odds follow the clash forecast and are locked in when you bet. Then you can "nudge" the result with deliveries. A big bet against a side gets back to them. The result comes in the morning report.')}
+        </InfoTip>
       </div>
       {bet ? (
         <p className="mt-1 rounded bg-[#0c1019] px-1.5 py-1 text-parchment">
           {L('Vsazeno', 'Bet placed')}: <b>{fmt(bet.stake)} {GOLD}</b> {L('na', 'on')}{' '}
           <b style={{ color: CHART[bet.side] }}>{FACTION_INFO[bet.side].short}</b> · {L('kurz', 'odds')} {bet.odds.toFixed(2)} → {L('výhra', 'pays')}{' '}
-          <b className="text-[#ffcc4d]">{fmt(Math.round(bet.stake * bet.odds))} {GOLD}</b>{' · '}
-          <span className="text-ash">{L('Výsledek po bitvě, v ranním hlášení. Dodávkou té straně jí ještě dnes můžete pomoct.', 'Result after the battle, in the morning report. A delivery to that side today can still help it.')}</span>
+          <b className="text-[#ffcc4d]">{fmt(Math.round(bet.stake * bet.odds))} {GOLD}</b>
         </p>
       ) : (
         <>
-          <p className="mt-0.5 leading-snug text-ash">
-            {L('Kdo dnes získá navrch? Kurz je podle předpovědi střetu a platí, jak ho vsadíte. Pak můžete výsledek „trochu postrčit“ dodávkami. Velká sázka proti straně se tam doslechne.', 'Who gets the upper hand today? Odds follow the clash forecast and are locked in when you bet. Then you can "nudge" the result with deliveries. A big bet against a side gets back to them.')}
-          </p>
           <div className="mt-1 flex flex-wrap items-center gap-1">
             <span className="text-ash">{L('Vklad', 'Stake')}:</span>
             {BETTING.stakes.map((v) => (

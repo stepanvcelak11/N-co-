@@ -10,7 +10,7 @@ import type { GameState, Resource } from '../engine/types';
 import { RESOURCES } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon } from '../art/icons';
-import { Btn, Empty, Panel, Pill, cx, fmt } from '../components/ui';
+import { Btn, Empty, InfoTip, Panel, Pill, cx, fmt } from '../components/ui';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { L, GOLD, days } from '../i18n';
@@ -44,7 +44,15 @@ function TownMarketPanel({ game }: { game: GameState }) {
           )}
         </>
       )}
-      <h3 className="pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ash">{L('Co město kupuje (cena za kus dnes)', 'What the town buys (price per piece today)')}</h3>
+      <h3 className="pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ash">
+        {L('Co město kupuje (cena za kus dnes)', 'What the town buys (price per piece today)')}
+        <InfoTip className="normal-case tracking-normal font-normal">
+          {L(
+          `Město koupí nejvýš ${TOWN.maxDemand} kusů denně, přes noc se poptávka doplní o ${TOWN.refill}. Mistrovská kvalita platí ×${TOWN.quality.MASTERWORK}, náhražka ×${TOWN.quality.SUBSTITUTE}. Šizení vynese ×${TOWN.cheat.priceMult}, ale když vás chytí, cech vybere pokutu ${Math.round(TOWN.cheat.fine * 100)} % tržby a pověst spadne. Pod ${TOWN.closedBelow} vás na trh nepustí.`,
+          `The town buys at most ${TOWN.maxDemand} pieces a day; overnight demand refills by ${TOWN.refill}. Masterwork pays ×${TOWN.quality.MASTERWORK}, substitute ×${TOWN.quality.SUBSTITUTE}. Cheating pays ×${TOWN.cheat.priceMult}, but if you are caught the guild fines you ${Math.round(TOWN.cheat.fine * 100)} % of the takings and your name drops. Below ${TOWN.closedBelow} you are barred from the market.`,
+        )}
+        </InfoTip>
+      </h3>
       <ul className="grid grid-cols-1 gap-1 desk:grid-cols-2">
         {TOWN.items.map((id) => {
           const it = CATALOG[id];
@@ -67,12 +75,6 @@ function TownMarketPanel({ game }: { game: GameState }) {
           );
         })}
       </ul>
-      <p className="text-[10px] leading-snug text-ash">
-        {L(
-          `Město koupí nejvýš ${TOWN.maxDemand} kusů denně, přes noc se poptávka doplní o ${TOWN.refill}. Mistrovská kvalita platí ×${TOWN.quality.MASTERWORK}, náhražka ×${TOWN.quality.SUBSTITUTE}. Šizení vynese ×${TOWN.cheat.priceMult}, ale když vás chytí, cech vybere pokutu ${Math.round(TOWN.cheat.fine * 100)} % tržby a pověst spadne. Pod ${TOWN.closedBelow} vás na trh nepustí.`,
-          `The town buys at most ${TOWN.maxDemand} pieces a day; overnight demand refills by ${TOWN.refill}. Masterwork pays ×${TOWN.quality.MASTERWORK}, substitute ×${TOWN.quality.SUBSTITUTE}. Cheating pays ×${TOWN.cheat.priceMult}, but if you are caught the guild fines you ${Math.round(TOWN.cheat.fine * 100)} % of the takings and your name drops. Below ${TOWN.closedBelow} you are barred from the market.`,
-        )}
-      </p>
     </Panel>
   );
 }
@@ -145,12 +147,15 @@ function SitesPanel({ game }: { game: GameState }) {
       bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2"
       right={owned.length ? <span className="font-mono text-[10px] text-ash">−{upkeep} {GOLD}{L('/den', '/day')}</span> : undefined}
     >
-      <p className="text-[10px] leading-snug text-ash tab:text-[11px]">
-        {L(
+      <div className="text-[10px] text-ash tab:text-[11px]">
+        {L('Doly, milíře a pily: každé ráno suroviny zdarma, za denní údržbu.', 'Mines, kilns and sawmills: free materials every morning, for daily upkeep.')}
+        <InfoTip>
+          {L(
           'Pasivní výroba: postavte si důl, milíř nebo pilu a každé ráno vám sám přidá suroviny do skladu, za malou denní údržbu (platí se s mzdami). Když se poblíž bojuje, ten den stojí. Každý zdroj jde rozšířit až na 3. úroveň.',
           'Passive production: build a mine, kiln or sawmill and every morning it adds materials to your store by itself, for a small daily upkeep (paid with wages). When there is fighting nearby, it stops for that day. Each site can be expanded up to level 3.',
         )}
-      </p>
+        </InfoTip>
+      </div>
       {owned.length > 0 && (
         <p className="rounded bg-[#0c1019] px-1.5 py-1 text-[10px] text-parchment">
           {L('Každé ráno', 'Every morning')}:{' '}

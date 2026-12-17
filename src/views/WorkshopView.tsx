@@ -28,7 +28,7 @@ import { TechTree } from '../components/TechTree';
 import { ItemIcon, ResourceIcon, WorkshopIcon, Coin } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { Ring } from '../art/charts';
-import { Btn, Empty, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
+import { Btn, Empty, InfoTip, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
 import { RESOURCE_COLOR, ROLE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { L, GOLD, days } from '../i18n';
 
@@ -490,20 +490,21 @@ export function WorkshopView() {
               const perDay = Math.round((cap / pd) * 10) / 10;
               const upCost = lvl < 3 ? WORKSHOP_INFO[ws].upgradeCost[lvl] : 0;
               return (
-                <p className="rounded border border-dashed border-slate-edge px-1.5 py-1 text-[10px] leading-snug text-ash tab:text-[11px]" data-tut="throughput">
-                  ⚙ {L(
-                    `${WORKSHOP_INFO[ws].name} dělá jednu dávku ${cap} ks najednou, ${CATALOG[current].short.toLowerCase()} trvají ${days(pd)} na dávku, tedy`,
-                    `${WORKSHOP_INFO[ws].name} makes one batch of ${cap} pcs at a time, ${CATALOG[current].short.toLowerCase()} take ${days(pd)} per batch, so`,
-                  )}{' '}
-                  <b className="text-parchment">~{perDay} {L('ks za den', 'pcs a day')}</b>.{' '}
-                  {L('Dávky jedné dílny jdou za sebou; různé dílny pracují souběžně.', "One workshop's batches run one after another; different workshops work at the same time.")}{' '}
-                  {lvl < 3
-                    ? L(
-                        `Rychleji: ⇧ rozšíření dílny za ${fmt(upCost)} zl. → ${WORKSHOP_CAPACITY[lvl + 1]} ks na dávku.`,
-                        `Faster: ⇧ expand the workshop for ${fmt(upCost)} g → ${WORKSHOP_CAPACITY[lvl + 1]} pcs per batch.`,
-                      )
-                    : L('Dílna je rozšířená na maximum.', 'The workshop is fully expanded.')}
-                </p>
+                <div className="text-[10px] text-ash tab:text-[11px]" data-tut="throughput">
+                  ⚙ {L('Výkon', 'Output')}: <b className="text-parchment">~{perDay} {L('ks za den', 'pcs a day')}</b>
+                  <InfoTip>
+                    {L(
+                      `${WORKSHOP_INFO[ws].name} dělá jednu dávku ${cap} ks najednou, ${CATALOG[current].short.toLowerCase()} trvají ${days(pd)} na dávku. Dávky jedné dílny jdou za sebou; různé dílny pracují souběžně.`,
+                      `${WORKSHOP_INFO[ws].name} makes one batch of ${cap} pcs at a time, ${CATALOG[current].short.toLowerCase()} take ${days(pd)} per batch. One workshop's batches run one after another; different workshops work at the same time.`,
+                    )}{' '}
+                    {lvl < 3
+                      ? L(
+                          `Rychleji: ⇧ rozšíření dílny za ${fmt(upCost)} zl. → ${WORKSHOP_CAPACITY[lvl + 1]} ks na dávku.`,
+                          `Faster: ⇧ expand the workshop for ${fmt(upCost)} g → ${WORKSHOP_CAPACITY[lvl + 1]} pcs per batch.`,
+                        )
+                      : L('Dílna je rozšířená na maximum.', 'The workshop is fully expanded.')}
+                  </InfoTip>
+                </div>
               );
             })()}
             <div className="flex flex-wrap gap-1">

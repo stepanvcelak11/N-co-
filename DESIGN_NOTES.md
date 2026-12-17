@@ -381,7 +381,16 @@ Hráč psal, že se ve hře „nic moc dělat nemusí“, každý den je stejný
 - **Balanc** (150 kampaní): balancer 4 525 → 4 763, poctivý 5 029 → 5 796, shark 6 240 → 8 727. Intrikánské strategie z rázu dne těží víc, a to je záměr.
 - **Barvy:** sytější paleta stran, zlata, stavů a sekcí, modřejší panely, výraznější hlavičky panelů se září barvy sekce a barevný nádech pozadí. Horní lišta ukazuje ráz dne a počet nesplněných úkolů.
 
-## 19. Nápady do budoucna
+## 19. Živá mapa a méně textu (13. iterace)
+
+Hráč se ztrácel v množství textu a grafů kolem mapy. Mapa teď nese většinu informací sama, a proto může být větší.
+
+- **Armády na mapě.** U fronty stojí obě armády. Počet vojáčků odpovídá živé síle (troops / 9, 2–12 postav). Štítek nad armádou ukazuje podíl síly na zítřejší střet (z `forecastBattle`) a pruh morálky (zelená / oranžová / červená). Pod armádou jsou ikony tří nejčastějších zbraní v jejím arzenálu s počtem kusů; žlutá tečka znamená, že část je od hráče. Útočník pochoduje směrem k uzlu, obránce stojí za ním.
+- **Lišta nad mapou.** Uprostřed je cíl operace, postup útoku se žlutými čárkami na hranicích dobytí a odražení a fáze dne. V rozích je počet území, příjem a podíl síly každé strany. Lišta má vlastní pruh nad krajinou, takže nepřekrývá názvy uzlů. Hlavní města mají korunku, barvy území jsou sytější.
+- **Nové rozvržení Mapy.** Mapa zabírá celou šířku. Pod ní jsou dva panely: **Hlášení** (Zpravodaj a poslední bitva) s přepínačem na **Uzel** (kliknutí na uzel ho otevře) a **Dnes** (ráz dne, úkoly, fáze, strany v jednom řádku, nejúčinnější zbraně, sázky). Na telefonu mapa vyplní obrazovku a panely jsou pod ní. Ze skládky grafů zmizely přetahovaná, měřáky živé síly, seznam území a odhad síly, protože to vše je na mapě.
+- **ⓘ místo odstavců.** Komponenta `InfoTip` schová vysvětlení za ⓘ. Je použitá u fáze bitvy, legendy mapy, sázkové kanceláře, výkonu dílny, městského trhu (pravidla i úvod), vlastních zdrojů, prodeje zpráv, dluhopisů, stráží, mistrů a výsad. Kde bylo potřeba, zůstala jedna krátká věta.
+
+## 20. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { L, num } from '../i18n';
 import { STATUS, useAccent, type StatusKind } from '../theme';
 
@@ -162,5 +162,27 @@ export function DeadlinePill({ days }: { days: number }) {
     <Pill kind={kind} solid={days <= 1} title={L('Zbývající dny do termínu', 'Days left until the deadline')}>
       ⏳ {days <= 0 ? L('dnes', 'today') : `${days} d`}
     </Pill>
+  );
+}
+
+/** Small ⓘ toggle that hides an explanation until it is asked for. */
+export function InfoTip({ children, label, className }: { children: ReactNode; label?: ReactNode; className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={cx('inline', className)}>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(!open);
+        }}
+        aria-expanded={open}
+        title={L('Vysvětlení', 'Explanation')}
+        className={cx('ml-1 inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-full px-1 align-middle text-[10px] font-semibold leading-none', open ? 'bg-brass text-coal' : 'text-brass ring-1 ring-brass/50 hover:bg-brass/15')}
+      >
+        ⓘ{label && <span className="font-normal">{label}</span>}
+      </button>
+      {open && <span className="mt-1 block rounded border border-slate-edge bg-[#0c1019] px-1.5 py-1 text-[10px] leading-snug text-ash tab:text-[11px]">{children}</span>}
+    </span>
   );
 }

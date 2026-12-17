@@ -4,6 +4,7 @@ import { PRIVILEGE, PRIVILEGE_NAME, nodesHeld, privilegeOffer } from '../engine/
 import type { GameState } from '../engine/types';
 import { CHART } from '../art/charts';
 import { STATUS } from '../theme';
+import { InfoTip } from './ui';
 import { L, isEn } from '../i18n';
 
 export function PrivilegeCard({ game }: { game: GameState }) {
@@ -42,7 +43,7 @@ export function PrivilegeCard({ game }: { game: GameState }) {
         {FACTION_INFO[o.faction].short} {L('drží', 'holds')} {o.nodes} {L('ze 7 území', 'of 7 territories')}: <b style={{ color: gold }}>+{o.stipend} {L('zl. denně', 'g a day')}</b> {L('a zakázky', 'and orders')} +{Math.round(o.priceBonus * 100)} %.
       </p>
       {!o.active && <p style={{ color: STATUS.warn }}>{L('Chybí důvěra: ještě +', 'Trust missing: another +')}{o.missingTrust} ({L('potřeba', 'need')} {PRIVILEGE.minTrust}).</p>}
-      <p className="text-ash">{L('Čím víc území vítěz drží, tím vyšší výsada. Při 6 územích ale stojí u bran hlavního města soupeře.', "The more territory the winner holds, the higher the privilege. But at 6 territories they stand at the gates of the rival's capital.")}</p>
+      <div className="text-ash">{L('Výsada roste s územím vítěze.', 'The privilege grows with the winner\'s territory.')}<InfoTip>{L('Čím víc území vítěz drží, tím vyšší výsada. Při 6 územích ale stojí u bran hlavního města soupeře.', "The more territory the winner holds, the higher the privilege. But at 6 territories they stand at the gates of the rival's capital.")}</InfoTip></div>
     </div>
   );
 }

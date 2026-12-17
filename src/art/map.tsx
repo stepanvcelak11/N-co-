@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react';
 // Illustrated campaign map: territory tint, hand-drawn terrain, node buildings
 // with owner banners, the marching army and a live weather layer.
-import { CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
-import type { Faction, GameState, NodeDef, Terrain } from '../engine/types';
+import { BATTLE, CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
+import type { Faction, GameState, ItemId, NodeDef, Terrain } from '../engine/types';
+import { ItemIcon } from './icons';
 import { L, isEn } from '../i18n';
 
 const OWN = (o: Faction | null) => (o === 'EMPIRE' ? '#dc4a3b' : o === 'ALLIANCE' ? '#2ea67d' : '#9ba4b8');
@@ -233,7 +234,97 @@ const Scenery = memo(function Scenery() {
   );
 });
 
-export function CampaignMap({ game, selected, onSelect }: { game: GameState; selected: number; onSelect: (n: number) => void }) {
+/** What a side has on the field: soldiers scale with manpower, the plate shows
+ *  tomorrow's strength, morale and the weapons in its arsenal. */
+function armyInfo(game: GameState, f: Faction) {
+  const lots = game.arsenal.filter((a) => a.owner === f && a.fqty > 0.05);
+  const total = lots.reduce((a, l) => a + l.fqty, 0);
+  const mine = lots.filter((l) => l.fromPlayer).reduce((a, l) => a + l.fqty, 0);
+  const by = new Map<ItemId, number>();
+  for (const l of lots) by.set(l.itemId, (by.get(l.itemId) ?? 0) + l.fqty);
+  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id);
+  return { total, mine, top };
+}
+
+function Soldier({ color, attack }: { color: string; attack: boolean }) {
+  return (
+    <g>
+      <path d="M0 0v-17" stroke="#c9c0aa" strokeWidth="1.4" transform={attack ? 'rotate(14)' : undefined} />
+      <path d="M0 -17l-2 -5 2 -2 2 2z" fill="#d8d0bb" transform={attack ? 'rotate(14)' : undefined} />
+      <circle cx="0" cy="-10" r="3.2" fill="#e9dcc2" stroke="#0a0d13" strokeWidth="0.8" />
+      <rect x="-4.5" y="-7" width="9" height="9" rx="2" fill={color} stroke="#0a0d13" strokeWidth="0.8" />
+    </g>
+  );
+}
+
+function Army({ game, f, x, y, power, share, attack, scale, flip }: { game: GameState; f: Faction; x: number; y: number; power?: number; share: number; attack: boolean; scale: number; flip: boolean }) {
+  const fsx = game.factions[f];
+  const color = FACTION_INFO[f].color;
+  const n = Math.max(2, Math.min(12, Math.round(fsx.troops / 9)));
+  const perRow = n > 8 ? 6 : n > 4 ? 4 : n;
+  const rows = Math.ceil(n / perRow);
+  const info = armyInfo(game, f);
+  const plateW = 116;
+  const lowMorale = fsx.morale < 40;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`} className="pointer-events-none">
+      <ellipse cx="0" cy="4" rx={perRow * 7 + 10} ry="7" fill={color} opacity="0.22" />
+      <g className={attack ? 'animate-[march_1s_ease-in-out_infinite_alternate]' : undefined} opacity={lowMorale ? 0.75 : 1}>
+        {Array.from({ length: n }, (_, i) => {
+          const r = Math.floor(i / perRow);
+          const c = i % perRow;
+          const inRow = Math.min(perRow, n - r * perRow);
+          const sx = (c - (inRow - 1) / 2) * 13 + (r % 2 ? 4 : 0);
+          const sy = -(rows - 1 - r) * 9;
+          return (
+            <g key={i} transform={`translate(${sx} ${sy})${flip ? ' scale(-1 1)' : ''}`}>
+              <Soldier color={color} attack={attack} />
+            </g>
+          );
+        })}
+      </g>
+      {/* plate */}
+      <g transform={`translate(0 ${-rows * 9 - 34})`}>
+        <rect x={-plateW / 2} y="-14" width={plateW} height="27" rx="5" fill="#0a0d13" opacity="0.88" stroke={color} strokeWidth="1.5" />
+        <text x={-plateW / 2 + 6} y="-1" fontSize="12" fontWeight="700" fill={color} fontFamily="Georgia, serif">
+          {attack ? '⚔' : '🛡'} {FACTION_INFO[f].short}
+        </text>
+        <text x={plateW / 2 - 6} y="-1" fontSize="12" textAnchor="end" fill="#f2e8cf" fontFamily="ui-monospace, monospace" fontWeight="700">
+          {power !== undefined ? `${Math.round(share * 100)} %` : `${Math.round(fsx.troops)}`}
+        </text>
+        {/* morale bar */}
+        <rect x={-plateW / 2 + 6} y="4" width={plateW - 12} height="4" rx="2" fill="#1e2739" />
+        <rect x={-plateW / 2 + 6} y="4" width={((plateW - 12) * Math.max(0, Math.min(100, fsx.morale))) / 100} height="4" rx="2" fill={lowMorale ? '#ff5f4f' : fsx.morale < 65 ? '#ffae3d' : '#3fd68f'} />
+      </g>
+      {/* weapons carried */}
+      {info.total > 0.5 && (
+        <g transform={`translate(0 ${12})`}>
+          <rect x={-(info.top.length * 9 + 22)} y="-1" width={info.top.length * 18 + 44} height="18" rx="9" fill="#0a0d13" opacity="0.8" />
+          {info.top.map((id, i) => (
+            <g key={id} transform={`translate(${-(info.top.length * 9 + 18) + i * 18} 0)`}>
+              <ItemIcon id={id} size={17} />
+            </g>
+          ))}
+          <text x={info.top.length * 9 + 18} y="12" textAnchor="end" fontSize="11" fill="#e8b04a" fontFamily="ui-monospace, monospace">
+            {Math.round(info.total)}
+          </text>
+          {info.mine > 0.5 && <circle cx={info.top.length * 9 + 20} cy="1" r="3.5" fill="#ffcc4d" stroke="#0a0d13" />}
+        </g>
+      )}
+    </g>
+  );
+}
+
+function Crown({ color }: { color: string }) {
+  return (
+    <g>
+      <path d="M-11 0l-2-12 7 6 6-10 6 10 7-6-2 12z" fill="#ffcc4d" stroke="#0a0d13" strokeWidth="1.2" />
+      <circle cx="0" cy="-4" r="2.4" fill={color} />
+    </g>
+  );
+}
+
+export function CampaignMap({ game, selected, onSelect, power, hud }: { game: GameState; selected: number; onSelect: (n: number) => void; power?: Record<Faction, number>; hud?: { title: string; sub?: string } }) {
   const ref = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -256,14 +347,27 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
   const dir = CAPITAL[op.attacker] < op.nodeId ? -1 : 1;
   const from: NodeDef = NODES[Math.max(0, Math.min(6, op.nodeId + dir))];
   const progress = (op.progress + 100) / 200; // 0..1, 1 = at the gates
-  const ax = from.x + (front.x - from.x) * (0.25 + progress * 0.55);
-  const ay = from.y + (front.y - from.y) * (0.25 + progress * 0.55);
+  const t = 0.3 + progress * 0.4;
+  const ax = from.x + (front.x - from.x) * t;
+  const ay = from.y + (front.y - from.y) * t;
+  const defender: Faction = op.attacker === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+  const back = NODES[Math.max(0, Math.min(6, op.nodeId - dir))];
+  const dx0 = back.id === op.nodeId ? -(from.x - front.x) : back.x - front.x;
+  const dy0 = back.id === op.nodeId ? 0 : back.y - front.y;
+  const clampX = (x: number) => Math.max(70, Math.min(W - 70, x));
+  const clampY = (y: number) => Math.max(110, Math.min(H - 34, y));
+  const defX = clampX(front.x + dx0 * 0.42);
+  const defY = clampY(front.y + dy0 * 0.42 + 26);
+  const totalPower = power ? Math.max(1, power.EMPIRE + power.ALLIANCE) : 1;
   // How many viewBox units one CSS pixel covers: on a phone the 1000-wide map can be ~350 px.
   const unit = W / Math.max(1, width || W);
   const small = 15 / unit < MIN_LABEL_PX;
   const fs = small ? Math.min(34, MIN_LABEL_PX * unit) : 15;
+  const armyScale = small ? Math.min(2.1, Math.max(1, unit * 0.62)) : 1;
+  const hudScale = small ? Math.min(1.7, Math.max(1, unit * 0.62)) : 1;
+  const band = Math.round(50 * hudScale);
   return (
-    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-full w-full tab:h-auto desk:h-full" role="img" aria-label={L('Taktická mapa', 'Tactical map')}>
+    <svg ref={ref} viewBox={`0 ${-band} ${W} ${H + band}`} className="block h-auto max-h-[78vh] w-full desk:h-full desk:max-h-none desk:![aspect-ratio:auto]" style={{ aspectRatio: `${W} / ${H + band}` }} role="img" aria-label={L('Taktická mapa', 'Tactical map')}>
       <defs>
         <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1a1e24" />
@@ -284,6 +388,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
           <path d="M0 0v10" stroke="#2ea67d" strokeWidth="1.2" opacity="0.25" />
         </pattern>
       </defs>
+      <rect y={-band} width={W} height={band} fill="#0a0d13" />
       <rect width={W} height={H} fill="url(#land)" />
       {/* territory */}
       {bands.map(({ n, x0, x1 }) => {
@@ -291,7 +396,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
         if (!o) return null;
         return (
           <g key={n.id}>
-            <rect x={x0} y="0" width={x1 - x0} height={H} fill={OWN(o)} opacity="0.09" />
+            <rect x={x0} y="0" width={x1 - x0} height={H} fill={OWN(o)} opacity="0.16" />
             <rect x={x0} y="0" width={x1 - x0} height={H} fill={o === 'EMPIRE' ? 'url(#hatchE)' : 'url(#hatchA)'} />
           </g>
         );
@@ -319,6 +424,11 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
             <g transform="translate(30 -40)">
               <Banner color={OWN(owner)} front={isFront} />
             </g>
+            {(n.id === CAPITAL.EMPIRE || n.id === CAPITAL.ALLIANCE) && (
+              <g transform="translate(-2 -52) scale(1.2)">
+                <Crown color={FACTION_INFO[n.id === CAPITAL.EMPIRE ? 'EMPIRE' : 'ALLIANCE'].color} />
+              </g>
+            )}
             <g transform={`translate(0 ${below ? 30 + (fs - 15) * 0.6 : -78 - (fs - 15) * 0.9})`}>
               {(() => {
                 const label = small ? SHORT[n.id] ?? n.name : n.name;
@@ -339,21 +449,10 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
           </g>
         );
       })}
-      {/* marching army */}
-      {fighting && (
-        <g transform={`translate(${ax} ${ay})`} className="pointer-events-none">
-          <path d={`M0 0L${(front.x - ax) * 0.55} ${(front.y - ay) * 0.55}`} stroke={FACTION_INFO[op.attacker].color} strokeWidth="5" strokeLinecap="round" opacity="0.85" markerEnd="" />
-          <g className="animate-[march_1s_ease-in-out_infinite_alternate]">
-            {[-12, 0, 12].map((dx, i) => (
-              <g key={i} transform={`translate(${dx} ${i === 1 ? -6 : 0})`}>
-                <path d="M0 0v-16" stroke="#c9c0aa" strokeWidth="1.4" />
-                <path d="M0 -16l-2 -5 2 -2 2 2z" fill="#c9c0aa" />
-                <rect x="-4" y="-6" width="8" height="8" rx="2" fill={FACTION_INFO[op.attacker].color} stroke="#0a0d13" />
-              </g>
-            ))}
-          </g>
-        </g>
-      )}
+      {/* armies: the defender holds behind the front, the attacker marches on it */}
+      {fighting && <path d={`M${ax} ${ay}L${front.x + (ax - front.x) * 0.25} ${front.y + (ay - front.y) * 0.25}`} stroke={FACTION_INFO[op.attacker].color} strokeWidth="6" strokeLinecap="round" strokeDasharray="2 9" opacity="0.9" className="pointer-events-none animate-[dash_1s_linear_infinite]" />}
+      <Army game={game} f={defender} x={defX} y={defY} power={power?.[defender]} share={(power?.[defender] ?? 0) / totalPower} attack={false} scale={armyScale} flip={dir > 0} />
+      <Army game={game} f={op.attacker} x={clampX(ax)} y={clampY(ay + 26)} power={power?.[op.attacker]} share={(power?.[op.attacker] ?? 0) / totalPower} attack={fighting} scale={armyScale} flip={dir < 0} />
       {fighting && (
         <g transform={`translate(${front.x - 4} ${front.y - 64})`} className="pointer-events-none animate-[clash_0.9s_ease-in-out_infinite]">
           <path d="M-12 12L12 -12M12 12L-12 -12" stroke="#f5e3bd" strokeWidth="4" strokeLinecap="round" />
@@ -362,8 +461,10 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
       )}
       <WeatherLayer weather={game.weather} />
       <rect width={W} height={H} fill="url(#vignette)" className="pointer-events-none" />
+      {/* HUD: who is winning the operation, at a glance */}
+      <MapHud game={game} power={power} hud={hud} scale={hudScale} top={-band} />
       {/* compass */}
-      <g transform={`translate(${W - 72} ${H - 46})`} opacity="0.6">
+      <g transform={`translate(${W - 34} 40)`} opacity="0.5">
         <circle r="16" fill="none" stroke="#e8b04a" />
         <path d="M0 -14l4 14-4-3-4 3z" fill="#e8b04a" />
         <text y="-20" textAnchor="middle" fontSize="10" fill="#e8b04a">
@@ -371,5 +472,55 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
         </text>
       </g>
     </svg>
+  );
+}
+
+/** Top-of-map strip: territory count per side, the operation's tug-of-war and today's phase. */
+function MapHud({ game, power, hud, scale, top }: { game: GameState; power?: Record<Faction, number>; hud?: { title: string; sub?: string }; scale: number; top: number }) {
+  const op = game.operation;
+  const E = FACTION_INFO.EMPIRE.color;
+  const A = FACTION_INFO.ALLIANCE.color;
+  const dirE = op.attacker === 'EMPIRE' ? 1 : -1;
+  const pct = 50 + (dirE * op.progress) / 2; // share of the bar held by the Empire
+  const w = 270;
+  const e = game.nodeOwner.filter((o) => o === 'EMPIRE').length;
+  const a = game.nodeOwner.filter((o) => o === 'ALLIANCE').length;
+  const income = (f: Faction) => NODES.reduce((s, n) => s + (game.nodeOwner[n.id] === f ? n.income : 0), 0);
+  const tp = power ? Math.max(1, power.EMPIRE + power.ALLIANCE) : 0;
+  return (
+    <g className="pointer-events-none" fontFamily="Georgia, serif">
+      <g transform={`translate(${W / 2} ${top + 2}) scale(${scale}) translate(${-w / 2} 0)`}>
+        <text x={w / 2} y="15" textAnchor="middle" fontSize="13" fontWeight="700" fill="#e8b04a">
+          {hud?.title}
+        </text>
+        <rect x="0" y="22" width={w} height="10" rx="5" fill={A} />
+        <rect x="0" y="22" width={(w * pct) / 100} height="10" rx="5" fill={E} />
+        <rect x={(w * pct) / 100 - 1.5} y="19" width="3" height="16" fill="#f2e8cf" />
+        {[50 - BATTLE.winThreshold / 2, 50 + BATTLE.winThreshold / 2].map((p) => (
+          <rect key={p} x={(w * p) / 100} y="22" width="1" height="10" fill="#e8b04a" opacity="0.8" />
+        ))}
+        {hud?.sub && (
+          <text x={w / 2} y="46" textAnchor="middle" fontSize="10.5" fill="#9ba4b8">
+            {hud.sub}
+          </text>
+        )}
+      </g>
+      {/* territory and income, one corner per side */}
+      {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => {
+        const left = f === 'EMPIRE';
+        const c = left ? E : A;
+        return (
+          <g key={f} transform={`translate(${left ? 6 : W - 6} ${top + 4}) scale(${scale})`}>
+            <rect x={left ? 0 : -162} y="0" width="162" height="40" rx="6" fill={c} fillOpacity="0.12" stroke={c} strokeOpacity="0.7" />
+            <text x={left ? 8 : -154} y="16" fontSize="12" fontWeight="700" fill={c}>
+              {FACTION_INFO[f].short} · {left ? e : a}/7
+            </text>
+            <text x={left ? 8 : -154} y="32" fontSize="10.5" fill="#c9c0aa" fontFamily="ui-monospace, monospace">
+              +{income(f)}{L(' zl./den', ' g/day')}{tp ? ` · ${L('síla', 'power')} ${Math.round(((power?.[f] ?? 0) / tp) * 100)}%` : ''}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }

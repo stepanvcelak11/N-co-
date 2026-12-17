@@ -30,7 +30,7 @@ import { useGame } from '../store/gameStore';
 import { Coin, ResourceIcon, WorkshopIcon } from '../art/icons';
 import { MasterAvatar } from '../art/portraits';
 import { CHART, LedgerChart } from '../art/charts';
-import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
+import { Btn, Empty, InfoTip, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
 import { SITES, SITE_MAX, siteHalted, siteLevel } from '../engine/sites';
@@ -411,7 +411,7 @@ function Guards({ game }: { game: GameState }) {
             </li>
           ))}
         </ul>
-        <p className="mt-0.5 text-ash">{L('Stráž se hodí hlavně, když máte plný sklad nebo vysoké podezření (hrozí obléhání dílny). Jinak je to jen mzda navíc.', 'Guards pay off mainly when your warehouse is full or suspicion is high (a siege of the workshop looms). Otherwise they are just extra wages.')}</p>
+        <div className="mt-1 text-[10px] text-ash">{L('K čemu to je', 'What it is for')}<InfoTip>{L('Stráž se hodí hlavně, když máte plný sklad nebo vysoké podezření (hrozí obléhání dílny). Jinak je to jen mzda navíc.', 'Guards pay off mainly when your warehouse is full or suspicion is high (a siege of the workshop looms). Otherwise they are just extra wages.')}</InfoTip></div>
       </div>
     </div>
   );
@@ -436,7 +436,7 @@ function Staff({ game }: { game: GameState }) {
         {game.masterPool.length ? <ul className="space-y-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>{L('Nikdo nečeká.', "Nobody is waiting.")}</Empty>}
       </div>
       <Guards game={game} />
-      <p className="text-[10px] text-ash">{L('Mistr dává šanci zkrátit výrobu o den a v Rýsovně zkrátí vývoj receptů své dílny. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).', 'A master gives a chance to cut production by a day and shortens recipe research for their workshop. Sabotage for a side they sympathise with costs 20 loyalty; below 15 they flee and give you away (+30 suspicion).')}</p>
+      <div className="mt-1 text-[10px] text-ash">{L('K čemu to je', 'What it is for')}<InfoTip>{L('Mistr dává šanci zkrátit výrobu o den a v Rýsovně zkrátí vývoj receptů své dílny. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).', 'A master gives a chance to cut production by a day and shortens recipe research for their workshop. Sabotage for a side they sympathise with costs 20 loyalty; below 15 they flee and give you away (+30 suspicion).')}</InfoTip></div>
     </div>
   );
 }
