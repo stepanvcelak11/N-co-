@@ -10,6 +10,8 @@ export interface LedgerLook {
 const RULES: [RegExp, string, string][] = [
   [/^(Impérium|Empire):/, '📦', CHART.EMPIRE],
   [/^(Aliance|Alliance):/, '📦', CHART.ALLIANCE],
+  [/^(Městský trh|Town market)/, '🏘', '#4cc3b0'],
+  [/Pokuta cechu|Guild fine/, '⚖', '#e5584a'],
   [/^(Mzdy|Wages)/, '👷', '#f08a3c'],
   [/^Nákup:|Spekulativní nákup|Palivo|^Purchase:|Speculative purchase|Fuel/, '🛒', '#9fb4c8'],
   [/^(Nádeník|Labourer)/, '🧺', '#9fb4c8'],

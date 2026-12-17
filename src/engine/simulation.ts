@@ -34,6 +34,7 @@ import {
 } from './espionage';
 import { getEvent, rollEvent } from './events';
 import { mutApplyScenario } from './scenarios';
+import { mutSellToTown, mutTownDay } from './town';
 import { DIFFICULTY, diff } from './difficulty';
 import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
@@ -686,6 +687,15 @@ export function sabotageRival(state: GameState): ActionResult {
   });
 }
 
+/** Městský trh: sell to the townsfolk (no effect on the war). `cheat` = lighter weight / passed-off goods. */
+export function sellToTown(state: GameState, lotId: number, cheat = false): ActionResult {
+  return act(state, (d) => {
+    const r = mutSellToTown(d, lotId, cheat);
+    chron(d, 'TRADE', r.text, r.caught ? 'bad' : r.cheat ? 'warn' : 'good');
+    return r.text;
+  });
+}
+
 export function sellToBlackMarket(state: GameState, lotId: number): ActionResult {
   return act(state, (d) => {
     const msg = mutBlackMarketSell(d, lotId);
@@ -1089,6 +1099,7 @@ export function endDay(state: GameState): ActionResult {
     if (made) chron(s, 'TRADE', made, (made.includes('Stojí') || made.includes('Idle:')) ? 'warn' : 'good');
     const shop = mutLabourerShop(s);
     if (shop) chron(s, 'TRADE', shop, 'neutral');
+    mutTownDay(s);
   }
   if (!s.ending && s.day <= s.maxDays) {
     const created = mutGenerateContracts(s);

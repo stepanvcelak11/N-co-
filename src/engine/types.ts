@@ -24,6 +24,15 @@ export type ItemId =
   | 'winter_gear'
   | 'cipher_wheels';
 
+export interface TownMarket {
+  /** 0–100. Honest sales raise it, cheating (even unnoticed) lowers it. */
+  rep: number;
+  /** Pieces the town still buys today. */
+  demand: number;
+  /** Recent cheating; every cheat makes the next one riskier. Fades overnight. */
+  heat: number;
+}
+
 export type Quality = 'STANDARD' | 'MASTERWORK' | 'SUBSTITUTE';
 export type Sabotage = 'NONE' | 'BRITTLE_ALLOY' | 'OFF_BALANCE' | 'BACKDOOR_FLAW';
 
@@ -321,6 +330,8 @@ export interface GameState {
   labourer?: Labourer;
   /** Levels (0–3) of owned material sites. */
   sites?: Partial<Record<Resource, number>>;
+  /** Town market: civilians' trust in your goods and how much they still buy today. */
+  town?: TownMarket;
   /** War balance per day (−1 Aliance … +1 Impérium), for the balance chart. */
   balanceLog?: { day: number; v: number }[];
   /** Player's own plan / notes (Zápisník). Pure UI data, the engine never reads it. */

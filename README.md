@@ -9,7 +9,7 @@ Landscape-first pro mobil, tablet i PC, plně offline. Česky i anglicky (přep�
 ```bash
 npm install
 npm run dev       # vývojový server
-npm test          # Vitest: simulační jádro (92 testů)
+npm test          # Vitest: simulační jádro (99 testů)
 npm run build     # typecheck + produkční build s PWA service workerem
 npm run balance   # 150 simulovaných kampaní se skriptovanými boty (report do konzole)
 npm run icons     # znovu vygeneruje PNG ikony PWA

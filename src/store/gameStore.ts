@@ -190,7 +190,11 @@ export const useGame = create<Store>()(
           set({ game: r.state });
           if (r.state.ending && !prevEnding) recordHall(r.state);
           sound.play(okSound);
-          if (r.message) get().toast(r.message, 'good');
+          if (r.message) {
+            // A risky deal that went wrong (caught cheating, ...) is logged with a 'bad' tone: show it as such.
+            const last = r.state.chronicle[r.state.chronicle.length - 1];
+            get().toast(r.message, last?.text === r.message && last.tone === 'bad' ? 'bad' : 'good');
+          }
           if (r.state.ending && !prevEnding) {
             sound.play('gong');
             haptics.play('ending');

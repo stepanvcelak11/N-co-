@@ -329,7 +329,16 @@ Zpětná vazba hráče a co jsem s ní udělal:
 - **Jazyk nikdy nemění průběh hry.** Náhodný výběr se nesmí volat uvnitř obou jazykových variant (jinak by se RNG posunul dvakrát). Test `english.test.ts` odehraje hry v angličtině, hledá zbylou češtinu a porovná otisk hry (RNG, den, zlato) s českou verzí.
 - Kód, který dřív porovnával české texty (barva účetních položek, štítky dopadů událostí, kontrola nákupu v průvodci), zná i anglické tvary.
 
-## 16. Nápady do budoucna
+## 16. Městský trh (10. iterace)
+- **Proč:** hráč s vyrovnanou válkou neměl peníze a jediná cesta k nim vedla přes dodávky, které válku hýbou. Městský trh (Manufaktura › Sklad) je příjem, který **válku nemění**: zboží kupují měšťané, ne armády.
+- **Co město kupuje:** jen běžné zbraně a zásoby (čepele, halapartny, těžké kuše, polní masti, zimní výstroj). Nejvýš 8 kusů denně, přes noc se poptávka doplní o 4.
+- **Cena:** 55 % základní ceny × kvalita (mistrovská 1,4, náhražka 0,7) × pověst (0,7 při 0, 1,0 při 60, 1,2 při 100). Poctivý prodej je záměrně o něco levnější než černý trh, který ale zbraně posílá na frontu a zvedá podezření.
+- **Pověst ve městě** začíná na 60. Poctivý prodej +2, nepozorované šizení −4, přes noc se vrací o bod k 60. Pod 20 cech hráče na trh nepustí, dokud se pověst nevrátí.
+- **Šizení** (lehčí váha, náhražka za standard): ×1,35 ceny. Riziko odhalení 12 % + 8 % za každý nedávný podvod (paměť trhu slábne přes noc na 70 %), sabotované zboží +15 % a je šizením vždy. Odhalení = pokuta cechu 50 % utržené částky a pověst −18 (sabotáž −25).
+- Poradce na konci dne upozorní na trh, když je pokladna tenká a ve skladu leží zboží, které město koupí. Účetní položky mají ikonu 🏘 (trh) a ⚖ (pokuta).
+- Testy: `town.test.ts` (příjem a pověst, denní limit, nákup jen civilního zboží, rostoucí riziko, pokuta, sabotáž, zavřený trh, noční doplnění, válka beze změny).
+
+## 17. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

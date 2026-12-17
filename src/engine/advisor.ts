@@ -6,6 +6,7 @@ import type { Faction, GameState } from './types';
 import { WORKSHOPS } from './types';
 import { WORKSHOP_INFO } from './catalog';
 import { TECH, techState, workshopOpen } from './tech';
+import { townOpen, townQty } from './town';
 import { L } from '../i18n';
 
 export interface WarTension {
@@ -71,6 +72,8 @@ export function dayChecklist(s: GameState): CheckItem[] {
       text: L(`Podepsaná zakázka ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].name}, chybí ${missing}) dnes propadne: důvěra −${penalty.toFixed(0)}${trust - penalty <= 0 ? ' → POPRAVA' : ''}.`, `The signed ${FACTION_INFO[c.faction].short} order (${CATALOG[c.itemId].name}, ${missing} missing) lapses today: trust −${penalty.toFixed(0)}${trust - penalty <= 0 ? ' → EXECUTION' : ''}.`),
     });
   }
+  if (s.gold < wages * 2 && townOpen(s) && s.stock.some((l) => townQty(s, l) > 0))
+    out.push({ level: 'warn', text: L('Pokladna je tenká — část zboží ze skladu koupí měšťané na městském trhu (Manufaktura › Sklad). Válku to nehne.', 'The treasury is thin — townsfolk will buy some of your stock at the town market (Manufactory › Stock). It does not move the war.') });
   const expressReady = s.contracts.filter((c) => c.express && s.stock.some((l) => l.itemId === c.itemId));
   for (const c of expressReady) out.push({ level: 'warn', text: L(`Expres pro ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].short}) můžete splnit ze skladu za +50 %.`, `You can fill the express order for ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].short}) from stock for +50 %.`) });
   const idle = WORKSHOPS.filter((w) => workshopOpen(s, w) && s.workshops[w].queue.length === 0 && s.day >= s.workshops[w].blockedUntil);
