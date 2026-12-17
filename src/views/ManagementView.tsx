@@ -1,4 +1,5 @@
-import { NODE_KEYS, PATHS, PATH_BY_ID, SKILL_BY_ID, pathSteps, pointsLeft } from '../engine/skills';
+import { PATH_BY_ID, SKILL_BY_ID, pointsLeft } from '../engine/skills';
+import { SkillTreeMini } from './SkillsView';
 import { diff } from '../engine/difficulty';
 import { useState } from 'react';
 import { RESOURCE_INFO } from '../engine/catalog';
@@ -300,10 +301,12 @@ function Staff({ game }: { game: GameState }) {
           {L('mzdy', 'wages')} {crew} · {L('nájem', 'rent')} {ECONOMY.workshopRent}
         </div>
       </div>
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => setView('skills')}
-        className="flex flex-1 flex-col justify-center gap-1 rounded border p-2 text-left hover:brightness-110"
+        onKeyDown={(e) => e.key === 'Enter' && setView('skills')}
+        className="flex min-h-0 flex-1 cursor-pointer flex-col justify-center gap-1 overflow-hidden rounded border p-2 text-left hover:brightness-110"
         style={{ borderColor: `${focus?.color ?? '#f27ad0'}88`, background: `${focus?.color ?? '#f27ad0'}14` }}
       >
         <span className="font-display text-sm" style={{ color: focus?.color ?? '#f27ad0' }}>
@@ -317,29 +320,9 @@ function Staff({ game }: { game: GameState }) {
             ⧗ {L('Učíte se', 'Learning')}: {SKILL_BY_ID[t.id].name} · {t.daysLeft} {L('d', 'd')}
           </span>
         ))}
-        <span className="flex flex-1 flex-col justify-around gap-1">
-          {PATHS.map((p) => {
-            const n = pathSteps(game, p.id);
-            return (
-              <span key={p.id} className="flex items-center gap-2 text-[11px] tab:text-xs">
-                <span className="w-5 text-center text-base" aria-hidden>
-                  {p.icon}
-                </span>
-                <span className="w-24 truncate font-semibold" style={{ color: n ? p.color : '#d2be96' }}>
-                  {p.name}
-                </span>
-                <span className="flex flex-1 gap-1">
-                  {NODE_KEYS.map((k, i) => (
-                    <span key={k} className="h-2.5 flex-1 rounded-sm" style={{ background: i < n ? p.color : `${p.color}22` }} />
-                  ))}
-                </span>
-                <span className="w-7 text-right font-mono text-parchment">{n}/9</span>
-              </span>
-            );
-          })}
-        </span>
+        <SkillTreeMini game={game} />
         <span className="text-[11px] text-ash">{L('Otevřít Strom dovedností ›', 'Open the Skill tree ›')}</span>
-      </button>
+      </div>
     </div>
   );
 }

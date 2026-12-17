@@ -718,3 +718,28 @@ export function SkillsView() {
     </div>
   );
 }
+
+/** Non-interactive thumbnail of the whole tree (Management card). */
+export function SkillTreeMini({ game }: { game: GameState }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const upd = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    upd();
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const s = Math.min(size.w, size.h) / (WORLD * 0.96);
+  return (
+    <div ref={box} className="pointer-events-none relative min-h-[140px] flex-1 overflow-hidden" aria-hidden>
+      {s > 0 && (
+        <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${(size.w - WORLD * s) / 2}px, ${(size.h - WORLD * s) / 2}px) scale(${s})` }}>
+          <TreeWorld game={game} sel={null} names={false} onPick={() => {}} />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -91,12 +91,23 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
   const c = RESOURCE_COLOR[r];
   return (
     <li
-      className="flex max-h-[120px] min-h-[64px] flex-1 items-center gap-2 rounded border px-2 py-1.5 text-[11px] tab:text-xs"
+      className="relative flex max-h-[120px] min-h-[64px] flex-1 items-center gap-2 overflow-hidden rounded-md border px-2 py-1.5 text-[11px] tab:text-xs"
       title={def.flavor}
-      style={{ borderColor: lvl ? `${c}77` : '#6b4e2c', background: lvl ? `${c}12` : '#1a1009', boxShadow: `inset 4px 0 0 ${lvl ? c : '#6b4e2c'}` }}
+      style={{
+        borderColor: lvl ? `${c}aa` : '#6b4e2c',
+        background: `radial-gradient(ellipse at 15% 50%, ${c}${lvl ? '38' : '14'}, transparent 60%), linear-gradient(180deg, #2a1c10, #1a1009)`,
+        boxShadow: `inset 4px 0 0 ${lvl ? c : '#6b4e2c'}, ${lvl && !halted ? `0 0 14px -6px ${c}` : '0 3px 8px -6px #000'}`,
+      }}
     >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded tab:h-14 tab:w-14" style={{ background: `${c}22` }}>
-        <ResourceIcon id={r} size={36} />
+      <span className="pointer-events-none absolute -right-3 top-1/2 -translate-y-1/2 opacity-[0.09]" aria-hidden>
+        <ResourceIcon id={r} size={110} />
+      </span>
+      <span
+        className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full tab:h-14 tab:w-14"
+        style={{ background: `radial-gradient(circle at 35% 30%, ${c}66, #1a1009 75%)`, boxShadow: `0 0 0 2px #0d0804, 0 0 0 3px ${lvl ? c : '#6b4e2c'}, inset 0 2px 3px #fff3`, filter: lvl ? undefined : 'saturate(.5)' }}
+      >
+        <ResourceIcon id={r} size={34} />
+        {lvl > 0 && !halted && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 animate-pulse rounded-full border border-[#0d0804]" style={{ background: c }} />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-[13px] text-parchment tab:text-sm">{def.name}</span>

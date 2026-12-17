@@ -39,7 +39,13 @@ function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; bloc
   const hot = active && !blocked;
   const gid = `hearth-${ws}`;
   return (
-    <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-edge bg-[#1a1009] tab:h-14 tab:w-14">
+    <div
+      className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full tab:h-16 tab:w-16"
+      style={{
+        background: `radial-gradient(circle at 50% 35%, ${WORKSHOP_COLOR[ws]}${hot ? '55' : '2a'}, #120b06 78%)`,
+        boxShadow: `0 0 0 2px #0d0804, 0 0 0 3px ${WORKSHOP_COLOR[ws]}${hot ? '' : '77'}, inset 0 2px 3px #fff2, inset 0 -6px 10px #000a${hot ? `, 0 0 18px -2px ${WORKSHOP_COLOR[ws]}` : ''}`,
+      }}
+    >
       <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full" aria-hidden>
         <defs>
           <radialGradient id={gid} cx="50%" cy="100%" r="70%">
@@ -59,7 +65,7 @@ function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; bloc
           <ellipse cx="28" cy="54" rx="18" ry="4" fill="#4a3420" />
         )}
       </svg>
-      <WorkshopIcon id={ws} size={30} className={cx('relative', !active && 'opacity-50 grayscale')} />
+      <WorkshopIcon id={ws} size={34} className={cx('relative drop-shadow-[0_2px_2px_#000]', !active && 'opacity-80 saturate-50')} />
       {blocked && <div className="absolute inset-0 grid place-items-center rounded-md bg-empire/40 text-lg">⛓</div>}
     </div>
   );

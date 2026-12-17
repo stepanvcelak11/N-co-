@@ -515,7 +515,18 @@ Hráč: „ať jde stavět více zaměření najednou“, „ať to vypadá jako
 - **„✦ Dovednosti“ pruh** v Manufaktuře (dávka, fronta, rychlé ruce, úspora surovin, mistrovská šance, vývoj), na Městském trhu (poptávka, ceny, šizení, zdroje) a na Pultu zpravodajství (důvěra, smlouvání, zakázky, odhalení, podezření). Ukazuje skutečné součty a klepnutím otevře strom.
 - Úklid po mistrech: karta dílny místo „Bez mistra — najměte ve Správě“ ukazuje velikost dávky a obsazenost fronty, Rýsovna odkazuje na cestu Vynálezce. Odznak Dovedností rozlišuje „Nic se neučíte“ a „Volné učební místo“.
 
-## 28. Nápady do budoucna
+## 28. Vizuální přestavba: mosaz, medailony, pečeť (22. iterace)
+Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“. Cíl: aby hra vypadala jako vybavený velitelský stůl, ne jako tmavé tabulky.
+- **Panely** (`Panel`, třídy `.frame`, `.plaque`, `.gem`): mosazné lemování s tmavou spárou, nýty ve všech čtyřech rozích, vnitřní vinětace a stín. Hlavička je kovový štítek tónovaný barvou sekce, s drahokamem vlevo, rytým nadpisem a zářící linkou pod sebou. Karty uvnitř dostaly jemné vystouplé hrany.
+- **Tlačítka:** mosazná jsou vypouklá (gradient, světlá hrana nahoře, tmavá dole), běžná jako leštěné dřevo, barevná mají reliéf. **Přepínače** jsou zapuštěná lišta, aktivní volba svítí barvou.
+- **Levý sloupec** (`.rail`, `.medal`): kožený pruh s kulatými medailony v barvě sekce; aktivní medailon je rozsvícený a září, řádek má barevný přechod a světelný pruh.
+- **Horní lišta** (`.topbar`): den jako mosazná destička s velkým číslem, pokladna jako vypouklá mince, **„Ukončit den ▶“ jako zlatá pečeť**.
+- **Správa:** místo osmi prázdných pruhů živý náhled celého stromu dovedností (`SkillTreeMini`).
+- **Dílny** mají kulaté rozpálené výhně v barvě dílny, **zdroje surovin** kulaté medailony, barevnou záři a velký vodoznak suroviny; běžící zdroj bliká.
+- **Frakce** mají v hlavičce erb (👑 Impérium, 🕊 Aliance) a štítek tónovaný jejich barvou.
+- **Okna** (Modal) mají rám s nýty, rozmazané pozadí a příletovou animaci; **oznámení** mají zářící kulatou ikonu a barevný přechod.
+
+## 29. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

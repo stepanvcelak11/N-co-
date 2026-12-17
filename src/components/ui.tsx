@@ -12,32 +12,30 @@ export function Panel({ title, right, children, className, bodyClass, accent, ic
   const section = useAccent();
   const a = accent ?? section ?? '#e8b04a';
   return (
-    <section
-      className={cx('wood flex min-h-0 flex-col rounded border border-[#6b4e2c]', className)}
-      style={{ boxShadow: `inset 0 0 0 1px #00000066, inset 0 0 0 3px #3a2817, 0 0 0 1px #0d0804, 0 8px 18px -10px #000` }}
-    >
+    <section className={cx('frame flex min-h-0 flex-col rounded-md', className)} style={{ ['--acc' as string]: a }}>
       {title !== undefined && (
-        <header className="wood-band flex shrink-0 items-center justify-between gap-2 rounded-t-[3px] px-2 py-1 tab:px-3 tab:py-1.5" style={{ boxShadow: `inset 0 -2px 0 #8a6a3a, inset 3px 0 0 ${a}` }}>
-          <h2 className="flex min-w-0 items-center gap-1.5 truncate font-display text-[13px] font-bold tracking-wide tab:text-[15px]" style={{ color: '#f2c96b' }}>
+        <header className="plaque z-[2] flex shrink-0 items-center justify-between gap-2 rounded-t-md px-2 py-1 tab:px-3 tab:py-1.5" style={{ ['--acc-glow' as string]: `${a}77` }}>
+          <h2 className="plaque-title flex min-w-0 items-center gap-1.5 truncate font-display text-[13px] font-bold tab:text-[16px]">
+            <span className="gem" aria-hidden />
             {icon && <span className="shrink-0 text-sm leading-none">{icon}</span>}
             <span className="truncate">{title}</span>
           </h2>
           {right}
         </header>
       )}
-      <div className={cx('min-h-0 flex-1', bodyClass ?? 'p-2 tab:p-3')}>{children}</div>
+      <div className={cx('frame-body min-h-0 flex-1', title !== undefined && 'pt-1', bodyClass ?? 'p-2 tab:p-3')}>{children}</div>
     </section>
   );
 }
 
 type BtnVariant = 'brass' | 'ghost' | 'danger' | 'empire' | 'alliance' | 'warn';
 const btnStyles: Record<BtnVariant, string> = {
-  brass: 'bg-brass/90 text-coal hover:bg-brass border-brass font-semibold',
-  ghost: 'bg-slate-raised text-parchment hover:bg-[#4a3420] border-slate-edge',
-  danger: 'bg-empire/20 text-[#f0a69c] hover:bg-empire/35 border-empire/60',
-  empire: 'bg-empire/25 text-[#f3c0b8] hover:bg-empire/40 border-empire/70',
-  alliance: 'bg-alliance/25 text-[#b5e6d1] hover:bg-alliance/40 border-alliance/70',
-  warn: 'bg-warn/20 text-[#f5c08f] hover:bg-warn/35 border-warn/60',
+  brass: 'btn-brass font-semibold',
+  ghost: 'btn-ghost',
+  danger: 'btn-bevel bg-empire/20 text-[#f0a69c] hover:bg-empire/35 border-empire/60',
+  empire: 'btn-bevel bg-empire/25 text-[#f3c0b8] hover:bg-empire/40 border-empire/70',
+  alliance: 'btn-bevel bg-alliance/25 text-[#b5e6d1] hover:bg-alliance/40 border-alliance/70',
+  warn: 'btn-bevel bg-warn/20 text-[#f5c08f] hover:bg-warn/35 border-warn/60',
 };
 
 export function Btn({ children, onClick, variant = 'ghost', disabled, className, title, small }: { children: ReactNode; onClick?: () => void; variant?: BtnVariant; disabled?: boolean; className?: string; title?: string; small?: boolean }) {
@@ -87,15 +85,26 @@ export function Tag({ children, color = '#d2be96', title }: { children: ReactNod
 export function Seg<T extends string>({ value, options, onChange, className }: { value: T; options: { value: T; label: ReactNode; color?: string }[]; onChange: (v: T) => void; className?: string }) {
   const section = useAccent() ?? '#e8b04a';
   return (
-    <div role="group" className={cx('flex w-full overflow-hidden rounded border border-slate-edge', className)}>
+    <div role="group" className={cx('flex w-full overflow-hidden rounded-md border border-[#0d0804] bg-[#1a1009] p-0.5 shadow-[inset_0_2px_4px_#000a,0_0_0_1px_#6b4e2c88]', className)}>
       {options.map((o) => (
         <button
           type="button"
           aria-pressed={value === o.value}
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-[34px] flex-1 whitespace-nowrap border-r border-slate-edge px-1.5 text-[10px] last:border-r-0 tab:text-xs', value === o.value ? 'bg-slate-raised font-semibold' : 'text-ash hover:bg-slate-raised/60')}
-          style={value === o.value ? { color: o.color ?? section, background: `${o.color ?? section}1f`, boxShadow: `inset 0 -2px 0 ${o.color ?? section}` } : o.color ? { color: `${o.color}cc` } : undefined}
+          className={cx('min-h-[32px] flex-1 whitespace-nowrap rounded px-1.5 text-[10px] transition-colors tab:text-xs', value === o.value ? 'font-bold' : 'text-ash hover:bg-[#ffffff0d] hover:text-parchment')}
+          style={
+            value === o.value
+              ? {
+                  color: '#fff6dd',
+                  background: `linear-gradient(180deg, color-mix(in srgb, ${o.color ?? section} 55%, #3a2614), color-mix(in srgb, ${o.color ?? section} 25%, #1a1009))`,
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,.2), 0 0 10px -2px ${o.color ?? section}, 0 0 0 1px ${o.color ?? section}`,
+                  textShadow: '0 1px 0 #000',
+                }
+              : o.color
+                ? { color: `${o.color}cc` }
+                : undefined
+          }
         >
           {o.label}
         </button>
@@ -128,11 +137,11 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Modal({ children, onClose, wide, z = 'z-40' }: { children: ReactNode; onClose?: () => void; wide?: boolean; z?: string }) {
   return (
-    <div className={cx('fixed inset-0 flex items-center justify-center bg-black/70 p-2 tab:p-6', z)} onClick={onClose}>
+    <div className={cx('modal-backdrop fixed inset-0 flex items-center justify-center p-2 tab:p-6', z)} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
-        className={cx('wood flex max-h-full w-full flex-col overflow-hidden rounded border-2 border-[#8a6a3a] shadow-2xl shadow-black ring-1 ring-black', wide ? 'max-w-4xl' : 'max-w-2xl')}
+        className={cx('frame modal-in flex max-h-full w-full flex-col overflow-hidden rounded-lg', wide ? 'max-w-4xl' : 'max-w-2xl')}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

@@ -871,10 +871,14 @@ export function Toasts() {
         return (
           <div
             key={t.id}
-            className="flex animate-[toastIn_.18s_ease-out] items-start gap-1.5 rounded-md px-2 py-1 text-[11px] leading-snug text-parchment shadow-lg shadow-black/60 tab:text-xs"
-            style={{ background: '#24180dee', boxShadow: `inset 3px 0 0 ${c}, 0 0 0 1px ${c}66` }}
+            className="flex animate-[toastIn_.18s_ease-out] items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] leading-snug text-parchment tab:text-xs"
+            style={{
+              background: `linear-gradient(90deg, ${c}30, #24180df2 40%)`,
+              boxShadow: `0 0 0 1px #0d0804, 0 0 0 2px ${c}aa, 0 0 18px -4px ${c}, 0 8px 16px -6px #000`,
+              backdropFilter: 'blur(4px)',
+            }}
           >
-            <span className="shrink-0 font-bold" style={{ color: c }}>
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-coal" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${c} 55%)`, boxShadow: `0 0 8px ${c}` }}>
               {t.tone === 'bad' ? '⚠' : t.tone === 'good' ? '✓' : '•'}
             </span>
             <span className="line-clamp-2">{t.text}</span>

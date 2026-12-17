@@ -100,11 +100,13 @@ export function TopBar() {
     else nextDay();
   };
   return (
-    <header className="relative flex h-10 shrink-0 items-center gap-1.5 wood-band px-1.5 tab:h-12 tab:gap-3 tab:px-3">
+    <header className="topbar relative flex h-10 shrink-0 items-center gap-1.5 px-1.5 tab:h-14 tab:gap-3 tab:px-3">
       <div className="flex items-baseline gap-1 font-display">
         <span className="hidden text-sm tracking-wide text-brass desk:inline">Balance of Iron</span>
-        <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title={L("Den kampaně", "Campaign day")}>
-          {L('Den', 'Day')} {Math.min(game.day, game.maxDays)}/{game.maxDays}
+        <span className="flex items-baseline gap-1 rounded-md border border-[#b8863a] bg-gradient-to-b from-[#3a2614] to-[#1a1009] px-1.5 py-0.5 text-brass shadow-[inset_0_1px_0_#ffe2a033,0_2px_4px_-1px_#000] tab:px-2.5" title={L("Den kampaně", "Campaign day")}>
+          <span className="hidden font-sans text-[10px] uppercase tracking-widest text-ash tab:inline">{L('Den', 'Day')}</span>
+          <span className="font-display text-[15px] font-bold leading-none tab:text-[22px]" style={{ textShadow: '0 0 10px #e8b04a88' }}>{Math.min(game.day, game.maxDays)}</span>
+          <span className="font-mono text-[10px] text-ash tab:text-xs">/{game.maxDays}</span>
         </span>
         {(() => {
           const m = DAY_MODS[dayMod(game)];
@@ -124,8 +126,8 @@ export function TopBar() {
           );
         })()}
       </div>
-      <div className="flex items-center gap-1 rounded-full bg-brass/15 px-1.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-brass/40 tab:text-sm" title={L("Pokladna manufaktury", "Manufactory treasury")}>
-        <Coin size={14} />
+      <div className="flex items-center gap-1 rounded-full border border-[#b8863a] bg-gradient-to-b from-[#4a3119] to-[#1f140a] px-2 py-0.5 font-mono text-xs font-bold shadow-[inset_0_1px_0_#ffe2a044,0_0_12px_-2px_#e8b04a66] tab:px-3 tab:py-1 tab:text-[17px]" title={L("Pokladna manufaktury", "Manufactory treasury")}>
+        <Coin size={18} />
         <span key={Math.round(game.gold)} className={cx('inline-block animate-[coinPop_.35s_ease-out]', game.gold < 300 ? 'text-warn' : 'text-parchment')}>{fmt(game.gold)}</span>
         <span className="hidden text-ash tab:inline">{GOLD}</span>
       </div>
@@ -172,10 +174,16 @@ export function TopBar() {
         <NavIcon id="gear" />
       </button>
       <span data-tut="end-day" className="inline-flex">
-      <Btn variant="brass" onClick={requestEnd} disabled={!!game.ending} className="!min-h-[30px] whitespace-nowrap tab:!min-h-[34px]">
+      <button
+        type="button"
+        onClick={requestEnd}
+        disabled={!!game.ending}
+        className="seal-btn flex min-h-[30px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-display text-[13px] font-bold transition active:translate-y-px disabled:opacity-50 tab:min-h-[40px] tab:px-5 tab:text-[16px]"
+      >
         <span className="hidden tab:inline">{L('Ukončit den', "End day")}</span>
-        <span className="tab:hidden">{L('Den ▸', "Day ▸")}</span>
-      </Btn>
+        <span className="tab:hidden">{L('Den', "Day")}</span>
+        <span aria-hidden className="text-[11px] tab:text-sm">▶</span>
+      </button>
       </span>
     </header>
   );
@@ -423,7 +431,7 @@ export function Rail() {
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
   return (
-    <nav className="flex w-14 shrink-0 flex-col gap-1 wood border-r border-[#6b4e2c] p-1 tab:w-40 tab:gap-1.5 tab:p-2 desk:w-48">
+    <nav className="rail z-[4] flex w-14 shrink-0 flex-col gap-1 p-1 tab:w-40 tab:gap-1.5 tab:p-2 desk:w-48">
       {NAV.map((n) => {
         const b = badge[n.id];
         const active = view === n.id;
@@ -437,14 +445,17 @@ export function Rail() {
             aria-label={n.label}
             onClick={() => setView(n.id)}
             className={cx(
-              'relative flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:max-h-[120px] tab:flex-col tab:justify-center tab:gap-1 tab:px-2 tab:text-center',
-              active ? 'font-semibold' : 'border-transparent text-parchment/95 hover:bg-slate-raised hover:text-parchment',
+              'relative flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-lg border px-1 text-left transition-all tab:max-h-[124px] tab:flex-col tab:justify-center tab:gap-1.5 tab:px-2 tab:text-center',
+              active ? 'font-semibold' : 'border-transparent text-parchment/95 hover:bg-[#ffffff0a] hover:text-parchment',
               highlight[briefingStep] === n.id && 'ring-2 ring-brass animate-pulse',
             )}
             title={b ? `${n.label}: ${b.why}` : n.label}
-            style={active ? { borderColor: `${sc}99`, background: `${sc}24`, color: sc, boxShadow: `inset 3px 0 0 ${sc}` } : undefined}
+            style={{
+              ['--sc' as string]: sc,
+              ...(active ? { borderColor: `${sc}aa`, background: `linear-gradient(90deg, ${sc}3a, ${sc}10 70%, transparent)`, color: '#fff6dd', boxShadow: `inset 4px 0 0 ${sc}, 0 0 16px -6px ${sc}` } : {}),
+            }}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded tab:h-11 tab:w-11" style={{ color: sc, background: active ? `${sc}40` : `${sc}22`, boxShadow: active ? `0 0 10px ${sc}66` : undefined }}>
+            <span className={cx('medal grid h-8 w-8 shrink-0 place-items-center tab:h-12 tab:w-12', active && 'medal-on')} style={{ color: active ? '#1c1006' : sc }}>
               <NavIcon id={n.id} />
             </span>
             <span className="hidden min-w-0 max-w-full tab:block">

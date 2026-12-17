@@ -163,7 +163,7 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
   const contracts = game.contracts.filter((c) => c.faction === f).sort((a, b) => Number(b.express) - Number(a.express) || a.deadlineDay - b.deadlineDay);
   const exposed = isExposed(game, f);
   return (
-    <Panel title={info.name} accent={info.color} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
+    <Panel title={info.name} accent={info.color} icon={f === 'EMPIRE' ? '👑' : '🕊'} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">
       <div className="flex gap-2">
         <EnvoyPortrait f={f} mood={mood} size={60} />
         <div className="min-w-0 flex-1">
