@@ -160,9 +160,9 @@ const RES_ART: Record<Resource, React.ReactNode> = {
   ),
   coal: (
     <g>
-      <path d="M6 22l3-8 6-3 5 3 2 8-7 4z" fill="#1d2026" stroke="#555c68" strokeWidth="0.9" />
-      <path d="M17 24l4-6 6 2 0 6z" fill="#262a31" stroke="#555c68" strokeWidth="0.9" />
-      <path d="M11 15l3 3" stroke="#7f8796" strokeWidth="0.8" />
+      <path d="M6 22l3-8 6-3 5 3 2 8-7 4z" fill="#2c3038" stroke="#a3acbb" strokeWidth="1.1" />
+      <path d="M17 24l4-6 6 2 0 6z" fill="#363b45" stroke="#a3acbb" strokeWidth="1.1" />
+      <path d="M11 15l3 3M15 13l2 4" stroke="#c9d0db" strokeWidth="0.9" />
       <circle cx="21" cy="11" r="2" fill={FIRE} opacity="0.7" />
     </g>
   ),

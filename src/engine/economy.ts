@@ -1,5 +1,5 @@
 // Market prices, faction purchasing AI (contracts), masters pool.
-import { CATALOG, RESOURCE_INFO, contextMultiplier } from './catalog';
+import { CATALOG, RESOURCE_INFO, WORKSHOP_CAPACITY, contextMultiplier } from './catalog';
 import { knownItems } from './tech';
 import { CAPITAL, FACTION_INFO, NODES, enemyOf, nextStage, currentStage } from './campaign';
 import { chance, pick, randInt, randRange, type RngHost } from './rng';
@@ -169,7 +169,8 @@ export function mutGenerateContracts(state: GameState): Contract[] {
         delivered: 0,
         pricePerUnit: price,
         issuedDay: state.day,
-        deadlineDay: state.day + def.productionDays + randInt(state, 2, 4),
+        // Fair deadline: enough days for every batch at the player's current workshop size, plus slack.
+        deadlineDay: state.day + def.productionDays * Math.ceil(qty / WORKSHOP_CAPACITY[state.workshops[def.workshop].level]) + randInt(state, 2, 3),
         express: false,
         haggled: false,
         accepted: false,

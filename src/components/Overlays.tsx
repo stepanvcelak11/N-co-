@@ -11,11 +11,12 @@ import { DIFFICULTY } from '../engine/difficulty';
 import type { DifficultyId } from '../engine/types';
 import { ReportLines } from '../views/MapView';
 import { Btn, Modal, Pill, cx, fmt } from './ui';
-import { hintChips, hintTone } from './hintChips';
+import { hintChips, hintTone, safestOption } from './hintChips';
 import { Medallion, TownScene } from '../art/scenes';
 import { CHART, ForceBars, FrontStrip, GoldJourney } from '../art/charts';
 import { KIND_STYLE, SECTION, STATUS } from '../theme';
 import { ledgerLook } from './ledgerIcon';
+import { FrontNews } from './FrontNews';
 import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
 
@@ -46,6 +47,10 @@ export function EventModal() {
   if (!active) return null;
   const ev = getEvent(game.pendingEventId!);
   if (!ev) return null;
+  // Beginners (trial game, or the first few events of a war) get Hollis's reading of the options.
+  const coach = !!game.tutorial || Object.keys(game.eventHistory).length <= 3;
+  const parsed = ev.options.map((o) => ({ chips: hintChips(o.hint, o.label), ok: !o.available || o.available(game) }));
+  const tip = coach ? safestOption(parsed) : -1;
   return (
     <Modal z="z-50">
       <div className="shrink-0 border-b border-slate-edge">
@@ -61,10 +66,22 @@ export function EventModal() {
       </div>
       <div className="min-h-0 overflow-y-auto p-3">
         <p className="mb-3 font-display text-[13px] leading-relaxed text-parchment/95 tab:text-[15px]">{ev.text(game)}</p>
+        {coach && (
+          <div className="mb-2 flex gap-2 rounded border border-brass/40 bg-brass/10 p-1.5 text-[10px] leading-snug text-parchment/90 tab:text-[11px]">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brass/25 font-display text-brass" aria-hidden>
+              H
+            </span>
+            <span>
+              <b className="text-brass">Hollis radí:</b> Události přicházejí ráno a vyberete vždy jednu možnost. Špatná odpověď neexistuje, jen různé ceny. Štítky ukazují dopad:{' '}
+              <span style={{ color: STATUS.good }}>zelená vám pomůže</span>, <span style={{ color: STATUS.bad }}>červená uškodí</span>, <span style={{ color: STATUS.warn }}>🎲 je sázka</span>, ⚔ mění jen válku.
+              {tip >= 0 && ' Nejbezpečnější volbu jsem označil 💡.'}
+            </span>
+          </div>
+        )}
         <div className="grid gap-1.5">
           {ev.options.map((o, i) => {
             const ok = !o.available || o.available(game);
-            const chips = hintChips(o.hint, o.label);
+            const chips = parsed[i].chips;
             const tone = STATUS[hintTone(chips) === 'neutral' ? 'muted' : hintTone(chips) as 'good' | 'bad' | 'warn'];
             return (
               <button
@@ -80,7 +97,14 @@ export function EventModal() {
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-semibold text-parchment tab:text-sm">{o.label}</span>
+                  <span className="block text-xs font-semibold text-parchment tab:text-sm">
+                    {o.label}
+                    {i === tip && (
+                      <span className="ml-1.5 rounded-full bg-brass/25 px-1.5 text-[10px] font-semibold text-brass" title="Hollis by volil tohle">
+                        💡 bezpečná volba
+                      </span>
+                    )}
+                  </span>
                   {chips.length > 0 ? (
                     <span className="mt-0.5 flex flex-wrap gap-1">
                       {chips.map((c, k) => (
@@ -128,6 +152,9 @@ export function DayReportModal() {
       </div>
       <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 tab:grid-cols-2">
         <div>
+          <div className="mb-2">
+            <FrontNews game={game} compact />
+          </div>
           <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Bojiště</h3>
           {report ? (
             <>
@@ -228,6 +255,7 @@ export function DayReportModal() {
 }
 
 /** Animated rope: the marker slides from yesterday's progress to today's. */
+/** Yesterday's shift of the front. Fixed orientation: Impérium left, Aliance right. */
 export function TugOfWar({ from, to, attacker }: { from: number; to: number; attacker: 'EMPIRE' | 'ALLIANCE' }) {
   const [pos, setPos] = useState(from);
   useEffect(() => {
@@ -235,22 +263,26 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
     const t = setTimeout(() => setPos(to), 250);
     return () => clearTimeout(t);
   }, [from, to]);
-  const defender = attacker === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
-  const pct = (v: number) => 50 + Math.max(-50, Math.min(50, v / 2));
+  const dir = attacker === 'EMPIRE' ? 1 : -1;
+  const pct = (v: number) => 50 + dir * Math.max(-50, Math.min(50, v / 2));
   const delta = to - from;
+  const gainer = delta > 0 ? attacker : attacker === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
+  const E = FACTION_INFO.EMPIRE;
+  const A = FACTION_INFO.ALLIANCE;
+  const role = (f: 'EMPIRE' | 'ALLIANCE') => (f === attacker ? 'útočník' : 'obránce');
+  const right = pct(to) > pct(from);
   return (
     <div className="mb-2">
       <div className="flex justify-between text-[9px] uppercase tracking-wide">
-        <span style={{ color: FACTION_INFO[defender].color }}>obránce · {FACTION_INFO[defender].short}</span>
-        <span className={cx('font-mono', delta > 0 ? 'text-brass' : delta < 0 ? 'text-ash' : 'text-ash')}>
-          {from} → {to} ({delta > 0 ? '▶ +' : delta < 0 ? '◀ ' : '■ '}
-          {delta})
+        <span style={{ color: E.color }}>◀ {E.short} · {role('EMPIRE')}</span>
+        <span className="font-mono" style={{ color: delta ? FACTION_INFO[gainer].color : '#8b909c' }}>
+          {delta === 0 ? '■ beze změny' : `${right ? '▶' : '◀'} ${FACTION_INFO[gainer].short} ${Math.abs(delta)}`}
         </span>
-        <span style={{ color: FACTION_INFO[attacker].color }}>útočník · {FACTION_INFO[attacker].short}</span>
+        <span style={{ color: A.color }}>{A.short} · {role('ALLIANCE')} ▶</span>
       </div>
       <div className="relative mt-0.5 h-4 overflow-hidden rounded border border-slate-edge bg-coal">
-        <div className="absolute inset-y-0 left-0" style={{ width: '42.5%', background: `${FACTION_INFO[defender].color}33` }} />
-        <div className="absolute inset-y-0 right-0" style={{ width: '42.5%', background: `${FACTION_INFO[attacker].color}33` }} />
+        <div className="absolute inset-y-0 left-0" style={{ width: '42.5%', background: `${E.color}33` }} />
+        <div className="absolute inset-y-0 right-0" style={{ width: '42.5%', background: `${A.color}33` }} />
         <div className="absolute inset-y-0 left-1/2 w-px bg-brass/50" />
         <div className="absolute inset-y-0 left-[42.5%] w-px bg-ash/40" />
         <div className="absolute inset-y-0 left-[57.5%] w-px bg-ash/40" />
@@ -259,7 +291,7 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
           <div
             className="absolute inset-y-[3px] rounded-sm"
             title={delta > 0 ? 'Útočník postoupil' : 'Obránce zatlačil útok zpět'}
-            style={{ left: `${Math.min(pct(from), pct(to))}%`, width: `${Math.abs(pct(to) - pct(from))}%`, background: `${FACTION_INFO[delta > 0 ? attacker : defender].color}88` }}
+            style={{ left: `${Math.min(pct(from), pct(to))}%`, width: `${Math.abs(pct(to) - pct(from))}%`, background: `${FACTION_INFO[gainer].color}88` }}
           />
         )}
         <div className="absolute top-1/2 h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-dashed border-brass/70" style={{ left: `${pct(from)}%` }} title="Včera" />

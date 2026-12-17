@@ -15,7 +15,7 @@ import {
 } from '../engine/catalog';
 import { FACTION_INFO, NODES, enemyOf } from '../engine/campaign';
 import { TRAIT_INFO, todaysStage } from '../engine/economy';
-import { buyMaterial, cancelOrder, capacityOf, enqueueProduction, masterOf, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
+import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, productionPlan, sellToBlackMarket, upgradeWorkshop } from '../engine/simulation';
 import { blackMarketQuote } from '../engine/rival';
 import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
@@ -230,7 +230,10 @@ export function WorkshopView() {
   const current = CATALOG[itemId].workshop === ws && isKnown(game, itemId) ? itemId : (knownHere[0] ?? items[0]);
   const wsOpen = knownHere.length > 0;
   const research = game.tech?.researching;
-  const q = Math.min(qty, cap);
+  const maxQty = Math.max(cap, productionPlan(game, ws, current, 1).maxQty);
+  const q = Math.min(qty, maxQty);
+  const plan = productionPlan(game, ws, current, q);
+  const doneIn = plan.busy + plan.batches * CATALOG[current].productionDays;
   const mats = scaledMaterials(current, quality, sabotage, q);
   const missing = (Object.entries(mats) as [Resource, number][]).filter(([r, n]) => game.materials[r] < n);
   const missingCost = missing.reduce((s, [r, n]) => s + (n - game.materials[r]) * game.prices[r], 0);
@@ -256,7 +259,7 @@ export function WorkshopView() {
     return ok;
   };
   const submit = () =>
-    run((s) => enqueueProduction(s, { workshop: ws, itemId: current, quality, sabotage, qty: q, intendedFor: sabotage === 'NONE' ? null : target }), 'hammer');
+    run((s) => enqueueBatches(s, { workshop: ws, itemId: current, quality, sabotage, qty: q, intendedFor: sabotage === 'NONE' ? null : target }), 'hammer');
 
   return (
     <div className="grid h-full min-h-0 grid-cols-2 gap-1.5 p-1.5 tab:grid-cols-[45fr_55fr] tab:gap-2 tab:p-2">
@@ -448,15 +451,34 @@ export function WorkshopView() {
                   −
                 </button>
                 <span className="w-8 text-center font-mono">{q}</span>
-                <button type="button" className="h-9 w-9 text-lg hover:bg-slate-raised" onClick={() => setQty(Math.min(cap, q + 1))}>
+                <button type="button" className="h-9 w-9 text-lg hover:bg-slate-raised" onClick={() => setQty(Math.min(maxQty, q + 1))}>
                   +
                 </button>
               </div>
-              <span className="text-[10px] text-ash">max {cap}</span>
+              <span className="text-[10px] leading-tight text-ash">
+                dávka {cap} ks
+                <br />
+                max {maxQty}
+              </span>
               <span className="ml-auto text-right text-[10px] text-ash">
                 cena ~{fmt(unitPrice * q)} zl.
                 <br />
                 suroviny ~{fmt(unitCost * q)} zl.
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 rounded border border-slate-edge bg-[#0f1216] px-1.5 py-1 text-[10px] text-ash tab:text-[11px]" data-tut="batches">
+              {Array.from({ length: plan.batches }, (_, i) => (
+                <span key={i} className="rounded px-1 font-mono" style={{ background: `${WORKSHOP_COLOR[ws]}26`, color: WORKSHOP_COLOR[ws] }} title={`Dávka ${i + 1}`}>
+                  ⚒ {Math.min(cap, q - i * cap)} ks
+                </span>
+              ))}
+              <span>
+                {plan.batches > 1 ? `${plan.batches} dávky za sebou` : '1 dávka'}
+                {plan.busy > 0 ? ` (+ ${plan.busy} d fronta)` : ''} · hotovo za{' '}
+                <span className="font-semibold text-parchment">
+                  {doneIn} {doneIn === 1 ? 'den' : doneIn < 5 ? 'dny' : 'dní'}
+                </span>{' '}
+                (ráno {plan.finishDay}. dne)
               </span>
             </div>
             <div className="flex flex-wrap gap-1">
@@ -467,7 +489,8 @@ export function WorkshopView() {
                   style={game.materials[r] >= n ? { background: `${RESOURCE_COLOR[r]}1f`, color: RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}55` } : { background: '#e5584a26', color: '#f0a69c', boxShadow: 'inset 0 0 0 1px #e5584a' }}
                   title={`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`}
                 >
-                  <ResourceIcon id={r} size={18} />
+                  <ResourceIcon id={r} size={20} />
+                  <span>{RESOURCE_INFO[r].name}</span>
                   <span className="font-mono">
                     {n}
                     <span className="opacity-60">/{game.materials[r]}</span>
@@ -482,8 +505,8 @@ export function WorkshopView() {
                   Dokoupit ({fmt(missingCost)} zl.)
                 </Btn>
               )}
-              <Btn variant={sabotage !== 'NONE' ? 'warn' : 'brass'} className="flex-1" disabled={missing.length > 0 || game.workshops[ws].queue.length >= 3} onClick={submit}>
-                ⚒ Zadat výrobu
+              <Btn variant={sabotage !== 'NONE' ? 'warn' : 'brass'} className="flex-1" disabled={missing.length > 0 || !plan.fits} onClick={submit}>
+                ⚒ Zadat výrobu{q > cap ? ` (${plan.batches} dávky)` : ''}
               </Btn>
             </div>
             {game.workshops[ws].queue.length >= 3 && <p className="text-[10px] text-warn">Fronta dílny je plná (3 zakázky).</p>}

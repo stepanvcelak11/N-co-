@@ -1,6 +1,8 @@
 // Guided trial game: a sequence of small objectives. Each step either waits for the
 // player to do something (done) or for them to read and continue (manual).
 import { FACTION_INFO } from '../engine/campaign';
+import { CATALOG, WORKSHOP_INFO } from '../engine/catalog';
+import { workshopOpen } from '../engine/tech';
 import type { Faction, GameState } from '../engine/types';
 import type { ViewId } from '../store/gameStore';
 
@@ -39,6 +41,9 @@ const endDay = (n: number, extra = ''): CoachStep => ({
   done: (c) => c.game.day > n,
 });
 
+/** Tavern candidates for a workshop that is open (or being researched) and has no master yet. */
+const hireable = (g: GameState) =>
+  g.masterPool.filter((m) => !g.workshops[m.specialty].masterId && (workshopOpen(g, m.specialty) || (!!g.tech?.researching && CATALOG[g.tech.researching.item].workshop === m.specialty)));
 const bought = (g: GameState) => [...g.ledger.flatMap((l) => l.items), ...g.todayLedger.items].some((i) => i.label.startsWith('Nákup:'));
 
 export const COACH: CoachStep[] = [
@@ -128,9 +133,19 @@ export const COACH: CoachStep[] = [
     day: 2,
     title: 'Výroba trvá dny',
     text: () =>
-      'Podívejte se do Manufaktury: kroužek u zakázky v dílně ukazuje, kolik zbývá. Lepší dílna a mistr výrobu zrychlí. Mezitím se dá dělat spousta jiných věcí.',
+      'Kolik se dá vyrobit za den? Dílna 1. úrovně udělá jednu dávku 2 kusů (rozšířená ⇧ pak 3 a 4 kusy). Dávky jdou ve frontě za sebou, nejvýš 3. Na zakázku 4 kusů tedy zadejte 4 a hra je rozdělí na 2 dávky, tedy 2 dny. Kroužek u dílny ukazuje, kolik zbývá. U každé zakázky v Audienční síni uvidíte, jestli ji stihnete.',
     target: (c) => (c.view === 'workshop' ? undefined : 'nav-workshop'),
-    done: (c) => c.view === 'workshop',
+  },
+  {
+    id: 'research',
+    day: 2,
+    title: 'Rýsovna: nové recepty',
+    text: (c) =>
+      c.view === 'workshop'
+        ? 'Zatím umíte jen čepele a halapartny. Další zbraně se vyvíjejí v záložce 🔬 Vývoj a první recept dílny ji otevře. Vývoj stojí zlato a pár dní a běží vedle výroby. Spusťte jeden vývoj, třeba Masti, které otevřou Alchymii.'
+        : 'Zatím umíte jen dvě zbraně. Otevřete Manufakturu. V záložce 🔬 Vývoj (Rýsovna) se vyvíjejí nové recepty a s nimi i další dílny.',
+    target: (c) => (c.view === 'workshop' ? 'tech-tab' : 'nav-workshop'),
+    done: (c) => !c.game.tech || !!c.game.tech.researching || c.game.tech.known.length > 2,
   },
   {
     id: 'market',
@@ -173,21 +188,13 @@ export const COACH: CoachStep[] = [
     id: 'master',
     day: 3,
     title: 'Najměte mistra',
-    text: () =>
-      'Ve Správě v záložce Lidé čekají v hostinci mistři. Mistr zrychluje výrobu, ale chce mzdu a má své sympatie. Barva rámečku portrétu prozrazuje, komu fandí. Najměte mistra do dílny, která ho nemá.',
+    text: (c) => {
+      const open = hireable(c.game);
+      if (!open.length) return 'V hostinci teď nesedí nikdo pro vaše otevřené dílny. Nevadí. Mistři přicházejí každých pár dní. Pokračujte.';
+      return `Mistr zrychluje výrobu (a vývoj receptů v jeho dílně), ale chce mzdu a má své sympatie. Ve Správě v záložce Lidé čeká v hostinci mistr pro dílnu ${WORKSHOP_INFO[open[0].specialty].name}. Do zavřených dílen mistry zatím nenajímejte, nemají tam co dělat.`;
+    },
     target: (c) => (c.view === 'management' ? 'staff' : 'nav-management'),
-    done: (c) => c.game.masters.length >= 2,
-  },
-  {
-    id: 'research',
-    day: 3,
-    title: 'Rýsovna: nové recepty',
-    text: (c) =>
-      c.view === 'workshop'
-        ? 'Zatím umíte jen čepele a halapartny. Další zbraně se vyvíjejí v záložce 🔬 Vývoj a první recept dílny ji otevře. Vývoj stojí zlato a pár dní a běží vedle výroby. Spusťte jeden vývoj, třeba Masti, které otevřou Alchymii.'
-        : 'Zatím umíte jen dvě zbraně. Otevřete Manufakturu. V záložce 🔬 Vývoj (Rýsovna) se vyvíjejí nové recepty a s nimi i další dílny.',
-    target: (c) => (c.view === 'workshop' ? 'tech-tab' : 'nav-workshop'),
-    done: (c) => !c.game.tech || !!c.game.tech.researching || c.game.tech.known.length > 2,
+    done: (c) => c.game.masters.length >= 2 || !hireable(c.game).length,
   },
   endDay(3),
   // ───────────── Den 4: stinné páky

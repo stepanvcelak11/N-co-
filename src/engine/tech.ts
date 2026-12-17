@@ -18,16 +18,16 @@ export interface TechNode {
 export const TECH: TechNode[] = [
   { item: 'light_blades', tier: 0, cost: 0, days: 0, requires: [] },
   { item: 'halberds', tier: 0, cost: 0, days: 0, requires: [] },
-  { item: 'heavy_plate', tier: 1, cost: 350, days: 2, requires: ['halberds'] },
-  { item: 'heavy_crossbows', tier: 1, cost: 300, days: 2, requires: ['light_blades'] },
-  { item: 'field_medicine', tier: 1, cost: 250, days: 2, requires: [] },
-  { item: 'winter_gear', tier: 1, cost: 250, days: 2, requires: [] },
-  { item: 'siege_ram', tier: 2, cost: 550, days: 3, requires: ['heavy_crossbows'] },
-  { item: 'greek_fire', tier: 2, cost: 500, days: 3, requires: ['field_medicine'] },
-  { item: 'smoke_bombs', tier: 2, cost: 450, days: 2, requires: ['field_medicine'] },
-  { item: 'pontoons', tier: 2, cost: 500, days: 3, requires: ['winter_gear'] },
-  { item: 'trebuchet', tier: 3, cost: 900, days: 4, requires: ['siege_ram'] },
-  { item: 'cipher_wheels', tier: 3, cost: 650, days: 3, requires: ['pontoons', 'smoke_bombs'] },
+  { item: 'heavy_plate', tier: 1, cost: 350, days: 3, requires: ['halberds'] },
+  { item: 'heavy_crossbows', tier: 1, cost: 300, days: 3, requires: ['light_blades'] },
+  { item: 'field_medicine', tier: 1, cost: 250, days: 3, requires: [] },
+  { item: 'winter_gear', tier: 1, cost: 250, days: 3, requires: [] },
+  { item: 'siege_ram', tier: 2, cost: 550, days: 5, requires: ['heavy_crossbows'] },
+  { item: 'greek_fire', tier: 2, cost: 500, days: 5, requires: ['field_medicine'] },
+  { item: 'smoke_bombs', tier: 2, cost: 450, days: 5, requires: ['field_medicine'] },
+  { item: 'pontoons', tier: 2, cost: 500, days: 5, requires: ['winter_gear'] },
+  { item: 'trebuchet', tier: 3, cost: 900, days: 7, requires: ['siege_ram'] },
+  { item: 'cipher_wheels', tier: 3, cost: 650, days: 7, requires: ['pontoons', 'smoke_bombs'] },
 ];
 
 export const TECH_BY_ITEM = Object.fromEntries(TECH.map((t) => [t.item, t])) as Record<ItemId, TechNode>;

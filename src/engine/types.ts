@@ -316,9 +316,11 @@ export interface GameState {
   pendingEffects: PendingEffect[];
   flags: Record<string, number>;
   /** Know-how tree. Missing in old saves = everything known. */
-  tech?: { known: ItemId[]; researching: { item: ItemId; daysLeft: number; daysTotal: number } | null };
+  tech?: { known: ItemId[]; researching: { item: ItemId; daysLeft: number; daysTotal: number; boosted?: boolean } | null };
   /** Day labourer who restocks materials every morning. */
   labourer?: Labourer;
+  /** War balance per day (−1 Aliance … +1 Impérium), for the balance chart. */
+  balanceLog?: { day: number; v: number }[];
   /** Player's own plan / notes (Zápisník). Pure UI data, the engine never reads it. */
   notes?: PlanNote[];
   nextId: number;

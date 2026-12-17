@@ -1,11 +1,12 @@
 // Branching events. Each option mutates a draft state and returns an outcome text.
 // Delayed consequences go through state.pendingEffects / state.flags (chains).
-import { CATALOG, lotName } from './catalog';
+import { CATALOG, RESOURCE_INFO, lotName } from './catalog';
 import { FACTION_INFO, enemyOf } from './campaign';
 import { chance, pick, randInt } from './rng';
 import { generateMaster } from './economy';
 import { mutCreateIntel } from './espionage';
 import type { Faction, GameState, Resource } from './types';
+import { RESOURCES } from './types';
 
 export interface EventOption {
   label: string;
@@ -151,7 +152,7 @@ export const EVENTS: GameEvent[] = [
     options: [
       { label: 'Vyslechnout a ukrýt', hint: 'Získáte zpravodajský střípek', apply: (s) => { const f = enemyOf(leadingFaction(s)); const shard = mutCreateIntel(s, f, pick(s, ['pontoons', 'trebuchet', 'siege_ram', 'heavy_plate'] as const)); if (shard) shard.value += 100; addSusp(s, f, 3); return shard ? `Voják vykreslil uhlem mapu. Nový zpravodajský střípek: „${shard.text}“` : 'Voják toho moc nevěděl.'; } },
       { label: 'Vydat ho jeho armádě', hint: '+6 důvěry', apply: (s) => { const f = enemyOf(leadingFaction(s)); addTrust(s, f, 6); return `${FACTION_INFO[f].envoy} ${f === 'ALLIANCE' ? 'poděkovala' : 'poděkoval'}. Dezertéra oběsili u brány.`; } },
-      { label: 'Najmout jako strážného', hint: '+1 stráž (mzda 18 zl./den)', apply: (s) => { s.guards += 1; return 'Muž se umyl a dostal halapartnu. Bojovat umí.'; } },
+      { label: 'Najmout jako strážného', hint: '+1 stráž (18 zl./den, hlídá sklad)', apply: (s) => { s.guards += 1; return 'Muž se umyl a dostal halapartnu. Bojovat umí.'; } },
     ],
   },
   {
@@ -164,7 +165,45 @@ export const EVENTS: GameEvent[] = [
     text: (s) => (s.flags.smugglerEnemy ? 'Ve skladu hoří — a u vrat leží pašerácký nůž. Podsvětí splácí dluh.' : 'Ze skladu se valí dým. Jiskra z alchymistické pece chytla sudy smoly.'),
     options: [
       { label: 'Zaplatit hasiče (220 zl.)', hint: 'Nic neshoří', available: (s) => s.gold >= 220, apply: (s) => { pay(s, 220, 'Hasičský cech'); return 'Cech hasičů zachránil sklad. Účet dorazil dřív než oni.'; } },
-      { label: 'Hasit vlastními silami', hint: 'Shoří největší šarže', apply: (s) => { const lot = [...s.stock].sort((a, b) => b.qty * CATALOG[b.itemId].baseSellPrice - a.qty * CATALOG[a.itemId].baseSellPrice)[0]; s.stock = s.stock.filter((l) => l.id !== lot.id); return `Oheň uhašen, ale ${lotName(lot.itemId, lot.quality)} (${lot.qty} ks) shořela.`; } },
+      {
+        label: 'Hasit vlastními silami',
+        hint: 'Shoří největší šarže (se 2+ strážemi jen polovina)',
+        apply: (s) => {
+          const lot = [...s.stock].sort((a, b) => b.qty * CATALOG[b.itemId].baseSellPrice - a.qty * CATALOG[a.itemId].baseSellPrice)[0];
+          if (s.guards >= 2 && lot.qty >= 2) {
+            const lost = Math.ceil(lot.qty / 2);
+            lot.qty -= lost;
+            return `Stráže vytvořily řetěz s vědry. Z šarže ${lotName(lot.itemId, lot.quality)} shořelo jen ${lost} ks.`;
+          }
+          s.stock = s.stock.filter((l) => l.id !== lot.id);
+          return `Oheň uhašen, ale ${lotName(lot.itemId, lot.quality)} (${lot.qty} ks) shořela.${s.guards < 2 ? ' Se dvěma strážemi by se dalo zachránit víc.' : ''}`;
+        },
+      },
+    ],
+  },
+  {
+    id: 'night_thieves',
+    title: 'Noční zloději',
+    art: '🌙',
+    cooldown: 7,
+    condition: (s) => s.day >= 4 && s.guards < 2 && RESOURCES.reduce((a, r) => a + s.materials[r], 0) >= 12,
+    weight: (s) => (s.guards === 0 ? 1.3 : 0.5),
+    text: (s) =>
+      s.guards === 1
+        ? 'V noci se ke skladu připlížila parta zlodějů. Váš jediný strážný dva zahnal, ale ostatní stihli utéct s pytli surovin.'
+        : 'Ráno je zámek skladu vypáčený a v prachu jsou stopy čtyř párů bot. Dílnu nikdo nehlídal.',
+    options: [
+      { label: 'Spočítat škody', hint: 'ztráta části surovin', apply: (s) => thieves(s, s.guards === 1 ? 0.12 : 0.25) },
+      {
+        label: 'Najmout 2 strážné (180 zl.)',
+        hint: '+2 stráže, 18 zl./den každý, ztráta jen poloviny',
+        available: (s) => s.gold >= 180,
+        apply: (s) => {
+          pay(s, 180, 'Žoldnéři — závdavek');
+          s.guards += 2;
+          return `${thieves(s, 0.12)} Nové stráže od dnešní noci hlídají vrata. Se 2 strážemi už se zloději neodváží.`;
+        },
+      },
     ],
   },
   {
@@ -193,7 +232,7 @@ export const EVENTS: GameEvent[] = [
     weight: (s) => (Math.max(s.factions.EMPIRE.suspicion, s.factions.ALLIANCE.suspicion) > 50 ? 2.5 : 0.7),
     text: () => 'Jednooký kapitán Rorik s dvanácti chlapy nabízí ochranu dílny. „V téhle válce se dřív nebo později někdo přijde podívat i k vám.“',
     options: [
-      { label: 'Najmout 3 strážné (250 zl.)', hint: '+3 stráže, 18 zl./den každý', available: (s) => s.gold >= 250, apply: (s) => { pay(s, 250, 'Žoldnéři — závdavek'); s.guards += 3; return 'Rorikovi muži obsadili střechy. Spíte klidněji.'; } },
+      { label: 'Najmout 3 strážné (250 zl.)', hint: '+3 stráže, 18 zl./den každý, sklad v bezpečí', available: (s) => s.gold >= 250, apply: (s) => { pay(s, 250, 'Žoldnéři — závdavek'); s.guards += 3; return 'Rorikovi muži obsadili střechy. Spíte klidněji.'; } },
       { label: 'Najmout 1 strážného (90 zl.)', hint: '+1 stráž', available: (s) => s.gold >= 90, apply: (s) => { pay(s, 90, 'Žoldnéř'); s.guards += 1; return 'Jeden z Rorikových chlapů zůstal.'; } },
       { label: 'Odmítnout', hint: '—', apply: () => 'Rorik pokrčil rameny. „Však vy si vzpomenete.“' },
     ],
@@ -383,6 +422,17 @@ export const EVENTS: GameEvent[] = [
     ],
   },
 ];
+
+function thieves(s: GameState, share: number): string {
+  const lost: string[] = [];
+  for (const r of RESOURCES) {
+    const n = Math.floor(s.materials[r] * share);
+    if (n <= 0) continue;
+    s.materials[r] -= n;
+    lost.push(`${RESOURCE_INFO[r].name} ${n}`);
+  }
+  return lost.length ? `Zmizelo: ${lost.join(', ')}.` : 'Nakonec nezmizelo nic podstatného.';
+}
 
 function sellMedicine(s: GameState, f: Faction): string {
   const lot = s.stock.find((l) => l.itemId === 'field_medicine' && l.qty >= 2)!;

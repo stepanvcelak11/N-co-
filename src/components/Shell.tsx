@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { CATALOG, RESOURCE_INFO, STAGE_INFO, WEATHER_INFO, lotName } from '../engine/catalog';
 import { FACTION_INFO, NODES, currentStage } from '../engine/campaign';
 import { netWorth } from '../engine/simulation';
+import { workshopOpen } from '../engine/tech';
 import { dayChecklist, warTension } from '../engine/advisor';
 import { RESOURCES, WORKSHOPS } from '../engine/types';
 import { useGame, type ViewId } from '../store/gameStore';
@@ -72,12 +73,13 @@ export function TopBar() {
   const nw = netWorth(game);
   const maxSusp = Math.max(game.factions.EMPIRE.suspicion, game.factions.ALLIANCE.suspicion);
   const setConfirmEnd = useGame((s) => s.setConfirmEnd);
+  const [resOpen, setResOpen] = useState(false);
   const requestEnd = () => {
     if (dayChecklist(game).length) setConfirmEnd(true);
     else nextDay();
   };
   return (
-    <header className="flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#11141a] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
+    <header className="relative flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#11141a] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
       <div className="flex items-baseline gap-1 font-display">
         <span className="hidden text-sm tracking-wide text-brass desk:inline">Balance of Iron</span>
         <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title="Den kampaně">
@@ -92,19 +94,32 @@ export function TopBar() {
       <div className="hidden items-center gap-1 font-mono text-[11px] text-ash desk:flex" title="Čisté jmění (zlato + dluhopisy + sklad + suroviny)">
         jmění <span className="text-parchment">{fmt(nw)}</span>
       </div>
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden tab:gap-3">
+      <button
+        type="button"
+        onClick={() => setResOpen(!resOpen)}
+        aria-expanded={resOpen}
+        aria-label="Suroviny: sklad a ceny"
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-full py-0.5 hover:bg-slate-raised/60 tab:gap-2"
+        title="Suroviny: klepněte pro názvy a ceny"
+      >
         {RESOURCES.map((r) => (
           <span
             key={r}
-            className="flex items-center gap-0.5 rounded-full px-1 py-px font-mono text-[10px] font-semibold tab:gap-1 tab:px-1.5 tab:text-xs"
-            style={{ background: `${RESOURCE_COLOR[r]}1f`, color: game.materials[r] < 3 ? '#f0a33c' : RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}40` }}
-            title={`${RESOURCE_INFO[r].name}: ${game.materials[r]} ks (cena ${game.prices[r]} zl.)`}
+            className="flex items-center gap-0.5 rounded-full py-px pl-0.5 pr-1.5 font-mono text-[11px] font-semibold tab:gap-1 tab:text-xs"
+            style={{ background: `${RESOURCE_COLOR[r]}2a`, color: game.materials[r] < 3 ? '#f0a33c' : RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}66` }}
           >
-            <ResourceIcon id={r} size={14} />
+            <span className="grid place-items-center rounded-full" style={{ background: '#0d0f12aa' }}>
+              <ResourceIcon id={r} size={18} className="tab:h-5 tab:w-5" />
+            </span>
+            <span className="hidden font-sans text-[10px] font-normal opacity-80 desk:inline">{RESOURCE_INFO[r].name}</span>
             <span>{game.materials[r]}</span>
           </span>
         ))}
-      </div>
+        <span className="text-[10px] text-ash" aria-hidden>
+          {resOpen ? '▴' : '▾'}
+        </span>
+      </button>
+      {resOpen && <ResourcePopover onClose={() => setResOpen(false)} />}
       <div className="hidden items-center gap-1 text-[11px] text-ash tab:flex" title={`${w.name} → zítra ${wf.name}`}>
         <WeatherIcon id={game.weather} size={18} />
         <span className="hidden desk:inline">{w.name}</span>
@@ -135,33 +150,200 @@ export function TopBar() {
 }
 
 /** Tug-of-war gauge: where the front leans and how close a capital is to falling. */
+/** Drop-down under the top bar: every material with its name, stock and today's price. */
+function ResourcePopover({ onClose }: { onClose: () => void }) {
+  const game = useGame((s) => s.game);
+  const setView = useGame((s) => s.setView);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <>
+      <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
+      <div role="dialog" aria-label="Suroviny" className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,96vw)] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
+        <div className="mb-1 flex items-center text-[10px] uppercase tracking-wide text-ash">
+          <span className="flex-1">Surovina</span>
+          <span className="w-16 text-right">sklad</span>
+          <span className="w-20 text-right">cena / ks</span>
+        </div>
+        <ul className="space-y-1">
+          {RESOURCES.map((r) => {
+            const info = RESOURCE_INFO[r];
+            const hist = game.priceHistory[r];
+            const prev = hist[hist.length - 2] ?? info.basePrice;
+            const ch = game.prices[r] - prev;
+            const vs = game.prices[r] / info.basePrice;
+            return (
+              <li key={r} className="flex items-center gap-2 rounded px-1 py-1" style={{ background: `${RESOURCE_COLOR[r]}14`, boxShadow: `inset 3px 0 0 ${RESOURCE_COLOR[r]}` }}>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded" style={{ background: `${RESOURCE_COLOR[r]}26` }}>
+                  <ResourceIcon id={r} size={30} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold" style={{ color: RESOURCE_COLOR[r] }}>
+                    {info.name}
+                  </span>
+                  <span className="block truncate text-[10px] text-ash">{info.flavor}</span>
+                </span>
+                <span className={cx('w-16 text-right font-mono text-sm font-semibold', game.materials[r] < 3 ? 'text-warn' : 'text-parchment')}>{game.materials[r]} ks</span>
+                <span className="w-20 text-right">
+                  <span className="flex items-center justify-end gap-0.5 font-mono text-sm font-semibold text-parchment">
+                    <Coin size={12} />
+                    {game.prices[r]}
+                  </span>
+                  <span className="block font-mono text-[10px]" style={{ color: ch > 0 ? '#e5584a' : ch < 0 ? '#4cc38a' : '#8b909c' }}>
+                    {ch > 0 ? '▲' : ch < 0 ? '▼' : '•'} {Math.abs(ch)} · {vs > 1.3 ? 'drahé' : vs < 0.9 ? 'levné' : 'běžná'}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <Btn
+          small
+          variant="alliance"
+          className="mt-1.5 w-full"
+          onClick={() => {
+            setView('management');
+            onClose();
+          }}
+        >
+          ⚖ Otevřít trh (nákup a nádeník)
+        </Btn>
+      </div>
+    </>
+  );
+}
+
+/** War balance: Impérium always on the left, Aliance on the right (as on the map).
+ *  The marker is the "front": the leading side pushes it into the other half. */
 export function TensionMeter({ wide = false }: { wide?: boolean }) {
   const game = useGame((s) => s.game);
+  const [open, setOpen] = useState(false);
   const t = warTension(game);
-  const pct = 50 + t.pressure * 50;
+  const emp = Math.round(50 + t.pressure * 50);
   const crit = t.level === 'CRITICAL' || t.level === 'HIGH';
   return (
-    <div data-tut="tension" className={cx('flex shrink-0 items-center gap-1', wide ? 'w-full' : 'w-16 tab:w-28 desk:w-36')} title={t.text}>
-      <span className="hidden text-[9px] font-bold tab:inline" style={{ color: FACTION_INFO.ALLIANCE.color }}>
-        {FACTION_INFO.ALLIANCE.short.slice(0, 3)}
-      </span>
-      <div className={cx('relative h-2.5 flex-1 overflow-hidden rounded-full border', crit ? 'border-warn ring-1 ring-warn' : 'border-slate-edge')}>
-        <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: `${FACTION_INFO.ALLIANCE.color}33` }} />
-        <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: `${FACTION_INFO.EMPIRE.color}33` }} />
-        <div
-          className="absolute inset-y-0"
-          style={{ left: `${Math.min(50, pct)}%`, width: `${Math.abs(pct - 50)}%`, background: pct >= 50 ? '#cf4f3c' : '#24a89a' }}
-        />
-        <div className="absolute inset-y-0 left-1/2 w-px bg-brass/70" />
-        <div
-          className="absolute top-1/2 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-parchment shadow transition-[left] duration-700"
-          style={{ left: `${pct}%` }}
-        />
-      </div>
-      <span className="hidden text-[9px] font-bold tab:inline" style={{ color: FACTION_INFO.EMPIRE.color }}>
-        {FACTION_INFO.EMPIRE.short.slice(0, 3)}
-      </span>
+    <div className={cx('relative shrink-0', wide ? 'w-full' : 'w-24 tab:w-40 desk:w-48')}>
+      <button
+        type="button"
+        data-tut="tension"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label={`Rovnováha války: Impérium ${emp} %, Aliance ${100 - emp} %. Klepnutím graf vývoje.`}
+        className="flex w-full items-center gap-1 rounded px-0.5 py-0.5 hover:bg-slate-raised/60"
+        title={`${t.text} Klepnutím zobrazíte graf vývoje.`}
+      >
+        <span className="font-mono text-[9px] font-bold tab:text-[10px]" style={{ color: CHART.EMPIRE }}>
+          <span className="hidden tab:inline">Imp </span>
+          {emp}%
+        </span>
+        <div className={cx('relative h-2.5 flex-1 overflow-hidden rounded-full border', crit ? 'border-warn ring-1 ring-warn' : 'border-slate-edge')}>
+          <div className="absolute inset-y-0 left-0 transition-[width] duration-700" style={{ width: `${emp}%`, background: `${CHART.EMPIRE}cc` }} />
+          <div className="absolute inset-y-0 right-0 transition-[width] duration-700" style={{ width: `${100 - emp}%`, background: `${CHART.ALLIANCE}cc` }} />
+          <div className="absolute inset-y-0 left-1/2 w-px bg-coal/80" />
+          <div className="absolute top-1/2 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-parchment shadow transition-[left] duration-700" style={{ left: `${emp}%` }} />
+        </div>
+        <span className="font-mono text-[9px] font-bold tab:text-[10px]" style={{ color: CHART.ALLIANCE }}>
+          {100 - emp}%<span className="hidden tab:inline"> Ali</span>
+        </span>
+      </button>
+      {open && <BalancePopover onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+/** Day-by-day chart of the war balance (share of the upper hand, Impérium above, Aliance below). */
+function BalancePopover({ onClose }: { onClose: () => void }) {
+  const game = useGame((s) => s.game);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  const t = warTension(game);
+  const log = [...(game.balanceLog ?? []).filter((p) => p.day < game.day), { day: game.day, v: t.pressure }];
+  const W = 360;
+  const H = 130;
+  const P = { l: 30, r: 8, t: 10, b: 18 };
+  const d0 = log[0].day;
+  const d1 = Math.max(d0 + 1, log[log.length - 1].day);
+  const x = (d: number) => P.l + ((d - d0) / (d1 - d0)) * (W - P.l - P.r);
+  const y = (v: number) => P.t + ((1 - v) / 2) * (H - P.t - P.b);
+  const pts = log.map((p) => `${x(p.day).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const mid = y(0);
+  const area = `${x(log[0].day)},${mid} ${pts} ${x(log[log.length - 1].day)},${mid}`;
+  const emp = Math.round(50 + t.pressure * 50);
+  const owned = (f: 'EMPIRE' | 'ALLIANCE') => game.nodeOwner.filter((o) => o === f).length;
+  const ticks = Array.from(new Set([d0, Math.round((d0 + d1) / 2), d1]));
+  return (
+    <>
+      <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
+      <div role="dialog" aria-label="Vývoj rovnováhy války" className="fixed right-2 top-12 z-40 w-[min(400px,96vw)] rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="font-display text-xs uppercase tracking-[0.15em] text-brass">⚖ Rovnováha války</span>
+          <button type="button" className="ml-auto px-1 text-ash hover:text-parchment" onClick={onClose} aria-label="Zavřít">
+            ✕
+          </button>
+        </div>
+        <div className="mb-1 flex items-center gap-2 text-xs">
+          <span className="font-mono font-bold" style={{ color: CHART.EMPIRE }}>
+            Impérium {emp} %
+          </span>
+          <div className="relative h-3 flex-1 overflow-hidden rounded-full">
+            <div className="absolute inset-y-0 left-0" style={{ width: `${emp}%`, background: CHART.EMPIRE }} />
+            <div className="absolute inset-y-0 right-0" style={{ width: `${100 - emp}%`, background: CHART.ALLIANCE }} />
+            <div className="absolute inset-y-0 left-1/2 w-px bg-coal" />
+          </div>
+          <span className="font-mono font-bold" style={{ color: CHART.ALLIANCE }}>
+            {100 - emp} % Aliance
+          </span>
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Graf vývoje rovnováhy po dnech">
+          <defs>
+            <clipPath id="bal-top">
+              <rect x="0" y="0" width={W} height={mid} />
+            </clipPath>
+            <clipPath id="bal-bot">
+              <rect x="0" y={mid} width={W} height={H - mid} />
+            </clipPath>
+          </defs>
+          <rect x={P.l} y={P.t} width={W - P.l - P.r} height={mid - P.t} fill={`${CHART.EMPIRE}12`} />
+          <rect x={P.l} y={mid} width={W - P.l - P.r} height={H - P.b - mid} fill={`${CHART.ALLIANCE}12`} />
+          <text x={P.l + 4} y={P.t + 10} fontSize="9" fill={CHART.EMPIRE}>
+            Impérium vede ▲
+          </text>
+          <text x={P.l + 4} y={H - P.b - 4} fontSize="9" fill={CHART.ALLIANCE}>
+            Aliance vede ▼
+          </text>
+          {[1, 0.5, 0, -0.5, -1].map((v) => (
+            <g key={v}>
+              <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#d4a359' : '#2e3442'} strokeWidth={v === 0 ? 1 : 0.6} strokeDasharray={v === 0 ? '3 3' : undefined} />
+              <text x={P.l - 4} y={y(v) + 3} fontSize="8" fill="#8b909c" textAnchor="end">
+                {Math.round(50 + v * 50)}%
+              </text>
+            </g>
+          ))}
+          <polygon points={area} fill={CHART.EMPIRE} opacity="0.35" clipPath="url(#bal-top)" />
+          <polygon points={area} fill={CHART.ALLIANCE} opacity="0.35" clipPath="url(#bal-bot)" />
+          <polyline points={pts} fill="none" stroke="#e8dcc0" strokeWidth="1.6" strokeLinejoin="round" />
+          {log.length > 0 && <circle cx={x(log[log.length - 1].day)} cy={y(log[log.length - 1].v)} r="3" fill="#e8dcc0" />}
+          {ticks.map((d) => (
+            <text key={d} x={x(d)} y={H - 4} fontSize="8" fill="#8b909c" textAnchor="middle">
+              {d}. den
+            </text>
+          ))}
+        </svg>
+        {log.length < 3 && <p className="text-[10px] italic text-ash">Graf se plní každým dnem války.</p>}
+        <div className="mt-1 flex justify-between text-[10px]">
+          <span style={{ color: CHART.EMPIRE }}>■ území Impéria: {owned('EMPIRE')}</span>
+          <span style={{ color: CHART.ALLIANCE }}>území Aliance: {owned('ALLIANCE')} ■</span>
+        </div>
+        <p className="mt-1 text-[11px] text-parchment/90">{t.text}</p>
+        <p className="mt-0.5 text-[10px] text-ash">Procenta ukazují, kdo má navrch: kombinace polohy fronty a síly armád (vojsko, morálka, hybnost). 50 : 50 je dokonalá rovnováha.</p>
+      </div>
+    </>
   );
 }
 
@@ -177,15 +359,26 @@ export function Rail() {
   const setView = useGame((s) => s.setView);
   const game = useGame((s) => s.game);
   const briefingStep = useGame((s) => s.briefingStep);
-  const idle = WORKSHOPS.filter((w) => game.workshops[w].queue.length === 0).length;
+  const idle = WORKSHOPS.filter((w) => workshopOpen(game, w) && game.workshops[w].queue.length === 0).length;
   const express = game.contracts.filter((c) => c.express).length;
-  const offers = game.contracts.length;
+  const offers = game.contracts.filter((c) => !c.accepted && !c.express).length;
+  const signed = game.contracts.filter((c) => c.accepted && !c.express).length;
   const unhappy = game.masters.filter((m) => m.loyalty < 35).length;
-  const badge: Record<ViewId, { n: number; color: string } | null> = {
-    map: game.operation.regroupDays === 0 ? { n: game.operation.stageIndex + 1, color: '#b84438' } : null,
-    workshop: idle ? { n: idle, color: '#d97724' } : null,
-    diplomacy: offers ? { n: offers, color: express ? '#d97724' : '#d4a359' } : null,
-    management: unhappy ? { n: unhappy, color: '#b84438' } : null,
+  const fight = game.operation.regroupDays === 0;
+  const plural = (n: number, one: string, few: string, many: string) => (n === 1 ? one : n < 5 ? few : many);
+  // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
+  const badge: Record<ViewId, { n: number | string; color: string; why: string } | null> = {
+    map: fight ? { n: '!', color: '#b84438', why: `Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}` } : null,
+    workshop: idle ? { n: idle, color: '#d97724', why: `${idle} ${plural(idle, 'dílna nic nedělá', 'dílny nic nedělají', 'dílen nic nedělá')}` } : null,
+    diplomacy:
+      offers + express
+        ? {
+            n: offers + express,
+            color: express ? '#d97724' : '#d4a359',
+            why: `${offers ? `${offers} ${plural(offers, 'nová nabídka', 'nové nabídky', 'nových nabídek')}` : ''}${offers && express ? ' · ' : ''}${express ? `${express} expres` : ''}${signed ? ` · ${signed} podeps.` : ''}`,
+          }
+        : null,
+    management: unhappy ? { n: unhappy, color: '#b84438', why: `${unhappy} ${plural(unhappy, 'mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených')}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
   return (
@@ -207,7 +400,7 @@ export function Rail() {
               active ? 'font-semibold' : 'border-transparent text-parchment/75 hover:bg-slate-raised hover:text-parchment',
               highlight[briefingStep] === n.id && 'ring-2 ring-brass animate-pulse',
             )}
-            title={n.label}
+            title={b ? `${n.label}: ${b.why}` : n.label}
             style={active ? { borderColor: `${sc}99`, background: `${sc}24`, color: sc, boxShadow: `inset 3px 0 0 ${sc}` } : undefined}
           >
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded" style={{ color: sc, background: active ? `${sc}30` : `${sc}14` }}>
@@ -215,7 +408,9 @@ export function Rail() {
             </span>
             <span className="hidden min-w-0 tab:block">
               <span className="block truncate text-[12px] leading-tight desk:text-[13px]">{n.label}</span>
-              <span className="block truncate text-[10px] leading-tight text-ash">{n.sub}</span>
+              <span className="block truncate text-[10px] leading-tight" style={{ color: b ? b.color : '#8b909c' }}>
+                {b ? b.why : n.sub}
+              </span>
             </span>
             {b && (
               <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full px-1 font-mono text-[9px] font-bold text-coal tab:static tab:ml-auto" style={{ background: b.color }}>

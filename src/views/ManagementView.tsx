@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { RESOURCE_INFO, WORKSHOP_INFO } from '../engine/catalog';
+import { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } from '../engine/catalog';
+import { LAST_STAND } from '../engine/espionage';
 import { ECONOMY, SYMPATHY_NAME, TRAIT_INFO } from '../engine/economy';
 import {
   VICTORY,
@@ -8,7 +9,10 @@ import {
   capacityOf,
   configureLabourer,
   dailyWages,
+  dismissGuard,
   dismissLabourer,
+  hireGuard,
+  GUARD_HIRE,
   hireLabourer,
   dismissMaster,
   hireMaster,
@@ -28,7 +32,7 @@ import { CHART, LedgerChart } from '../art/charts';
 import { Btn, Empty, Meter, Panel, Pill, Seg, Sparkline, Tag, cx, fmt } from '../components/ui';
 import { KIND_STYLE, RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { ledgerLook } from '../components/ledgerIcon';
-import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets } from '../engine/tech';
+import { CHEAP_LIMIT, LABOURER_WAGE, suggestTargets, workshopOpen } from '../engine/tech';
 
 function Stepper({ value, onChange, step = 1, min = 0, max = 99, label, color }: { value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; label: string; color?: string }) {
   return (
@@ -256,9 +260,21 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
             </Btn>
           </>
         ) : (
-          <Btn small variant="brass" onClick={() => run((s) => hireMaster(s, m.id), 'hammer')} disabled={slotTaken || game.gold < m.dailyWage * 3}>
-            {slotTaken ? `${WORKSHOP_INFO[m.specialty].name} obsazena` : `🤝 Najmout (nástupné ${m.dailyWage * 3})`}
-          </Btn>
+          (() => {
+            const researching = !!game.tech?.researching && CATALOG[game.tech.researching.item].workshop === m.specialty;
+            const closed = !workshopOpen(game, m.specialty) && !researching;
+            return (
+              <Btn
+                small
+                variant="brass"
+                onClick={() => run((s) => hireMaster(s, m.id), 'hammer')}
+                disabled={slotTaken || closed || game.gold < m.dailyWage * 3}
+                title={closed ? 'Dílna je zavřená. Otevře ji první recept z Rýsovny (Manufaktura › Vývoj).' : researching && !workshopOpen(game, m.specialty) ? 'Dílna se právě vyvíjí. Mistr zkrátí vývoj o den.' : undefined}
+              >
+                {slotTaken ? `${WORKSHOP_INFO[m.specialty].name} obsazena` : closed ? `🔒 ${WORKSHOP_INFO[m.specialty].name} zavřená` : `🤝 Najmout (nástupné ${m.dailyWage * 3})`}
+              </Btn>
+            );
+          })()
         )}
       </div>
     </li>
@@ -315,6 +331,53 @@ function StaffHead({ icon, color, children }: { icon: string; color: string; chi
   );
 }
 
+function Guards({ game }: { game: GameState }) {
+  const run = useGame((s) => s.run);
+  const g = game.guards;
+  const c = '#7fa8e0';
+  const perks: [string, string, boolean][] = [
+    ['🌙', 'Noční zloději: s 1 strážným ukradnou polovinu, se 2 a víc se neodváží.', g >= 2],
+    ['🔥', 'Požár skladu: se 2 a víc strážemi pomohou hasit a shoří jen polovina šarže.', g >= 2],
+    ['⚔', `Poslední vzdor: každý strážný brání dílnu silou ${LAST_STAND.guardPower} (mistr ${LAST_STAND.masterPower}).`, g >= 1],
+  ];
+  return (
+    <div>
+      <StaffHead icon="🛡" color={c}>
+        Stráž dílny · {g} × {ECONOMY.guardWage} zl./den
+      </StaffHead>
+      <div className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[10px] tab:text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${c}` }}>
+        <div className="flex items-center gap-1.5">
+          <span className="flex gap-0.5" aria-label={`${g} stráží`}>
+            {Array.from({ length: 6 }, (_, i) => (
+              <span key={i} className={cx('text-base', i >= g && 'opacity-20 grayscale')} aria-hidden>
+                🛡
+              </span>
+            ))}
+          </span>
+          <span className="ml-auto flex gap-1">
+            <Btn small onClick={() => run((s) => dismissGuard(s))} disabled={g <= 0}>
+              −1
+            </Btn>
+            <Btn small variant="alliance" onClick={() => run((s) => hireGuard(s), 'coins')} disabled={g >= 6 || game.gold < GUARD_HIRE} title={`Závdavek ${GUARD_HIRE} zl., pak ${ECONOMY.guardWage} zl./den`}>
+              +1 · {GUARD_HIRE} zl.
+            </Btn>
+          </span>
+        </div>
+        <ul className="mt-1 space-y-0.5">
+          {perks.map(([icon, text, on]) => (
+            <li key={icon} className="flex gap-1.5" style={{ color: on ? '#cfe3d6' : '#8b909c' }}>
+              <span aria-hidden>{icon}</span>
+              <span className="flex-1">{text}</span>
+              <span style={{ color: on ? STATUS.good : STATUS.muted }}>{on ? '✓' : '—'}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-0.5 text-ash">Stráž se hodí hlavně, když máte plný sklad nebo vysoké podezření (hrozí obléhání dílny). Jinak je to jen mzda navíc.</p>
+      </div>
+    </div>
+  );
+}
+
 function Staff({ game }: { game: GameState }) {
   const wages = game.masters.reduce((a, m) => a + m.dailyWage, 0);
   return (
@@ -333,7 +396,8 @@ function Staff({ game }: { game: GameState }) {
         <StaffHead icon="🍺" color="#d4a359">Hostinec U Rezavé podkovy — uchazeči</StaffHead>
         {game.masterPool.length ? <ul className="space-y-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>Nikdo nečeká.</Empty>}
       </div>
-      <p className="text-[10px] text-ash">Mistr dává šanci zkrátit výrobu o den. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).</p>
+      <Guards game={game} />
+      <p className="text-[10px] text-ash">Mistr dává šanci zkrátit výrobu o den a v Rýsovně zkrátí vývoj receptů své dílny. Sabotáž pro stranu, se kterou sympatizuje, mu bere 20 loajality; pod 15 uteče a prozradí vás (+30 podezření).</p>
     </div>
   );
 }

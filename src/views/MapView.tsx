@@ -1,3 +1,5 @@
+import { FrontNews } from '../components/FrontNews';
+import { isKnown } from '../engine/tech';
 import { useState } from 'react';
 import { STATUS } from '../theme';
 import { CATALOG, STAGE_INFO, WEATHER_INFO, contextMultiplier } from '../engine/catalog';
@@ -15,28 +17,38 @@ import { Meter, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 
 const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
 
+/** Front line with a fixed orientation everywhere in the game: Impérium left, Aliance right.
+ *  The marker is the front; the attacker pushes it into the defender's half. */
 function TugOfWar({ progress, attacker }: { progress: number; attacker: Faction }) {
-  const def = enemyOf(attacker);
-  const pct = (progress + 100) / 2;
+  const dir = attacker === 'EMPIRE' ? 1 : -1;
+  const pct = 50 + (dir * progress) / 2;
+  const E = FACTION_INFO.EMPIRE;
+  const A = FACTION_INFO.ALLIANCE;
+  const role = (f: Faction) => (f === attacker ? 'útok' : 'obrana');
+  const capture = `dobytí ${dir > 0 ? '▶' : '◀'}`;
+  const repel = 'odražení';
   return (
     <div>
       <div className="mb-0.5 flex justify-between text-[10px] tab:text-[11px]">
-        <span style={{ color: FACTION_INFO[def].color }}>◀ {FACTION_INFO[def].short} (obrana)</span>
-        <span className="font-mono text-parchment">{progress > 0 ? '+' : ''}{Math.round(progress)}</span>
-        <span style={{ color: FACTION_INFO[attacker].color }}>{FACTION_INFO[attacker].short} (útok) ▶</span>
+        <span style={{ color: E.color }}>◀ {E.short} ({role('EMPIRE')})</span>
+        <span className="font-mono text-parchment" title="Postup útočníka v této operaci">
+          {FACTION_INFO[attacker].short} {progress > 0 ? '+' : ''}
+          {Math.round(progress)}
+        </span>
+        <span style={{ color: A.color }}>{A.short} ({role('ALLIANCE')}) ▶</span>
       </div>
       <div className="relative h-3 overflow-hidden rounded-sm bg-[#0a0c0f] ring-1 ring-slate-edge">
-        <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${FACTION_INFO[def].color}cc, ${FACTION_INFO[def].color}66)` }} />
-        <div className="absolute inset-y-0 right-0" style={{ width: `${100 - pct}%`, background: `linear-gradient(90deg, ${FACTION_INFO[attacker].color}66, ${FACTION_INFO[attacker].color}cc)` }} />
+        <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${E.color}cc, ${E.color}66)` }} />
+        <div className="absolute inset-y-0 right-0" style={{ width: `${100 - pct}%`, background: `linear-gradient(90deg, ${A.color}66, ${A.color}cc)` }} />
         <div className="absolute inset-y-0 w-0.5 bg-parchment transition-all duration-700" style={{ left: `calc(${pct}% - 1px)` }} />
         {[-BATTLE.winThreshold, BATTLE.winThreshold].map((t) => (
-          <div key={t} className="absolute inset-y-0 w-px bg-brass/70" style={{ left: `${(t + 100) / 2}%` }} />
+          <div key={t} className="absolute inset-y-0 w-px bg-brass/70" style={{ left: `${50 + t / 2}%` }} />
         ))}
       </div>
       <div className="mt-0.5 flex justify-between text-[9px] text-ash">
-        <span>odražení &lt; −15</span>
+        <span>{dir > 0 ? repel : capture.replace('▶', '◀')}</span>
         <span>pat</span>
-        <span>dobytí &gt; +15</span>
+        <span>{dir > 0 ? capture : repel}</span>
       </div>
     </div>
   );
@@ -110,6 +122,9 @@ export function MapView() {
           accent={FACTION_INFO[op.attacker].color}
           className="shrink-0 desk:col-start-2 desk:row-span-2 desk:row-start-2 desk:min-h-0 desk:overflow-y-auto"
         >
+          <div className="mb-2">
+            <FrontNews game={game} />
+          </div>
           <div className="mb-1.5 flex flex-wrap gap-1">
             {timeline.map((s, i) => {
               const done = op.regroupDays === 0 && i < op.stageIndex;
@@ -179,6 +194,7 @@ export function MapView() {
               <span key={b.id} className="flex items-center gap-1 rounded border border-brass/40 bg-brass/5 py-0.5 pl-0.5 pr-1.5" title={CATALOG[b.id].name}>
                 <ItemIcon id={b.id} size={18} />
                 <span className="text-parchment">{CATALOG[b.id].short}</span>
+                {!isKnown(game, b.id) && <span title="Recept zatím neznáte (Rýsovna)">🔒</span>}
                 <span className="font-mono text-brass">×{b.m.toFixed(1)}</span>
               </span>
             ))}

@@ -66,6 +66,7 @@ describe('strom vývoje (Rýsovna)', () => {
 
   it('mistr v dílně zkrátí vývoj o den', () => {
     const s = fresh();
+    s.workshops.FORGE.masterId = null;
     const base = researchDays(s, 'heavy_plate');
     s.workshops.FORGE.masterId = 'm-test';
     expect(researchDays(s, 'heavy_plate')).toBe(Math.max(1, base - 1));

@@ -37,6 +37,7 @@ import { mutApplyScenario } from './scenarios';
 import { DIFFICULTY, diff } from './difficulty';
 import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
+import { warTension } from './advisor';
 import type {
   ActionResult,
   ChronicleEntry,
@@ -55,7 +56,7 @@ import type {
   WorkshopId,
 } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
-import { LABOURER_WAGE, STARTING_TECH, TECH_BY_ITEM, isKnown, mutLabourerShop, newLabourer, researchCost, researchDays, techState } from './tech';
+import { LABOURER_WAGE, STARTING_TECH, TECH_BY_ITEM, isKnown, workshopOpen, mutLabourerShop, newLabourer, researchCost, researchDays, techState } from './tech';
 
 export const SAVE_VERSION = 2;
 
@@ -168,6 +169,7 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
     rival: initialRival(),
     tech: opts.allTech ? undefined : { known: [...STARTING_TECH], researching: null },
     labourer: newLabourer(),
+    balanceLog: [],
     stats: { sabotagedDelivered: 0, batchesDelivered: 0, brittleShattered: 0, intelSold: 0, peakGold: startGold, capturedNodes: 0, confiscated: 0, blackMarketSales: 0 },
   };
   // Initiative of the first offensive is random
@@ -302,7 +304,7 @@ export function startResearch(state: GameState, itemId: ItemId): ActionResult {
     d.gold -= cost;
     d.todayLedger.expenses += cost;
     d.todayLedger.items.push({ label: `Vývoj: ${CATALOG[itemId].short}`, amount: -cost });
-    d.tech.researching = { item: itemId, daysLeft: days, daysTotal: days };
+    d.tech.researching = { item: itemId, daysLeft: days, daysTotal: days, boosted: !!d.workshops[CATALOG[itemId].workshop].masterId };
     return `Rýsovna začíná vyvíjet: ${CATALOG[itemId].name} (${days} ${days === 1 ? 'den' : days < 5 ? 'dny' : 'dní'}).`;
   });
 }
@@ -317,6 +319,28 @@ function progressResearch(s: GameState) {
   const ws = CATALOG[r.item].workshop;
   const first = s.tech!.known.filter((id) => CATALOG[id].workshop === ws).length === 1;
   chron(s, 'WORKSHOP', `Rýsovna dokončila vývoj: ${CATALOG[r.item].name}.${first ? ` Otevírá se ${WORKSHOP_INFO[ws].name}!` : ''}`, 'good');
+}
+
+export const GUARD_HIRE = 90;
+
+export function hireGuard(state: GameState): ActionResult {
+  return act(state, (d) => {
+    if (d.guards >= 6) throw new Error('Víc stráží se do dílny nevejde (max 6).');
+    if (d.gold < GUARD_HIRE) throw new Error(`Závdavek strážného je ${GUARD_HIRE} zl.`);
+    d.gold -= GUARD_HIRE;
+    d.todayLedger.expenses += GUARD_HIRE;
+    d.todayLedger.items.push({ label: 'Žoldnéř — závdavek', amount: -GUARD_HIRE });
+    d.guards += 1;
+    return `Strážný najat (${ECONOMY.guardWage} zl./den). Stráží teď ${d.guards}.`;
+  });
+}
+
+export function dismissGuard(state: GameState): ActionResult {
+  return act(state, (d) => {
+    if (d.guards <= 0) throw new Error('Žádnou stráž nemáte.');
+    d.guards -= 1;
+    return `Strážný propuštěn. Stráží zbývá ${d.guards}.`;
+  });
 }
 
 export function hireLabourer(state: GameState): ActionResult {
@@ -399,6 +423,40 @@ export function enqueueProduction(state: GameState, req: ProductionRequest): Act
   });
 }
 
+/** How long a batch run would take in a workshop, counting what is already queued. */
+export function productionPlan(s: GameState, ws: WorkshopId, itemId: ItemId, qty: number) {
+  const cap = capacityOf(s, ws);
+  const w = s.workshops[ws];
+  const batches = Math.max(1, Math.ceil(qty / cap));
+  const freeSlots = Math.max(0, 3 - w.queue.length);
+  const busy = w.queue.reduce((a, o) => a + o.daysRemaining, 0) + Math.max(0, w.blockedUntil - s.day);
+  const finishDay = s.day + busy + batches * CATALOG[itemId].productionDays;
+  return { cap, batches, freeSlots, busy, finishDay, fits: batches <= freeSlots, maxQty: cap * freeSlots };
+}
+
+/** Splits a larger order into batches of the workshop's capacity (each takes a queue slot). */
+export function enqueueBatches(state: GameState, req: ProductionRequest): ActionResult {
+  const cap = capacityOf(state, req.workshop);
+  if (req.qty <= cap) return enqueueProduction(state, req);
+  const plan = productionPlan(state, req.workshop, req.itemId, req.qty);
+  if (!plan.fits) return fail(state, `Na ${req.qty} ks potřebujete ${plan.batches} dávky po ${cap} ks, ale ve frontě jsou volná místa jen ${plan.freeSlots}.`);
+  const mats = scaledMaterials(req.itemId, req.quality, req.sabotage, req.qty);
+  for (const [r, n] of Object.entries(mats) as [Resource, number][]) {
+    if (state.materials[r] < n) return fail(state, `Chybí ${RESOURCE_INFO[r].name}: potřeba ${n}, máte ${state.materials[r]}.`);
+  }
+  let cur = state;
+  let left = req.qty;
+  while (left > 0) {
+    const q = Math.min(cap, left);
+    const r = enqueueProduction(cur, { ...req, qty: q });
+    if (!r.ok) return fail(state, r.message);
+    cur = r.state;
+    left -= q;
+  }
+  const days = plan.batches * CATALOG[req.itemId].productionDays;
+  return { state: cur, ok: true, message: `Zadáno ${req.qty}× ${CATALOG[req.itemId].short} ve ${plan.batches} dávkách — poslední hotová za ${plan.busy + days} ${plan.busy + days === 1 ? 'den' : plan.busy + days < 5 ? 'dny' : 'dní'}.` };
+}
+
 export function cancelOrder(state: GameState, ws: WorkshopId, orderId: number): ActionResult {
   return act(state, (d) => {
     const q = d.workshops[ws].queue;
@@ -437,6 +495,9 @@ export function hireMaster(state: GameState, masterId: string): ActionResult {
     if (!m) throw new Error('Kandidát nenalezen.');
     const w = d.workshops[m.specialty];
     if (w.masterId) throw new Error(`${WORKSHOP_INFO[m.specialty].name} už mistra má.`);
+    const researchingHere = d.tech?.researching && CATALOG[d.tech.researching.item].workshop === m.specialty;
+    if (!workshopOpen(d, m.specialty) && !researchingHere)
+      throw new Error(`${WORKSHOP_INFO[m.specialty].name} je zavřená. Nejdřív v Rýsovně vyviňte její první recept (mistr pak vývoj zkrátí o den).`);
     const fee = m.dailyWage * 3;
     if (d.gold < fee) throw new Error(`Nástupné je ${fee} zl.`);
     d.gold -= fee;
@@ -445,6 +506,11 @@ export function hireMaster(state: GameState, masterId: string): ActionResult {
     d.masterPool = d.masterPool.filter((x) => x.id !== masterId);
     d.masters.push(m);
     w.masterId = m.id;
+    const rs = d.tech?.researching;
+    if (rs && CATALOG[rs.item].workshop === m.specialty && !rs.boosted && rs.daysLeft > 1) {
+      rs.daysLeft -= 1;
+      rs.boosted = true;
+    }
     chron(d, 'WORKSHOP', `${m.name} ${m.female ? 'nastoupila' : 'nastoupil'} do dílny ${WORKSHOP_INFO[m.specialty].name}.`, 'good');
     return `${m.name} ${m.female ? 'přijata' : 'přijat'}. Nástupné ${fee} zl.`;
   });
@@ -995,6 +1061,7 @@ export function endDay(state: GameState): ActionResult {
   s.weatherForecast = rollWeather(s, s.day + 1, s.weather);
   mutUpdatePrices(s);
   applyPendingEffects(s);
+  s.balanceLog = [...(s.balanceLog ?? []), { day: s.day, v: Math.round(warTension(s).pressure * 1000) / 1000 }].slice(-90);
   if (!s.ending) {
     const shop = mutLabourerShop(s);
     if (shop) chron(s, 'TRADE', shop, 'neutral');

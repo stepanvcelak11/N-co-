@@ -55,3 +55,18 @@ export function hintTone(chips: HintChip[]): ChipKind {
   if (g && b) return 'warn';
   return 'neutral';
 }
+
+/** Index of the option a cautious advisor would pick: most good effects, fewest bad or risky ones. */
+export function safestOption(options: { chips: HintChip[]; ok: boolean }[]): number {
+  let best = -1;
+  let bestScore = -Infinity;
+  options.forEach((o, i) => {
+    if (!o.ok) return;
+    const score = o.chips.reduce((a, c) => a + (c.kind === 'good' ? 1 : c.kind === 'bad' ? -1.2 : c.kind === 'warn' ? -0.6 : 0), 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best;
+}

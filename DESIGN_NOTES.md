@@ -274,7 +274,8 @@ Nápad hráče: začátek je zbytečně složitý (12 výrobků, 4 dílny, 5 sur
 
 **Rýsovna – strom vývoje** (`src/engine/tech.ts`)
 - Start: umíte jen **Lehké čepele** a **Halapartny** (obojí Kovárna, 1 den, jen železo/uhlí/dřevo). Ostatní tři dílny jsou zavřené a otevře je až jejich první vyvinutý recept.
-- Strom má 4 patra: *Základ → I. Řemeslo → II. Mistrovství → III. Válečné stroje*. V I. patře jsou levné „vstupenky“ do každé dílny: Plát (350 zl./2 d, vyžaduje Halapartny), Kuše (300/2, Čepele), Masti (250/2) a Výstroj (250/2). V II. patře jsou Beranidlo, Řecký oheň, Dýmovnice a Pontony (450–550 zl., 2–3 dny). Ve III. patře jsou Prak (900/4) a Šifrovací kola (650/3, vyžadují Pontony **i** Dýmovnice).
+- Strom má 4 patra: *Základ → I. Řemeslo → II. Mistrovství → III. Válečné stroje*. V I. patře jsou levné „vstupenky“ do každé dílny: Plát (350 zl., vyžaduje Halapartny), Kuše (300 zl., Čepele), Masti (250 zl.) a Výstroj (250 zl.), každý 3 dny. V II. patře jsou Beranidlo, Řecký oheň, Dýmovnice a Pontony (450–550 zl., 5 dní). Ve III. patře jsou Prak (900 zl.) a Šifrovací kola (650 zl., vyžadují Pontony **i** Dýmovnice), každý 7 dní.
+- **Délka vývoje (úprava po hraní):** první verze (2–4 dny) umožnila vyvinout celý strom zhruba za 26 dní, ve zkušební hře za ~10. To bylo na 45denní válku moc rychlé. Teď trvá celý strom 46 dní, tedy víc, než válka vydrží. Hráč si musí vybrat směr (obléhací stroje, nebo logistika a šifry) a mistři, kteří vývoj zkracují, mají větší cenu.
 - Najednou běží vždy jen jeden vývoj, souběžně s výrobou. **Mistr v dané dílně zkrátí vývoj o den**, takže najímání mistrů má nový smysl. Ve zkušební hře je vývoj o polovinu kratší a o 40 % levnější.
 - **Frakce objednávají jen to, co umíte.** Na začátku tedy chodí jen zakázky na čepele a halapartny (a expresní zakázky jen z jednodenních známých receptů). Nový recept tak rozšíří i nabídku zakázek, takže vývoj je investice s jasnou návratností. Celý strom stojí 4 700 zl. (průměrně 470 zl. za recept, tedy zhruba jedna dobrá zakázka).
 - Proč jsou nejsilnější specialisté (Prak ×2,0 v Ostřelování, Beranidlo ×1,8 v Průlomu, Řecký oheň ×1,7 v Boji ve hradbách) hluboko ve stromu: hráč, který je umí hned, vychýlí válku příliš snadno. Teď si je musí „zasloužit“.
@@ -290,7 +291,27 @@ Nápad hráče: začátek je zbytečně složitý (12 výrobků, 4 dílny, 5 sur
 
 **Testy:** 11 nových (`tech.test.ts`): startovní recepty, úplnost stromu, zákaz výroby neznámého receptu, průběh a dokončení vývoje včetně otevření dílny, zkrácení mistrem, zakázky jen na známé výrobky, migrace starých her, nákup do cíle, rezerva, „jen levně“ a návrh cílů. Boti v balančních testech teď sami vyvíjejí nejlevnější dostupný recept, když mají zlato navíc. Balanc (např. „jednostranné zásobování dobude hlavní město“) drží. Průvodce má dva nové kroky (3. den Rýsovna, 4. den Nádeník).
 
-## 14. Nápady do budoucna
+## 14. Srozumitelnost po prvním hraní (8. iterace)
+Zpětná vazba hráče a co jsem s ní udělal:
+- **„Ikony surovin jsou malé a nepoznám, kolik co stojí.“** Čipy surovin v horní liště jsou větší, mají tmavé podkladové kolečko a na PC i název. Klepnutím se otevře **přehled surovin**: velká ikona, název, popis, sklad, dnešní cena a změna od včerejška (běžná / drahé / levné) a tlačítko do trhu. Uhlí má světlejší obrys, na tmavém pozadí zanikalo. V konfigurátoru mají suroviny u receptu i název.
+- **„Průvodce nevysvětluje události (pašeráci 3. den).“** Ve zkušební hře a při prvních třech událostech každé války je v okně události rámeček **Hollis radí**: jak volby fungují a co znamenají barvy štítků. Nejbezpečnější volba (nejvíc zelených, nejméně červených a 🎲 štítků) je označená **💡 bezpečná volba**.
+- **„Průvodce chce mistra, ale dílnu mám zavřenou.“** Rýsovna je v průvodci už 2. den (hned u výroby), takže 3. den bývá nová dílna otevřená. Krok „Najměte mistra“ nabízí jen mistry pro otevřenou dílnu bez mistra a sám se přeskočí, když žádný takový není. V jádru hry teď nejde najmout mistra do zavřené dílny. Výjimkou je dílna, jejíž recept se právě vyvíjí, protože tam mistr zkrátí vývoj o den (i když přijde v průběhu vývoje). V hostinci je takový mistr označený „🔒 … zavřená“.
+- **„Nevím, jestli jde vyrobit víc kusů za den. Zakázku 4 ks za 3 dny nestíhám.“** Dílna dělá jednu dávku najednou (2/3/4 ks podle úrovně) a dávky jdou ve frontě za sebou. Teď:
+  - V konfigurátoru lze zadat až *kapacita × volná místa ve frontě* kusů a hra je sama rozdělí na dávky. Je vidět rozpis dávek („⚒ 2 ks ⚒ 2 ks ⚒ 1 ks“) a kdy bude hotovo („hotovo za 3 dny, ráno 4. dne“).
+  - Každá zakázka v Audienční síni ukazuje **✓ stihnete · N× dávka**, nebo **⚠ nestihnete (až X. den)**. Počítá se zboží ve skladu, rozpracovaná výroba i obsazená fronta.
+  - Termíny nových zakázek počítají s počtem dávek při vaší aktuální velikosti dílny (*dny výroby × dávky + 2–3 dny rezervy*). Dřív měla zakázka na 7 ks stejný termín jako na 2 ks.
+  - Krok průvodce „Výroba trvá dny“ to vysvětluje.
+- **„K čemu je stráž?“** Dřív stráž pomáhala jen v Posledním vzdoru a nikde to nebylo napsané. Teď:
+  - Nová událost **Noční zloději**: bez stráže zmizí ~25 % surovin, s 1 strážným polovina toho, se 2 a víc strážemi událost nenastane.
+  - **Požár skladu**: se 2+ strážemi shoří jen polovina šarže.
+  - Stráž se dá najmout a propustit přímo ve Správě › Lidé (závdavek 90 zl., 18 zl./den, max 6). Je tam vidět, co stráž dělá a co máte splněné (✓).
+- **„Mám tam upozornění, ale nevím, co znamenají.“** Čísla v levém menu mají vysvětlení: místo podtitulku je napsáno, proč tam jsou („Dnes bitva: Přechod“, „1 dílna nic nedělá“, „4 nové nabídky · 1 expres“, „1 mistr je nespokojený“). Na mobilu je vysvětlení v popisku. Mapa už neukazuje matoucí číslo fáze, ale „!“. Nečinné se počítají jen otevřené dílny a v Audienční síni jen nové nabídky a expresy.
+- **Zpravodaj z fronty** (`news.ts`): pár krátkých vět místo čtení grafů. Co se včera stalo a jak to dopadlo, čí zbraň rozhodla, kolik síly tvořily vaše zbraně, kdo dnes útočí kam a ve které fázi, který z *vašich* receptů se dnes hodí a výhled. Je na Mapě nad operací a v ranním hlášení. Test hlídá, že věty jsou úplné, krátké a gramaticky správně podle rodu frakce.
+
+- **„Někde je Aliance vlevo a někde vpravo.“** Všechny ukazatele mají teď stejnou orientaci jako mapa: **Impérium vlevo (červeně), Aliance vpravo (tyrkysově)**. Ukazatel napětí v horní liště (dřív měl Alianci vlevo), přetahovaná fronty na Mapě i v ranním hlášení (dřív obránce vlevo a útočník vpravo, takže se strany prohazovaly s každou operací) i pruh území. Útok se zobrazuje jako posun hranice do poloviny obránce.
+- **Ukazatel rovnováhy s procenty a grafem:** horní ukazatel ukazuje „Imp 62 % · 38 % Ali“, tedy kdo má navrch (poloha fronty + síla armád). Po klepnutí se otevře graf vývoje po dnech: nad čarou 50 % vede Impérium, pod ní Aliance. Ukáže i počet území a vysvětlení, jak se procenta počítají. Hodnoty se ukládají denně do `balanceLog`.
+
+## 15. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

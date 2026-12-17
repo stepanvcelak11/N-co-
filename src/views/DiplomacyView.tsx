@@ -4,7 +4,7 @@ import { FACTION_INFO, enemyOf } from '../engine/campaign';
 import { ECONOMY } from '../engine/economy';
 import { MOOD_INFO, envoyLine, envoyMood } from '../engine/envoys';
 import { ESPIONAGE, forgerCost } from '../engine/espionage';
-import { acceptContract, buyBonds, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel } from '../engine/simulation';
+import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel } from '../engine/simulation';
 import { inspectionRisk, RIVAL, rivalTrustDrain } from '../engine/rival';
 import { DIFFICULTY } from '../engine/difficulty';
 import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
@@ -27,6 +27,10 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
   const missing = c.qty - c.delivered;
   const fc = c.faction === 'EMPIRE' ? CHART.EMPIRE : CHART.ALLIANCE;
   const have = lots.reduce((a, l) => a + l.qty, 0);
+  const queued = game.workshops[wsFor].queue.filter((o) => o.itemId === c.itemId).reduce((a, o) => a + o.qty, 0);
+  const need = Math.max(0, missing - have - queued);
+  const plan = need > 0 ? productionPlan(game, wsFor, c.itemId, need) : null;
+  const inTime = plan ? plan.fits && plan.finishDay <= c.deadlineDay : true;
   return (
     <li
       className={cx('rounded border p-1.5', c.express ? 'border-warn/60 bg-warn/10' : c.accepted ? '' : 'border-slate-edge bg-slate-raised/40')}
@@ -60,6 +64,15 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
         {!c.accepted && !c.express && <Pill kind="muted">nabídka</Pill>}
         {c.minQuality && <Tag color="#e5584a" title="Inspektor odmítne náhražky">bez náhražek</Tag>}
         {have > 0 && <Pill kind="good">📦 skladem {have}</Pill>}
+        {missing > have && need === 0 && <Pill kind="info">⚒ ve výrobě</Pill>}
+        {plan && (
+          <Pill
+            kind={inTime ? 'good' : 'bad'}
+            title={`Dílna dělá ${plan.cap} ks za dávku. Na ${need} ks potřebujete ${plan.batches} ${plan.batches === 1 ? 'dávku' : 'dávky'}${plan.busy ? ` a fronta je obsazená ještě ${plan.busy} d` : ''}. Hotovo ráno ${plan.finishDay}. dne, termín je ${c.deadlineDay}. den.`}
+          >
+            {inTime ? `✓ stihnete · ${plan.batches}× dávka` : !plan.fits ? '⚠ plná fronta' : `⚠ nestihnete (až ${plan.finishDay}. den)`}
+          </Pill>
+        )}
         <span className="ml-auto">
           <DeadlinePill days={left} />
         </span>
@@ -101,7 +114,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
           <Btn
             small
             onClick={() => {
-              setDraft({ workshop: wsFor, item: c.itemId, qty: Math.min(missing, 6) });
+              setDraft({ workshop: wsFor, item: c.itemId, qty: Math.max(1, Math.min(need || missing, plan?.maxQty || capacityOf(game, wsFor))) });
               setView('workshop');
             }}
             title="Otevře dílnu s předvyplněným receptem."
