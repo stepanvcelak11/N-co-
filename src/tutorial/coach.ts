@@ -186,6 +186,14 @@ export const COACH: CoachStep[] = [
     done: (c) => c.view === 'map',
   },
   {
+    id: 'daycard',
+    day: 3,
+    title: L('Ráz dne a úkoly dne', 'Day character and daily goals'),
+    text: () =>
+      L('Nahoře na Mapě je karta Dnešní den. Každý den má jiný ráz (trhový den, Grimmův konvoj, noc bez měsíce…), který na den ohne jedno pravidlo. Pod ním jsou tři úkoly dne s odměnou, vyplácí se večer. Vedou vás k nástrojům, které byste jinak minuli, třeba k noční návštěvě u konkurence.', 'At the top of the Map is the Today card. Every day has its own character (market day, Grimm\'s convoy, a moonless night…) that bends one rule for the day. Below it are three daily goals with a reward, paid in the evening. They lead you to tools you would otherwise miss, such as a night visit to the competition.'),
+    target: (c) => (c.view === 'map' ? 'day-card' : 'nav-map'),
+  },
+  {
     id: 'master',
     day: 3,
     title: L('Najměte mistra', "Hire a master"),

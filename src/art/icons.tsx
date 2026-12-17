@@ -7,7 +7,7 @@ const STEEL = '#9aa3b2';
 const DARK = '#3a404c';
 const WOOD = '#8a5a34';
 const FIRE = '#e0782f';
-const BRASS = '#d4a359';
+const BRASS = '#e8b04a';
 const CLOTH = '#5b6b55';
 
 function Svg({ size, className, children, title }: { size: number; className?: string; children: React.ReactNode; title?: string }) {
@@ -95,16 +95,16 @@ const ITEM_ART: Record<ItemId, React.ReactNode> = {
     <g>
       <rect x="5" y="9" width="22" height="17" rx="2.5" fill="#d9d2c2" stroke={DARK} strokeWidth="0.8" />
       <path d="M12 9V6h8v3" fill="none" stroke={WOOD} strokeWidth="1.6" />
-      <path d="M14 13h4v3.5h3.5v4H18V24h-4v-3.5h-3.5v-4H14z" fill="#b84438" />
+      <path d="M14 13h4v3.5h3.5v4H18V24h-4v-3.5h-3.5v-4H14z" fill="#dc4a3b" />
     </g>
   ),
   smoke_bombs: (
     <g>
       <circle cx="13" cy="21" r="7" fill={DARK} stroke={STEEL} strokeWidth="1" />
       <path d="M17 15l3-3" stroke={WOOD} strokeWidth="1.6" />
-      <circle cx="21" cy="10" r="3" fill="#8b909c" opacity="0.8" />
+      <circle cx="21" cy="10" r="3" fill="#9ba4b8" opacity="0.8" />
       <circle cx="25" cy="7" r="3.5" fill="#a7adb8" opacity="0.7" />
-      <circle cx="27" cy="12" r="2.5" fill="#8b909c" opacity="0.6" />
+      <circle cx="27" cy="12" r="2.5" fill="#9ba4b8" opacity="0.6" />
       <path d="M10 18a4 4 0 013-2" stroke="#e6ebf2" strokeWidth="0.9" fill="none" opacity="0.6" />
     </g>
   ),
@@ -246,18 +246,18 @@ export function WeatherIcon({ id, size = 18, className }: { id: Weather; size?: 
     <Svg size={size} className={className}>
       {id === 'CLEAR' && (
         <g>
-          <circle cx="16" cy="16" r="6" fill="#f2c14e" />
+          <circle cx="16" cy="16" r="6" fill="#ffcc4d" />
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i / 8) * Math.PI * 2;
-            return <path key={i} d={`M${16 + Math.cos(a) * 9} ${16 + Math.sin(a) * 9}L${16 + Math.cos(a) * 12} ${16 + Math.sin(a) * 12}`} stroke="#f2c14e" strokeWidth="1.8" strokeLinecap="round" />;
+            return <path key={i} d={`M${16 + Math.cos(a) * 9} ${16 + Math.sin(a) * 9}L${16 + Math.cos(a) * 12} ${16 + Math.sin(a) * 12}`} stroke="#ffcc4d" strokeWidth="1.8" strokeLinecap="round" />;
           })}
         </g>
       )}
-      {id !== 'CLEAR' && <path d="M8 19a5 5 0 01.5-10 7 7 0 0113 1.5A4.3 4.3 0 0123 19z" fill={id === 'STORM' ? '#5d6472' : '#8b909c'} />}
+      {id !== 'CLEAR' && <path d="M8 19a5 5 0 01.5-10 7 7 0 0113 1.5A4.3 4.3 0 0123 19z" fill={id === 'STORM' ? '#5d6472' : '#9ba4b8'} />}
       {id === 'RAIN' && <path d="M10 22l-1.5 4M16 22l-1.5 4M22 22l-1.5 4" {...S} stroke="#6fa8d6" />}
       {id === 'FOG' && <path d="M5 23h20M8 27h18" {...S} stroke="#a7adb8" />}
       {id === 'FROST' && <path d="M16 21v9M12 23l8 5M20 23l-8 5" {...S} stroke="#bfe3ff" />}
-      {id === 'STORM' && <path d="M17 19l-4 6h4l-2 6 6-8h-4l2-4z" fill="#f2c14e" />}
+      {id === 'STORM' && <path d="M17 19l-4 6h4l-2 6 6-8h-4l2-4z" fill="#ffcc4d" />}
     </Svg>
   );
 }
@@ -266,7 +266,7 @@ export function WeatherIcon({ id, size = 18, className }: { id: Weather; size?: 
 export function Coin({ size = 12, className }: { size?: number; className?: string }) {
   return (
     <svg viewBox="0 0 16 16" width={size} height={size} className={className} aria-hidden>
-      <circle cx="8" cy="8" r="7" fill="#d4a359" stroke="#8a6a32" strokeWidth="1" />
+      <circle cx="8" cy="8" r="7" fill="#e8b04a" stroke="#8a6a32" strokeWidth="1" />
       <circle cx="8" cy="8" r="4.5" fill="none" stroke="#f3d79c" strokeWidth="0.8" />
       <path d="M8 5v6" stroke="#8a6a32" strokeWidth="1.2" />
     </svg>

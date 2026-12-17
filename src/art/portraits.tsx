@@ -48,7 +48,7 @@ function Eyes({ open, color = '#1d1a17' }: { open: number; color?: string }) {
 export function EnvoyPortrait({ f, mood, size = 56 }: { f: Faction; mood: Mood; size?: number }) {
   const e = expression(mood);
   const empire = f === 'EMPIRE';
-  const accent = empire ? '#b84438' : '#388265';
+  const accent = empire ? '#dc4a3b' : '#2ea67d';
   const bg = empire ? '#2a1715' : '#132620';
   return (
     <svg viewBox="0 0 54 54" width={size} height={size} className="shrink-0 rounded-md" aria-hidden>
@@ -63,8 +63,8 @@ export function EnvoyPortrait({ f, mood, size = 56 }: { f: Faction; mood: Mood; 
         <g>
           {/* General Vane: greying crop, scar, high collar with epaulettes */}
           <path d="M4 54c2-10 10-14 23-14s21 4 23 14z" fill="#3d1714" />
-          <path d="M8 46l8-4M46 46l-8-4" stroke="#d4a359" strokeWidth="3" strokeLinecap="round" />
-          <path d="M21 40l6 7 6-7" fill="#b84438" />
+          <path d="M8 46l8-4M46 46l-8-4" stroke="#e8b04a" strokeWidth="3" strokeLinecap="round" />
+          <path d="M21 40l6 7 6-7" fill="#dc4a3b" />
           <path d="M23 36h8v5h-8z" fill="#d9a57c" />
           <ellipse cx="27" cy="25" rx="11" ry="13" fill="#d9a57c" />
           <path d="M16 21c0-9 5-12 11-12s11 3 11 12c-2-5-5-6-11-6s-9 1-11 6z" fill="#8d8a86" />
@@ -75,7 +75,7 @@ export function EnvoyPortrait({ f, mood, size = 56 }: { f: Faction; mood: Mood; 
         <g>
           {/* Commissioner Lyra: dark braid, copper circlet, green scarf */}
           <path d="M4 54c2-10 10-14 23-14s21 4 23 14z" fill="#18352c" />
-          <path d="M17 41c5 4 15 4 20 0l2 4c-6 4-18 4-24 0z" fill="#388265" />
+          <path d="M17 41c5 4 15 4 20 0l2 4c-6 4-18 4-24 0z" fill="#2ea67d" />
           <path d="M23 36h8v5h-8z" fill="#e9c4a0" />
           <path d="M14 27c0-12 6-17 13-17s13 5 13 17l-2 10-3-12H19l-3 12z" fill="#2b1d14" />
           <ellipse cx="27" cy="25" rx="10" ry="12.5" fill="#e9c4a0" />
@@ -110,7 +110,7 @@ export function MasterAvatar({ m, size = 40 }: { m: Pick<Master, 'name' | 'femal
   const goggles = ((h >> 13) & 7) === 0;
   const mood: Mood = m.loyalty < 35 ? 'FURIOUS' : m.loyalty < 55 ? 'SUSPICIOUS' : m.loyalty > 80 ? 'CORDIAL' : 'COLD';
   const e = expression(mood);
-  const ring = m.sympathy === 'EMPIRE' ? '#b84438' : m.sympathy === 'ALLIANCE' ? '#388265' : '#5a606c';
+  const ring = m.sympathy === 'EMPIRE' ? '#dc4a3b' : m.sympathy === 'ALLIANCE' ? '#2ea67d' : '#5a606c';
   return (
     <svg viewBox="0 0 54 54" width={size} height={size} className="shrink-0 rounded-full" aria-hidden>
       <circle cx="27" cy="27" r="26" fill="#1d2129" />
@@ -125,7 +125,7 @@ export function MasterAvatar({ m, size = 40 }: { m: Pick<Master, 'name' | 'femal
       {beard && <path d="M17 28c1 9 5 12 10 12s9-3 10-12c-3 3-6 4-10 4s-7-1-10-4z" fill={hair} />}
       <Eyes open={e.eyeOpen} />
       {goggles && (
-        <g fill="#2c4a44" stroke="#d4a359" strokeWidth="1">
+        <g fill="#2c4a44" stroke="#e8b04a" strokeWidth="1">
           <circle cx="20" cy="24" r="3.4" fillOpacity="0.55" />
           <circle cx="34" cy="24" r="3.4" fillOpacity="0.55" />
           <path d="M23.4 24h7.2" />

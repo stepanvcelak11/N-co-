@@ -7,6 +7,7 @@
 import { CATALOG, lotName } from './catalog';
 import { chance } from './rng';
 import type { GameState, ItemId, Lot, Quality, TownMarket } from './types';
+import { isMod } from './daily';
 import { L } from '../i18n';
 
 export const TOWN = {
@@ -61,14 +62,16 @@ export function townQty(s: GameState, lot: Pick<Lot, 'qty' | 'itemId'>): number 
 /** What the town pays for the part of the lot it takes (honest or cheating). */
 export function townQuote(s: GameState, lot: Pick<Lot, 'qty' | 'itemId' | 'quality'>, cheat: boolean): number {
   const n = townQty(s, lot);
-  const per = CATALOG[lot.itemId].baseSellPrice * TOWN.ratio * TOWN.quality[lot.quality] * repMult(townState(s).rep) * (cheat ? TOWN.cheat.priceMult : 1);
+  const per = CATALOG[lot.itemId].baseSellPrice * TOWN.ratio * TOWN.quality[lot.quality] * repMult(townState(s).rep) * (cheat ? TOWN.cheat.priceMult : 1) * (isMod(s, 'MARKET_DAY') ? 1.2 : 1);
   return Math.round(per * n);
 }
 
 /** Chance that a cheat is found out. Sabotaged goods are always a cheat, and riskier. */
 export function cheatRisk(s: GameState, lot: Pick<Lot, 'sabotage'>): number {
   const t = townState(s);
-  return Math.min(0.85, TOWN.cheat.baseRisk + t.heat * TOWN.cheat.riskPerHeat + (lot.sabotage !== 'NONE' ? TOWN.cheat.sabotageRisk : 0));
+  const r = TOWN.cheat.baseRisk + t.heat * TOWN.cheat.riskPerHeat + (lot.sabotage !== 'NONE' ? TOWN.cheat.sabotageRisk : 0);
+  // Guild inspection day: the guildmasters stand by the market scales.
+  return Math.min(0.9, isMod(s, 'GUILD_INSPECTION') ? r * 2 + 0.1 : r);
 }
 
 /** Sells as much of the lot as the town takes today. Returns the chronicle line. */
@@ -92,6 +95,7 @@ export function mutSellToTown(s: GameState, lotId: number, cheatWanted: boolean)
   s.todayLedger.income += value;
   s.todayLedger.items.push({ label: L(`Městský trh: ${CATALOG[lot.itemId].short} ×${n}`, `Town market: ${CATALOG[lot.itemId].short} ×${n}`), amount: value });
   s.flags.townSales = (s.flags.townSales ?? 0) + 1;
+  s.flags.townPcs = (s.flags.townPcs ?? 0) + n;
   let caught = false;
   let text: string;
   if (!cheat) {

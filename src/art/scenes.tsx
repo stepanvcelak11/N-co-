@@ -25,7 +25,7 @@ export function TownScene({ weather = 'CLEAR', mood = 'calm', height = 96, child
           </linearGradient>
         </defs>
         <rect width="1200" height="120" fill={`url(#${id})`} />
-        {(mood === 'dawn' || (mood === 'calm' && weather === 'CLEAR')) && <circle cx="770" cy="88" r="26" fill="#f2c14e" opacity="0.8" />}
+        {(mood === 'dawn' || (mood === 'calm' && weather === 'CLEAR')) && <circle cx="770" cy="88" r="26" fill="#ffcc4d" opacity="0.8" />}
         {mood === 'night' && (
           <g fill="#e8e2d4">
             <circle cx="780" cy="26" r="10" opacity="0.85" />
@@ -47,7 +47,7 @@ export function TownScene({ weather = 'CLEAR', mood = 'calm', height = 96, child
             </g>
           ))}
         {/* town silhouette */}
-        <g fill="#0d0f12">
+        <g fill="#0a0d13">
           <path d="M0 120V96h30V80l14-12 14 12v16h20V72h12V60h6v12h12v24h24V84l18-16 18 16v12h22V66l10-14 10 14v30h30V88h16V74l16-10 16 10v22h28V78h8v-8h6v8h8v18h34V86l12-10 12 10v10h26V70l18-14 18 14v26h30V84h20v12h26V76l14-12 14 12v20h20v24z" />
           {/* bridge */}
           <path d="M0 104h600v6H0z" />
@@ -56,7 +56,7 @@ export function TownScene({ weather = 'CLEAR', mood = 'calm', height = 96, child
           ))}
         </g>
         {/* lit windows */}
-        <g fill="#f2c14e" opacity="0.75">
+        <g fill="#ffcc4d" opacity="0.75">
           {[
             [36, 88],
             [96, 80],
@@ -135,8 +135,8 @@ export function TitleBackdrop({ still = false }: { still?: boolean }) {
           <stop offset="1" stopColor="#14202a" />
         </linearGradient>
         <linearGradient id="tb-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.6" stopColor="#0d0f12" stopOpacity="0" />
-          <stop offset="1" stopColor="#0d0f12" stopOpacity="0.95" />
+          <stop offset="0.6" stopColor="#0a0d13" stopOpacity="0" />
+          <stop offset="1" stopColor="#0a0d13" stopOpacity="0.95" />
         </linearGradient>
       </defs>
       <rect width="1600" height="900" fill="url(#tb-sky)" />
@@ -158,7 +158,7 @@ export function TitleBackdrop({ still = false }: { still?: boolean }) {
       {[90, 170, 250, 330].map((x, i) => (
         <g key={`e${x}`} transform={`translate(${x} ${600 - i * 10})`}>
           <path d="M0 0v-70" stroke="#3a3326" strokeWidth="4" />
-          <path d="M2 -70h46l-12 12 12 12H2z" fill="#b84438">
+          <path d="M2 -70h46l-12 12 12 12H2z" fill="#dc4a3b">
             {!still && <animate attributeName="d" values="M2 -70h46l-12 12 12 12H2z;M2 -70h44l-14 13 14 11H2z;M2 -70h46l-12 12 12 12H2z" dur={`${1.6 + i * 0.2}s`} repeatCount="indefinite" />}
           </path>
           {[-18, -6, 6, 18].map((dx) => (
@@ -169,7 +169,7 @@ export function TitleBackdrop({ still = false }: { still?: boolean }) {
       {[1270, 1350, 1430, 1510].map((x, i) => (
         <g key={`a${x}`} transform={`translate(${x} ${590 + i * 8})`}>
           <path d="M0 0v-70" stroke="#3a3326" strokeWidth="4" />
-          <path d="M-2 -70h-46l12 12-12 12h46z" fill="#388265">
+          <path d="M-2 -70h-46l12 12-12 12h46z" fill="#2ea67d">
             {!still && <animate attributeName="d" values="M-2 -70h-46l12 12-12 12h46z;M-2 -70h-44l14 13-14 11h44z;M-2 -70h-46l12 12-12 12h46z" dur={`${1.7 + i * 0.2}s`} repeatCount="indefinite" />}
           </path>
           {[-18, -6, 6, 18].map((dx) => (
@@ -234,14 +234,14 @@ export function Emblem({ size, className = 'h-full w-full' }: { size?: number; c
           <rect x="50" width="50" height="100" />
         </clipPath>
       </defs>
-      <g fill="#d4a359">
+      <g fill="#e8b04a">
         {Array.from({ length: 12 }, (_, i) => (
           <rect key={i} x="45" y="2" width="10" height="14" rx="2" transform={`rotate(${i * 30} 50 50)`} />
         ))}
       </g>
-      <circle cx="50" cy="50" r="38" fill="#d4a359" />
-      <circle cx="50" cy="50" r="32" fill="#b84438" clipPath="url(#em-l)" />
-      <circle cx="50" cy="50" r="32" fill="#388265" clipPath="url(#em-r)" />
+      <circle cx="50" cy="50" r="38" fill="#e8b04a" />
+      <circle cx="50" cy="50" r="32" fill="#dc4a3b" clipPath="url(#em-l)" />
+      <circle cx="50" cy="50" r="32" fill="#2ea67d" clipPath="url(#em-r)" />
       <path d="M24 46h44c0 7-6 10-13 10H43c-6 0-12-3-19-10z" fill="#1d1a18" />
       <path d="M68 46l12-2-12 6z" fill="#1d1a18" />
       <path d="M42 56h14l4 14H38z" fill="#1d1a18" />

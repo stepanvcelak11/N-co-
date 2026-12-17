@@ -9,16 +9,20 @@
     height: 100%;
     margin: 0;
     overflow: hidden;
-    background: #0d0f12;
+    background: #0a0d13;
     overscroll-behavior: none;
   }
+  #root {
+    background: transparent;
+  }
   body {
+    background-color: #0a0d13;
     font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     user-select: none;
-    background-image: radial-gradient(ellipse at top, rgba(212, 163, 89, 0.04), transparent 60%);
+    background-image: radial-gradient(ellipse at 15% 0%, rgba(232, 176, 74, 0.1), transparent 55%), radial-gradient(ellipse at 85% 100%, rgba(79, 179, 255, 0.08), transparent 55%);
   }
   * {
     scrollbar-width: thin;
@@ -38,7 +42,7 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #f2c14e;
+    outline: 2px solid #ffcc4d;
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -140,12 +144,12 @@
 
 /* tutorial highlight: outline only (no transforms) so it is safe on every GPU */
 .tut-hl {
-  outline: 2px solid #f2c14e !important;
+  outline: 2px solid #ffcc4d !important;
   outline-offset: 2px;
   border-radius: 6px;
   animation: tutGlow 1.2s ease-in-out infinite;
 }
 @keyframes tutGlow {
-  0%, 100% { outline-color: #f2c14e; }
+  0%, 100% { outline-color: #ffcc4d; }
   50% { outline-color: rgba(242, 193, 78, 0.35); }
 }

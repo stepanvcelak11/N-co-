@@ -10,26 +10,28 @@ export interface LedgerLook {
 const RULES: [RegExp, string, string][] = [
   [/^(Impérium|Empire):/, '📦', CHART.EMPIRE],
   [/^(Aliance|Alliance):/, '📦', CHART.ALLIANCE],
-  [/^(Městský trh|Town market)/, '🏘', '#4cc3b0'],
-  [/Pokuta cechu|Guild fine/, '⚖', '#e5584a'],
-  [/^(Mzdy|Wages)/, '👷', '#f08a3c'],
+  [/^Sázka|Výhra v sázce|^Bet /, '🎲', '#ffcc4d'],
+  [/^(Úkol dne|Daily goal)/, '🎯', '#3fd68f'],
+  [/^(Městský trh|Town market)/, '🏘', '#2fd4bf'],
+  [/Pokuta cechu|Guild fine/, '⚖', '#ff5f4f'],
+  [/^(Mzdy|Wages)/, '👷', '#ff8f3a'],
   [/^Nákup:|Spekulativní nákup|Palivo|^Purchase:|Speculative purchase|Fuel/, '🛒', '#9fb4c8'],
   [/^(Nádeník|Labourer)/, '🧺', '#9fb4c8'],
-  [/^(Vývoj|Research)/, '🔬', '#5aa9e6'],
-  [/^(Výsada|Privilege)/, '👑', '#f2c14e'],
-  [/[Dd]luhopis|^Kupon|[Bb]onds?\b|coupon/, '📜', '#f2c14e'],
-  [/^Prodej|Spekulace|^Sale|Speculation/, '💰', '#f2c14e'],
-  [/^Nástupné|^Prémie|^Protinabídka|stávky|Žoldnéř|^Signing fee|^Bonus|^Counter-offer|[Ss]trike|Mercenar/, '🤝', '#56c28a'],
+  [/^(Vývoj|Research)/, '🔬', '#4fb3ff'],
+  [/^(Výsada|Privilege)/, '👑', '#ffcc4d'],
+  [/[Dd]luhopis|^Kupon|[Bb]onds?\b|coupon/, '📜', '#ffcc4d'],
+  [/^Prodej|Spekulace|^Sale|Speculation/, '💰', '#ffcc4d'],
+  [/^Nástupné|^Prémie|^Protinabídka|stávky|Žoldnéř|^Signing fee|^Bonus|^Counter-offer|[Ss]trike|Mercenar/, '🤝', '#46d690'],
   [/^(Rozšíření|Expansion)/, '🏗', '#c8a05a'],
-  [/Zpravodajství|Informace|Dvojitý agent|Tajné jednání|Intelligence|Information|Double agent|Secret talks/, '🕯', '#b48cf2'],
-  [/Černý trh|Pašovan|Black market|Smuggled/, '🌑', '#b48cf2'],
-  [/Úplat|Mlčení|Udání|Padělatel|Podstrčen|Noční návštěva|[Bb]ribe|silence|Denunciation|forger|Planted|Night visit/, '🗝', '#e5584a'],
-  [/Úvěr|Splátka|loan|repayment/, '🏦', '#5aa9e6'],
-  [/Clo|daň|toll|tax/, '⚖', '#8b909c'],
-  [/Masti|lazaret|sirotky|Chléb|vdově|Mecenášství|slavnost|Hasičský|Pisálci|Salves|hospital|orphans|Bread|widow|Patronage|celebration|Firemen|Scribblers/, '🏘', '#4cc3b0'],
+  [/Zpravodajství|Informace|Dvojitý agent|Tajné jednání|Intelligence|Information|Double agent|Secret talks/, '🕯', '#c08cff'],
+  [/Černý trh|Pašovan|Black market|Smuggled/, '🌑', '#c08cff'],
+  [/Úplat|Mlčení|Udání|Padělatel|Podstrčen|Noční návštěva|[Bb]ribe|silence|Denunciation|forger|Planted|Night visit/, '🗝', '#ff5f4f'],
+  [/Úvěr|Splátka|loan|repayment/, '🏦', '#4fb3ff'],
+  [/Clo|daň|toll|tax/, '⚖', '#9ba4b8'],
+  [/Masti|lazaret|sirotky|Chléb|vdově|Mecenášství|slavnost|Hasičský|Pisálci|Salves|hospital|orphans|Bread|widow|Patronage|celebration|Firemen|Scribblers/, '🏘', '#2fd4bf'],
 ];
 
 export function ledgerLook(label: string, amount: number): LedgerLook {
   for (const [re, icon, color] of RULES) if (re.test(label)) return { icon, color };
-  return amount >= 0 ? { icon: '✦', color: '#4cc38a' } : { icon: '▾', color: '#e5584a' };
+  return amount >= 0 ? { icon: '✦', color: '#3fd68f' } : { icon: '▾', color: '#ff5f4f' };
 }

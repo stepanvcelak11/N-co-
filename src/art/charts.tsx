@@ -1,5 +1,5 @@
 // Small, purpose-built charts. Faction data marks use a CVD-checked pair
-// (validated against the panel surface): crimson #cf4f3c vs teal #24a89a.
+// (validated against the panel surface): crimson #ef5a44 vs teal #1fc4ae.
 import { useState } from 'react';
 import { L, GOLD, dayN, num } from '../i18n';
 import { CATALOG } from '../engine/catalog';
@@ -7,7 +7,7 @@ import { FACTION_INFO } from '../engine/campaign';
 import type { BattleReport, Faction, ForcePart, LedgerDay } from '../engine/types';
 import { ItemIcon } from './icons';
 
-export const CHART: Record<Faction, string> = { EMPIRE: '#cf4f3c', ALLIANCE: '#24a89a' };
+export const CHART: Record<Faction, string> = { EMPIRE: '#ef5a44', ALLIANCE: '#1fc4ae' };
 export const CHART_TROOPS: Record<Faction, string> = { EMPIRE: '#7d3a31', ALLIANCE: '#1f6660' };
 const fmt = num;
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -133,19 +133,19 @@ export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: Ledge
     <div>
       <div className="mb-1 flex flex-wrap items-baseline gap-2 text-[10px] text-ash">
         <span className="rounded-full bg-slate-raised px-1.5 font-semibold text-parchment">{dayN(h.day)}</span>
-        <span className="font-mono text-[#4cc38a]">+{fmt(h.income)}</span>
-        <span className="font-mono text-[#e5584a]">−{fmt(h.expenses)}</span>
-        <span className={cx('rounded px-1 font-mono font-semibold', net >= 0 ? 'bg-[#4cc38a22] text-[#4cc38a]' : 'bg-[#e5584a22] text-[#f0a69c]')}>
+        <span className="font-mono text-[#3fd68f]">+{fmt(h.income)}</span>
+        <span className="font-mono text-[#ff5f4f]">−{fmt(h.expenses)}</span>
+        <span className={cx('rounded px-1 font-mono font-semibold', net >= 0 ? 'bg-[#3fd68f22] text-[#3fd68f]' : 'bg-[#ff5f4f22] text-[#f0a69c]')}>
           = {net >= 0 ? '+' : ''}
           {fmt(net)} {GOLD}
         </span>
       </div>
       <svg viewBox={`0 0 ${W} ${height}`} className="h-auto w-full" onMouseLeave={() => setHover(null)}>
-        <rect x={PAD} y="0" width={W - PAD} height={mid} fill="#4cc38a" opacity="0.04" />
-        <rect x={PAD} y={mid} width={W - PAD} height={mid} fill="#e5584a" opacity="0.04" />
-        <text x={PAD - 3} y="9" textAnchor="end" fontSize="10" fill="#4cc38a">+{short(max)}</text>
-        <text x={PAD - 3} y={mid + 3} textAnchor="end" fontSize="10" fill="#8b909c">0</text>
-        <text x={PAD - 3} y={height - 2} textAnchor="end" fontSize="10" fill="#e5584a">−{short(max)}</text>
+        <rect x={PAD} y="0" width={W - PAD} height={mid} fill="#3fd68f" opacity="0.04" />
+        <rect x={PAD} y={mid} width={W - PAD} height={mid} fill="#ff5f4f" opacity="0.04" />
+        <text x={PAD - 3} y="9" textAnchor="end" fontSize="10" fill="#3fd68f">+{short(max)}</text>
+        <text x={PAD - 3} y={mid + 3} textAnchor="end" fontSize="10" fill="#9ba4b8">0</text>
+        <text x={PAD - 3} y={height - 2} textAnchor="end" fontSize="10" fill="#ff5f4f">−{short(max)}</text>
         {data.map((d, i) => {
           const x = PAD + (off + i) * bw + 1.5;
           const w = Math.max(2, bw - 3);
@@ -154,29 +154,29 @@ export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: Ledge
           const dim = hover !== null && hover !== i;
           return (
             <g key={d.day} opacity={dim ? 0.4 : 1}>
-              {hi > 0 && <rect x={x} y={mid - hi} width={w} height={hi} rx="1.5" fill="#4cc38a" />}
-              {he > 0 && <rect x={x} y={mid} width={w} height={he} rx="1.5" fill="#e5584a" />}
+              {hi > 0 && <rect x={x} y={mid - hi} width={w} height={hi} rx="1.5" fill="#3fd68f" />}
+              {he > 0 && <rect x={x} y={mid} width={w} height={he} rx="1.5" fill="#ff5f4f" />}
               <rect x={PAD + (off + i) * bw} y="0" width={bw} height={height} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
             </g>
           );
         })}
-        <line x1={PAD} x2={W} y1={mid} y2={mid} stroke="#8b909c" strokeWidth="1" />
-        {data.length > 1 && <polyline points={netPts} fill="none" stroke="#f2c14e" strokeWidth="1.5" strokeLinejoin="round" pointerEvents="none" />}
+        <line x1={PAD} x2={W} y1={mid} y2={mid} stroke="#9ba4b8" strokeWidth="1" />
+        {data.length > 1 && <polyline points={netPts} fill="none" stroke="#ffcc4d" strokeWidth="1.5" strokeLinejoin="round" pointerEvents="none" />}
         {data.map((d, i) => (
-          <circle key={d.day} cx={PAD + (off + i) * bw + bw / 2} cy={y(d.income - d.expenses)} r={hover === i ? 3 : 2} fill="#f2c14e" stroke="#0d0f12" strokeWidth="0.8" pointerEvents="none" />
+          <circle key={d.day} cx={PAD + (off + i) * bw + bw / 2} cy={y(d.income - d.expenses)} r={hover === i ? 3 : 2} fill="#ffcc4d" stroke="#0a0d13" strokeWidth="0.8" pointerEvents="none" />
         ))}
       </svg>
       <div className="flex justify-between text-[9px] text-ash">
         <span>{dayN(data[0].day)}</span>
         <span className="flex gap-2">
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-sm bg-[#4cc38a]" /> {L('příjmy', 'income')}
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#3fd68f]" /> {L('příjmy', 'income')}
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2 w-2 rounded-sm bg-[#e5584a]" /> {L('výdaje', 'expenses')}
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#ff5f4f]" /> {L('výdaje', 'expenses')}
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-0.5 w-3 bg-[#f2c14e]" /> {L('zisk dne', 'daily profit')}
+            <span className="inline-block h-0.5 w-3 bg-[#ffcc4d]" /> {L('zisk dne', 'daily profit')}
           </span>
         </span>
         <span>{dayN(data[data.length - 1].day)}</span>
@@ -208,7 +208,7 @@ export function Dial({ value, color, label, size = 64, danger }: { value: number
 }
 
 /** Circular progress ring with content in the middle. */
-export function Ring({ value, max, size = 44, color = '#d4a359', children }: { value: number; max: number; size?: number; color?: string; children?: React.ReactNode }) {
+export function Ring({ value, max, size = 44, color = '#e8b04a', children }: { value: number; max: number; size?: number; color?: string; children?: React.ReactNode }) {
   const r = 18;
   const c = 2 * Math.PI * r;
   const p = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
@@ -251,27 +251,27 @@ export function GoldJourney({ ledger, today, gold, height = 120 }: { ledger: Led
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={L(`Vývoj zlata od ${fmt(first)} do ${fmt(gold)}`, `Gold from ${fmt(first)} to ${fmt(gold)}`)}>
       <defs>
         <linearGradient id="gj-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#f2c14e" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#f2c14e" stopOpacity="0" />
+          <stop offset="0" stopColor="#ffcc4d" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ffcc4d" stopOpacity="0" />
         </linearGradient>
       </defs>
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
-          <line x1={PAD} x2={W - 8} y1={y(min + (max - min) * f)} y2={y(min + (max - min) * f)} stroke="#2e3442" strokeDasharray="2 4" />
-          <text x={PAD - 4} y={y(min + (max - min) * f) + 3} textAnchor="end" fontSize="10" fill="#8b909c">
+          <line x1={PAD} x2={W - 8} y1={y(min + (max - min) * f)} y2={y(min + (max - min) * f)} stroke="#2f3b55" strokeDasharray="2 4" />
+          <text x={PAD - 4} y={y(min + (max - min) * f) + 3} textAnchor="end" fontSize="10" fill="#9ba4b8">
             {fmt(min + (max - min) * f)}
           </text>
         </g>
       ))}
       <polygon points={area} fill="url(#gj-fill)" />
-      <polyline points={line} fill="none" stroke="#f2c14e" strokeWidth="2.2" strokeLinejoin="round" />
-      <circle cx={x(peak)} cy={y(pts[peak].g)} r="4" fill="#f2c14e" stroke="#181c24" strokeWidth="1.5" />
-      <text x={Math.min(x(peak), W - 70)} y={Math.max(12, y(pts[peak].g) - 7)} fontSize="10" fill="#f2c14e">
+      <polyline points={line} fill="none" stroke="#ffcc4d" strokeWidth="2.2" strokeLinejoin="round" />
+      <circle cx={x(peak)} cy={y(pts[peak].g)} r="4" fill="#ffcc4d" stroke="#151b28" strokeWidth="1.5" />
+      <text x={Math.min(x(peak), W - 70)} y={Math.max(12, y(pts[peak].g) - 7)} fontSize="10" fill="#ffcc4d">
         ★ {fmt(pts[peak].g)}
       </text>
-      <circle cx={x(pts.length - 1)} cy={y(gold)} r="3.5" fill={up ? '#4cc38a' : '#e5584a'} />
-      <text x={PAD} y={H - 2} fontSize="10" fill="#8b909c">{dayN(pts[0].day + 1)}</text>
-      <text x={W - 8} y={H - 2} fontSize="10" fill="#8b909c" textAnchor="end">{dayN(pts[pts.length - 1].day)}</text>
+      <circle cx={x(pts.length - 1)} cy={y(gold)} r="3.5" fill={up ? '#3fd68f' : '#ff5f4f'} />
+      <text x={PAD} y={H - 2} fontSize="10" fill="#9ba4b8">{dayN(pts[0].day + 1)}</text>
+      <text x={W - 8} y={H - 2} fontSize="10" fill="#9ba4b8" textAnchor="end">{dayN(pts[pts.length - 1].day)}</text>
     </svg>
   );
 }

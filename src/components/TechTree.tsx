@@ -15,7 +15,7 @@ const TIER_NAME = [L('Základ', "Basics"), L('I. Řemeslo', "I. Craft"), L('II. 
 const STATE_LOOK: Record<TechState, { label: string; color: string }> = {
   known: { label: L('✓ Umíte', "✓ Known"), color: STATUS.good },
   researching: { label: L('🔬 Ve vývoji', "🔬 Researching"), color: STATUS.info },
-  available: { label: L('Lze vyvinout', "Can be developed"), color: '#f2c14e' },
+  available: { label: L('Lze vyvinout', "Can be developed"), color: '#ffcc4d' },
   locked: { label: L('🔒 Zamčeno', "🔒 Locked"), color: STATUS.muted },
 };
 
@@ -46,7 +46,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
     <div
       className={cx('flex flex-col rounded border p-1.5 text-[10px] tab:text-[11px]', st === 'locked' && 'opacity-55')}
       style={{
-        borderColor: st === 'researching' ? `${STATUS.info}aa` : st === 'available' ? `${wc}88` : '#2e3442',
+        borderColor: st === 'researching' ? `${STATUS.info}aa` : st === 'available' ? `${wc}88` : '#2f3b55',
         background: st === 'known' ? `${wc}12` : st === 'researching' ? `${STATUS.info}14` : '#12151b',
         boxShadow: `inset 3px 0 0 ${wc}`,
       }}
@@ -57,7 +57,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
             <ItemIcon id={id} size={18} />
           </Ring>
         ) : (
-          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216]', st === 'locked' && 'grayscale')}>
+          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#0c1019]', st === 'locked' && 'grayscale')}>
             <ItemIcon id={id} size={24} />
           </span>
         )}
@@ -78,7 +78,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
       {node.requires.length > 0 && st !== 'known' && (
         <div className="mt-0.5 flex flex-wrap gap-0.5">
           {node.requires.map((req) => (
-            <span key={req} className="rounded px-1" style={isKnown(game, req) ? { color: STATUS.good, background: `${STATUS.good}1a` } : { color: '#f0a69c', background: '#e5584a1a' }}>
+            <span key={req} className="rounded px-1" style={isKnown(game, req) ? { color: STATUS.good, background: `${STATUS.good}1a` } : { color: '#f0a69c', background: '#ff5f4f1a' }}>
               {isKnown(game, req) ? '✓' : '✗'} {CATALOG[req].short}
             </span>
           ))}
@@ -122,8 +122,8 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
   const total = TECH.length;
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded border border-slate-edge bg-[#0f1216] p-1.5 text-[10px] text-ash tab:text-[11px]">
-        <Ring value={known} max={total} size={38} color="#f2c14e">
+      <div className="flex items-center gap-2 rounded border border-slate-edge bg-[#0c1019] p-1.5 text-[10px] text-ash tab:text-[11px]">
+        <Ring value={known} max={total} size={38} color="#ffcc4d">
           <span className="font-mono text-[10px] text-parchment">
             {known}/{total}
           </span>
@@ -139,7 +139,7 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
             </p>
           ) : (
             <p>
-              <span className="font-semibold" style={{ color: '#f2c14e' }}>
+              <span className="font-semibold" style={{ color: '#ffcc4d' }}>
                 {L('Rýsovna stojí.', "The drafting room is idle.")}
               </span>{' '}
               {L('Vyberte další recept.', "Pick the next recipe.")}

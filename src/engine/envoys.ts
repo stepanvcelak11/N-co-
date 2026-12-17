@@ -6,13 +6,13 @@ import { L } from '../i18n';
 export type Mood = 'FURIOUS' | 'SUSPICIOUS' | 'DESPERATE' | 'TRIUMPHANT' | 'BROKE' | 'CORDIAL' | 'COLD';
 
 export const MOOD_INFO: Record<Mood, { name: string; color: string }> = {
-  FURIOUS: { name: L('Zuřivost', "Fury"), color: '#b84438' },
-  SUSPICIOUS: { name: L('Podezíravost', "Suspicion"), color: '#d97724' },
-  DESPERATE: { name: L('Zoufalství', "Desperation"), color: '#d97724' },
-  TRIUMPHANT: { name: L('Triumf', "Triumph"), color: '#d4a359' },
-  BROKE: { name: L('Bankrot', "Broke"), color: '#8b909c' },
-  CORDIAL: { name: L('Vřelost', "Warmth"), color: '#388265' },
-  COLD: { name: L('Chlad', "Cold"), color: '#8b909c' },
+  FURIOUS: { name: L('Zuřivost', "Fury"), color: '#dc4a3b' },
+  SUSPICIOUS: { name: L('Podezíravost', "Suspicion"), color: '#f08a24' },
+  DESPERATE: { name: L('Zoufalství', "Desperation"), color: '#f08a24' },
+  TRIUMPHANT: { name: L('Triumf', "Triumph"), color: '#e8b04a' },
+  BROKE: { name: L('Bankrot', "Broke"), color: '#9ba4b8' },
+  CORDIAL: { name: L('Vřelost', "Warmth"), color: '#2ea67d' },
+  COLD: { name: L('Chlad', "Cold"), color: '#9ba4b8' },
 };
 
 export function envoyMood(s: GameState, f: Faction): Mood {

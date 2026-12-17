@@ -72,7 +72,7 @@ export function TitleScreen() {
         </div>
 
         <div className="flex w-[min(46vw,360px)] shrink-0 flex-col justify-center tab:w-[380px]">
-          <div className="max-h-full overflow-y-auto rounded-lg border border-brass/40 bg-[#0f1216]/90 p-2 shadow-2xl shadow-black tab:p-3">
+          <div className="max-h-full overflow-y-auto rounded-lg border border-brass/40 bg-[#0c1019]/90 p-2 shadow-2xl shadow-black tab:p-3">
             {panel === 'menu' && (
               <div className="space-y-1.5">
                 {canContinue && (

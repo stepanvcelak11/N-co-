@@ -39,7 +39,7 @@ function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; bloc
   const hot = active && !blocked;
   const gid = `hearth-${ws}`;
   return (
-    <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-edge bg-[#0f1216] tab:h-14 tab:w-14">
+    <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-edge bg-[#0c1019] tab:h-14 tab:w-14">
       <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full" aria-hidden>
         <defs>
           <radialGradient id={gid} cx="50%" cy="100%" r="70%">
@@ -65,14 +65,14 @@ function Hearth({ ws, active, blocked }: { ws: WorkshopId; active: boolean; bloc
   );
 }
 
-export const QUALITY_COLOR: Record<Quality, string> = { STANDARD: '#8b909c', MASTERWORK: '#d4a359', SUBSTITUTE: '#9b7b5c' };
+export const QUALITY_COLOR: Record<Quality, string> = { STANDARD: '#9ba4b8', MASTERWORK: '#e8b04a', SUBSTITUTE: '#9b7b5c' };
 
 export function LotTags({ quality, sabotage }: { quality: Quality; sabotage: Sabotage }) {
   return (
     <span className="inline-flex flex-wrap gap-0.5">
       <Tag color={QUALITY_COLOR[quality]}>{QUALITY_INFO[quality].name}</Tag>
       {sabotage !== 'NONE' && (
-        <Tag color="#d97724" title={SABOTAGE_INFO[sabotage].desc}>
+        <Tag color="#f08a24" title={SABOTAGE_INFO[sabotage].desc}>
           ⚠ {SABOTAGE_INFO[sabotage].name}
         </Tag>
       )}
@@ -98,7 +98,7 @@ function EffBar({ label, m, role }: { label: string; m: number; role: 'ATTACK' |
 }
 
 function effColor(m: number) {
-  return m >= 1.35 ? '#7fd1a8' : m >= 1.05 ? '#d4a359' : m >= 0.8 ? '#8b909c' : '#d48a80';
+  return m >= 1.35 ? '#7fd1a8' : m >= 1.05 ? '#e8b04a' : m >= 0.8 ? '#9ba4b8' : '#d48a80';
 }
 
 function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: GameState; selected: boolean; onSelect: () => void }) {
@@ -124,11 +124,11 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
             <span className="font-display text-xs font-semibold tab:text-sm" style={{ color: wc }}>{info.name}</span>
             <span className="flex gap-0.5" title={L(`Úroveň ${w.level} · ${WORKSHOP_CAPACITY[w.level]} ks najednou`, `Level ${w.level} · ${WORKSHOP_CAPACITY[w.level]} pcs at once`)}>
               {[1, 2, 3].map((l) => (
-                <span key={l} className="h-2 w-2 rotate-45 border" style={l <= w.level ? { borderColor: wc, background: wc } : { borderColor: '#2e3442' }} />
+                <span key={l} className="h-2 w-2 rotate-45 border" style={l <= w.level ? { borderColor: wc, background: wc } : { borderColor: '#2f3b55' }} />
               ))}
             </span>
-            {blocked && <Tag color="#b84438">{L('stojí', "idle")}</Tag>}
-            {!open && <Tag color="#8b909c">{L('🔒 zavřeno', "🔒 closed")}</Tag>}
+            {blocked && <Tag color="#dc4a3b">{L('stojí', "idle")}</Tag>}
+            {!open && <Tag color="#9ba4b8">{L('🔒 zavřeno', "🔒 closed")}</Tag>}
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[10px] text-ash tab:text-[11px]">
             {m ? (
@@ -139,7 +139,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
                 </span>
                 <span className="ml-auto flex items-center gap-1" title={L("Loajalita", "Loyalty")}>
                   <span className="relative h-1.5 w-10 overflow-hidden rounded-full bg-slate-edge">
-                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${m.loyalty}%`, background: m.loyalty < 35 ? '#cf4f3c' : m.loyalty < 55 ? '#d97724' : '#24a89a' }} />
+                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${m.loyalty}%`, background: m.loyalty < 35 ? '#ef5a44' : m.loyalty < 55 ? '#f08a24' : '#1fc4ae' }} />
                   </span>
                 </span>
               </>
@@ -174,7 +174,7 @@ function WorkshopCard({ ws, game, selected, onSelect }: { ws: WorkshopId; game: 
         {w.queue.map((o, i) => (
           <li key={o.id} className={cx('flex items-center gap-1.5 text-[10px] tab:text-[11px]', i > 0 && 'opacity-70')}>
             {i === 0 ? (
-              <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={30} color={o.sabotage !== 'NONE' ? '#d97724' : wc}>
+              <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={30} color={o.sabotage !== 'NONE' ? '#f08a24' : wc}>
                 <ItemIcon id={o.itemId} size={16} />
               </Ring>
             ) : (
@@ -298,7 +298,7 @@ export function WorkshopView() {
                       label: (
                         <span className="px-1" data-tut="tech-tab">
                           {L('🔬 Vývoj', "🔬 Research")}{research ? ` ${research.daysLeft}d` : ''}
-                          {!research && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: '#f2c14e' }} />}
+                          {!research && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: '#ffcc4d' }} />}
                         </span>
                       ),
                     },
@@ -330,7 +330,7 @@ export function WorkshopView() {
           </div>
         ) : tab === 'recipe' ? (
           <div className="space-y-2">
-            <div className="rounded border border-slate-edge bg-[#0f1216] px-2 py-1 text-[10px] text-ash tab:text-[11px]">
+            <div className="rounded border border-slate-edge bg-[#0c1019] px-2 py-1 text-[10px] text-ash tab:text-[11px]">
               {L('Dnes', 'Today')}: <span className="text-brass">{STAGE_INFO[stage].name}</span> {L('u', 'at')} {node.name} · {L('počasí', 'weather')} {WEATHER_INFO[game.weather].name.toLowerCase()} · {L('útočí', 'attacking')}{' '}
               <span style={{ color: FACTION_INFO[op.attacker].color }}>{FACTION_INFO[op.attacker].short}</span>
             </div>
@@ -347,7 +347,7 @@ export function WorkshopView() {
                       className="flex w-full items-center gap-2 rounded border border-dashed border-slate-edge p-1.5 text-left opacity-60 hover:opacity-90"
                       title={L("Recept zatím neznáte — vyviňte ho v Rýsovně", "You don't know the recipe yet — develop it in the drafting room")}
                     >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216] grayscale">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded border border-slate-edge bg-[#0c1019] grayscale">
                         <ItemIcon id={id} size={22} />
                       </span>
                       <span className="flex-1 truncate text-[11px]">{d.name}</span>
@@ -366,7 +366,7 @@ export function WorkshopView() {
                     className={cx('w-full rounded border p-1.5 text-left transition-colors', current === id ? 'border-brass/70 bg-brass/10' : 'border-slate-edge hover:border-ash/50')}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded border border-slate-edge bg-[#0f1216]">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded border border-slate-edge bg-[#0c1019]">
                         <ItemIcon id={id} size={30} />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -385,7 +385,7 @@ export function WorkshopView() {
                           <span title={L("Dny výroby", "Production days")}>⧗ {d.productionDays} d</span>
                           <span title={L("Základní síla", "Base strength")}>⚔ {d.basePower}</span>
                           {want > 0 && <Pill kind="good" solid>{L('★ poptávka ', "★ in demand ")} {want}</Pill>}
-                          {stockCount(id) > 0 && <Tag color="#8b909c">{L('sklad ', "stock ")} {stockCount(id)}</Tag>}
+                          {stockCount(id) > 0 && <Tag color="#9ba4b8">{L('sklad ', "stock ")} {stockCount(id)}</Tag>}
                         </div>
                       </div>
                     </div>
@@ -401,7 +401,7 @@ export function WorkshopView() {
                 onChange={setQuality}
                 options={[
                   { value: 'STANDARD', label: '● Standard', color: '#9fb4c8' },
-                  { value: 'MASTERWORK', label: L('★ Mistrovská', "★ Masterwork"), color: '#f2c14e' },
+                  { value: 'MASTERWORK', label: L('★ Mistrovská', "★ Masterwork"), color: '#ffcc4d' },
                   { value: 'SUBSTITUTE', label: L('▼ Náhražka', "▼ Substitute"), color: '#c79a6b' },
                 ]}
               />
@@ -469,7 +469,7 @@ export function WorkshopView() {
                 {L('suroviny', 'materials')} ~{fmt(unitCost * q)} {GOLD}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1 rounded border border-slate-edge bg-[#0f1216] px-1.5 py-1 text-[10px] text-ash tab:text-[11px]" data-tut="batches">
+            <div className="flex flex-wrap items-center gap-1 rounded border border-slate-edge bg-[#0c1019] px-1.5 py-1 text-[10px] text-ash tab:text-[11px]" data-tut="batches">
               {Array.from({ length: plan.batches }, (_, i) => (
                 <span key={i} className="rounded px-1 font-mono" style={{ background: `${WORKSHOP_COLOR[ws]}26`, color: WORKSHOP_COLOR[ws] }} title={L(`Dávka ${i + 1}`, `Batch ${i + 1}`)}>
                   ⚒ {Math.min(cap, q - i * cap)} {L('ks', 'pcs')}
@@ -511,7 +511,7 @@ export function WorkshopView() {
                 <span
                   key={r}
                   className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
-                  style={game.materials[r] >= n ? { background: `${RESOURCE_COLOR[r]}1f`, color: RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}55` } : { background: '#e5584a26', color: '#f0a69c', boxShadow: 'inset 0 0 0 1px #e5584a' }}
+                  style={game.materials[r] >= n ? { background: `${RESOURCE_COLOR[r]}1f`, color: RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}55` } : { background: '#ff5f4f26', color: '#f0a69c', boxShadow: 'inset 0 0 0 1px #ff5f4f' }}
                   title={L(`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`, `${RESOURCE_INFO[r].name}: need ${n}, in stock ${game.materials[r]}`)}
                 >
                   <ResourceIcon id={r} size={20} />
@@ -567,10 +567,10 @@ function StockList({ game }: { game: GameState }) {
           <li
             key={l.id}
             className="rounded border border-slate-edge bg-slate-raised/40 p-1.5 text-[11px]"
-            style={{ boxShadow: `inset 3px 0 0 ${l.sabotage !== 'NONE' ? STATUS.warn : WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#8b909c'}` }}
+            style={{ boxShadow: `inset 3px 0 0 ${l.sabotage !== 'NONE' ? STATUS.warn : WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#9ba4b8'}` }}
           >
             <div className="flex items-center gap-1.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded" style={{ background: `${WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#8b909c'}22` }}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded" style={{ background: `${WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#9ba4b8'}22` }}>
                 <ItemIcon id={l.itemId} size={26} />
               </span>
               <span className="flex-1 truncate font-semibold">{lotName(l.itemId, l.quality)}</span>
@@ -582,7 +582,7 @@ function StockList({ game }: { game: GameState }) {
               return (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {for_.map((c) => (
-                    <Pill key={c.id} color={c.faction === 'EMPIRE' ? '#cf4f3c' : '#24a89a'}>
+                    <Pill key={c.id} color={c.faction === 'EMPIRE' ? '#ef5a44' : '#1fc4ae'}>
                       📦 {c.express ? '⚡ ' : ''}
                       {FACTION_INFO[c.faction].short} · {c.qty - c.delivered} {L('ks', 'pcs')}
                     </Pill>

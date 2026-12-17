@@ -88,7 +88,7 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
   const gain = def.out * game.prices[r] - def.upkeep;
   const payback = gain > 0 ? Math.ceil(next / gain) : null;
   return (
-    <li className="rounded border p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: lvl ? `${c}77` : '#2e3442', background: lvl ? `${c}12` : undefined, boxShadow: lvl ? `inset 3px 0 0 ${c}` : undefined }}>
+    <li className="rounded border p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: lvl ? `${c}77` : '#2f3b55', background: lvl ? `${c}12` : undefined, boxShadow: lvl ? `inset 3px 0 0 ${c}` : undefined }}>
       <div className="flex items-center gap-1.5">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded" style={{ background: `${c}22` }}>
           <ResourceIcon id={r} size={28} />
@@ -101,7 +101,7 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
             {RESOURCE_INFO[r].name}
             <span className="ml-1 inline-flex gap-0.5">
               {[1, 2, 3].map((l) => (
-                <span key={l} className="inline-block h-2 w-2 rotate-45" style={{ background: l <= lvl ? c : '#2e3442' }} />
+                <span key={l} className="inline-block h-2 w-2 rotate-45" style={{ background: l <= lvl ? c : '#2f3b55' }} />
               ))}
             </span>
           </span>
@@ -152,7 +152,7 @@ function SitesPanel({ game }: { game: GameState }) {
         )}
       </p>
       {owned.length > 0 && (
-        <p className="rounded bg-[#0f1216] px-1.5 py-1 text-[10px] text-parchment">
+        <p className="rounded bg-[#0c1019] px-1.5 py-1 text-[10px] text-parchment">
           {L('Každé ráno', 'Every morning')}:{' '}
           {owned.map((r) => `${RESOURCE_INFO[r].name} +${siteLevel(game, r) * SITES[r].out}`).join(', ')}
         </p>

@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        coal: '#0d0f12',
-        slate: { panel: '#181c24', edge: '#2e3442', raised: '#212633' },
-        brass: '#d4a359',
-        empire: '#b84438',
-        alliance: '#388265',
-        warn: '#d97724',
-        parchment: '#e8dcc0',
-        ash: '#8b909c',
+        coal: '#0a0d13',
+        slate: { panel: '#151b28', edge: '#2f3b55', raised: '#1e2739' },
+        brass: '#e8b04a',
+        empire: '#dc4a3b',
+        alliance: '#2ea67d',
+        warn: '#f08a24',
+        parchment: '#f2e8cf',
+        ash: '#9ba4b8',
       },
       fontFamily: {
         display: ['"Palatino Linotype"', 'Palatino', '"Book Antiqua"', 'Georgia', 'serif'],

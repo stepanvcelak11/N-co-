@@ -35,6 +35,7 @@ import {
 import { getEvent, rollEvent } from './events';
 import { mutApplyScenario } from './scenarios';
 import { mutSellToTown, mutTownDay } from './town';
+import { isMod, mutDailyResolve, mutDailyStart } from './daily';
 import { DIFFICULTY, diff } from './difficulty';
 import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
@@ -200,6 +201,7 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
   const sc = mutApplyScenario(s);
   chron(s, 'WAR', L(`Válka vstupuje do 3. roku. ${sc.title}: ${FACTION_INFO[sc.favored].name} má převahu a chystá útok na ${NODES[s.operation.nodeId].name}.`, `The war enters its third year. ${sc.title}: ${FACTION_INFO[sc.favored].name} has the upper hand and is preparing to attack ${NODES[s.operation.nodeId].name}.`), 'warn');
   chron(s, 'WORKSHOP', L('Zdědili jste manufakturu U Kovadliny v Železném Brodě. Mistr Hanuš drží kovárnu.', "You have inherited the Anvil manufactory in Ironford. Master Hanuš runs the forge."), 'neutral');
+  mutDailyStart(s);
   return s;
 }
 
@@ -309,6 +311,7 @@ export function startResearch(state: GameState, itemId: ItemId): ActionResult {
     d.todayLedger.expenses += cost;
     d.todayLedger.items.push({ label: L(`Vývoj: ${CATALOG[itemId].short}`, `Research: ${CATALOG[itemId].short}`), amount: -cost });
     d.tech.researching = { item: itemId, daysLeft: days, daysTotal: days, boosted: !!d.workshops[CATALOG[itemId].workshop].masterId };
+    d.flags.researchStarted = (d.flags.researchStarted ?? 0) + 1;
     return L(`Rýsovna začíná vyvíjet: ${CATALOG[itemId].name} (${days} ${days === 1 ? 'den' : days < 5 ? 'dny' : 'dní'}).`, `The drafting room starts developing: ${CATALOG[itemId].name} (${dayWord(days)}).`);
   });
 }
@@ -594,7 +597,7 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
       checkImmediateLoss(d);
       return msg;
     }
-    const value = Math.round(c.pricePerUnit * QUALITY_INFO[lot.quality].priceMult * n);
+    const value = Math.round(c.pricePerUnit * QUALITY_INFO[lot.quality].priceMult * n * (isMod(d, 'WAR_FEVER') ? 1.1 : 1));
     // Payment: gold from treasury; if the treasury cannot cover it, the rest is paid in war bonds.
     const cash = Math.max(0, Math.min(value, Math.floor(fs.treasury)));
     const inBonds = value - cash;
@@ -613,6 +616,9 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
     // Trust per delivered order (not per unit); masterwork and express earn more.
     let trust = 0.5 + QUALITY_INFO[lot.quality].trust * Math.min(1, n / 2) + (c.express ? 1.5 : 0);
     if (c.delivered >= c.qty) trust += 1;
+    if (isMod(d, 'GUILD_INSPECTION') && lot.sabotage === 'NONE') trust += 1;
+    d.flags[`units_${c.faction}`] = (d.flags[`units_${c.faction}`] ?? 0) + n;
+    if (lot.sabotage !== 'NONE') d.flags[`sabunits_${c.faction}`] = (d.flags[`sabunits_${c.faction}`] ?? 0) + 1;
     fs.trust = Math.min(100, fs.trust + trust);
     d.flags[`deliv_${c.faction}`] = (d.flags[`deliv_${c.faction}`] ?? 0) + value;
     d.stats.batchesDelivered += 1;
@@ -682,7 +688,7 @@ export function haggle(state: GameState, contractId: number, tier: HaggleTier = 
 export function sabotageRival(state: GameState): ActionResult {
   return act(state, (d) => {
     const msg = mutSabotageRival(d);
-    chron(d, 'INTRIGUE', msg, msg.includes('chytil') ? 'bad' : 'warn');
+    chron(d, 'INTRIGUE', msg, /chytil|caught/.test(msg) ? 'bad' : 'warn');
     return msg;
   });
 }
@@ -723,7 +729,7 @@ export function hireForger(state: GameState, f: Faction): ActionResult {
 export function plantEvidence(state: GameState, f: Faction): ActionResult {
   return act(state, (d) => {
     const msg = mutPlantEvidence(d, f);
-    chron(d, 'INTRIGUE', msg, msg.includes('chycen') ? 'bad' : 'warn');
+    chron(d, 'INTRIGUE', msg, /chycen|caught/.test(msg) ? 'bad' : 'warn');
     return msg;
   });
 }
@@ -737,6 +743,7 @@ export function buyBonds(state: GameState, f: Faction, amount = ECONOMY.bondTran
     d.gold -= amount;
     fs.treasury += amount;
     fs.bondsHeld += amount;
+    d.flags[`bondsBought_${f}`] = (d.flags[`bondsBought_${f}`] ?? 0) + 1;
     fs.trust = Math.min(100, fs.trust + 2.5 * (amount / 1000));
     d.todayLedger.expenses += amount;
     d.todayLedger.items.push({ label: L(`Dluhopisy ${FACTION_INFO[f].short}`, `${FACTION_INFO[f].short} bonds`), amount: -amount });
@@ -1051,6 +1058,9 @@ export function endDay(state: GameState): ActionResult {
   const s = clone(state);
   const log: string[] = [];
 
+  // Today's goals pay out in the evening, before wages.
+  for (const m of mutDailyResolve(s)) chron(s, 'FINANCE', m, 'good');
+
   // Close today's ledger: wages are paid at the end of the day.
   const wages = dailyWages(s);
   s.gold -= wages;
@@ -1089,6 +1099,7 @@ export function endDay(state: GameState): ActionResult {
       }
       s.reports.push(report);
       if (s.reports.length > 30) s.reports.shift();
+      mutResolveBet(s, report);
       if (capitalFallen) {
         setEnding(s, 'ABYSS_CAPITAL', L(`Padlo ${NODES[CAPITAL[capitalFallen]].name}.`, `${NODES[CAPITAL[capitalFallen]].name} has fallen.`));
       }
@@ -1116,6 +1127,10 @@ export function endDay(state: GameState): ActionResult {
   s.weatherForecast = rollWeather(s, s.day + 1, s.weather);
   mutUpdatePrices(s);
   applyPendingEffects(s);
+  if (!s.ending && !s.lastStand) {
+    const line = mutDailyStart(s);
+    if (line) chron(s, 'FINANCE', line, 'neutral');
+  }
   s.balanceLog = [...(s.balanceLog ?? []), { day: s.day, v: Math.round(warTension(s).pressure * 1000) / 1000 }].slice(-90);
   if (!s.ending) {
     const priv = mutPayPrivilege(s);
@@ -1165,6 +1180,91 @@ export function forecastBattle(state: GameState): { attacker: Faction; att: numb
     return Math.round(p);
   };
   return { attacker: op.attacker, att: calc(op.attacker, false), def: calc(enemyOf(op.attacker), true) };
+}
+
+// ---------------------------------------------------------------- Sázková kancelář
+
+export const BETTING = {
+  stakes: [50, 100, 250, 500],
+  /** The bookmaker keeps a cut of every price. */
+  margin: 0.88,
+  minOdds: 1.05,
+  /** Sámo takes no bets on a side that almost surely wins. */
+  maxChance: 0.85,
+  maxOdds: 5,
+  /** A stake this big gets talked about in the camp you bet against. */
+  rumourStake: 250,
+  rumourSuspicion: 4,
+};
+
+/** Chance that `side` wins today's battle day, from the current forecast (battle noise is ±7 uniform). */
+export function betChance(s: GameState, side: Faction): number {
+  let pAtt = betCache.get(s);
+  if (pAtt === undefined) {
+    // Run the real battle calculation on a throwaway copy: the powers are what the armies will
+    // bring tonight if nothing changes; only the ±noise roll is left to chance.
+    const c = clone(s);
+    const rep = mutResolveBattleDay(c);
+    const delta = (rep.powerAttacker - rep.powerDefender) * BATTLE.progressPerPower;
+    pAtt = Math.max(0.04, Math.min(0.96, (BATTLE.noise + delta) / (2 * BATTLE.noise)));
+    betCache.set(s, pAtt);
+  }
+  return side === s.operation.attacker ? pAtt : 1 - pAtt;
+}
+const betCache = new WeakMap<GameState, number>();
+
+/** Payout multiplier the bookmaker offers on `side` right now. */
+export function betOdds(s: GameState, side: Faction): number {
+  const o = BETTING.margin / betChance(s, side);
+  return Math.round(Math.max(BETTING.minOdds, Math.min(BETTING.maxOdds, o)) * 100) / 100;
+}
+
+export function canBet(s: GameState): boolean {
+  return !s.lastStand && !s.ending && s.operation.regroupDays === 0 && !(s.bet && s.bet.day === s.day);
+}
+
+/** Bet on which side gets the upper hand in today's battle. Odds are fixed when the bet is placed. */
+export function placeBet(state: GameState, side: Faction, stake: number): ActionResult {
+  return act(state, (d) => {
+    if (d.operation.regroupDays > 0 || d.lastStand) throw new Error(L('Dnes se nebojuje, sázková kancelář je zavřená.', 'There is no battle today, the bookmaker is closed.'));
+    if (d.bet && d.bet.day === d.day) throw new Error(L('Na dnešní bitvu už jste vsadili.', 'You have already bet on today\'s battle.'));
+    if (!BETTING.stakes.includes(stake)) throw new Error(L('Neplatná sázka.', 'Invalid stake.'));
+    if (d.gold < stake) throw new Error(L(`Na sázku ${stake} zl. nemáte.`, `You don't have ${stake} g for the stake.`));
+    if (betChance(d, side) > BETTING.maxChance) throw new Error(L('Na jistotu Sámo sázky nebere.', 'Sámo takes no bets on a sure thing.'));
+    const odds = betOdds(d, side);
+    d.gold -= stake;
+    d.todayLedger.expenses += stake;
+    d.todayLedger.items.push({ label: L(`Sázka na ${FACTION_INFO[side].short}`, `Bet on the ${FACTION_INFO[side].short}`), amount: -stake });
+    d.bet = { day: d.day, side, stake, odds };
+    d.flags.betsPlaced = (d.flags.betsPlaced ?? 0) + 1;
+    const other = enemyOf(side);
+    let msg = L(`Sámo zapsal sázku: ${stake} zl. na ${FACTION_INFO[side].short} při kurzu ${odds.toFixed(2)}. Výhra ${Math.round(stake * odds)} zl.`, `Sámo wrote down the bet: ${stake} g on the ${FACTION_INFO[side].short} at odds of ${odds.toFixed(2)}. Pays ${Math.round(stake * odds)} g.`);
+    if (stake >= BETTING.rumourStake) {
+      d.factions[other].suspicion = Math.min(100, d.factions[other].suspicion + BETTING.rumourSuspicion);
+      msg += L(` V táboře ${FACTION_INFO[other].short} se proslýchá, že sázíte proti nim (+${BETTING.rumourSuspicion} podezření).`, ` Word gets round the ${FACTION_INFO[other].short} camp that you bet against them (+${BETTING.rumourSuspicion} suspicion).`);
+    }
+    chron(d, 'FINANCE', msg, 'neutral');
+    return msg;
+  });
+}
+
+/** After the battle: pay out or lose today's bet. Mutates. */
+function mutResolveBet(s: GameState, report: import("./types").BattleReport) {
+  const b = s.bet;
+  if (!b || b.day !== s.day) return;
+  const attWon = report.progressAfter > report.progressBefore;
+  const winner: Faction = attWon ? report.attacker : enemyOf(report.attacker);
+  s.bet = undefined;
+  if (winner === b.side) {
+    const win = Math.round(b.stake * b.odds);
+    s.gold += win;
+    s.todayLedger.income += win;
+    s.todayLedger.items.push({ label: L(`Výhra v sázce (${FACTION_INFO[b.side].short})`, `Bet won (${FACTION_INFO[b.side].short})`), amount: win });
+    s.flags.betsWon = (s.flags.betsWon ?? 0) + 1;
+    chron(s, 'FINANCE', L(`🎲 Sázka vyšla! ${FACTION_INFO[b.side].short} dnes získalo navrch a Sámo vyplatil ${win} zl.`, `🎲 The bet came off! The ${FACTION_INFO[b.side].short} got the upper hand today and Sámo paid out ${win} g.`), 'good');
+  } else {
+    chron(s, 'FINANCE', L(`🎲 Sázka propadla: navrch získalo ${FACTION_INFO[winner].short}. ${b.stake} zl. zůstává Sámovi.`, `🎲 The bet was lost: the ${FACTION_INFO[winner].short} got the upper hand. Sámo keeps the ${b.stake} g.`), 'bad');
+  }
 }
 
 export function exportSave(state: GameState): string {

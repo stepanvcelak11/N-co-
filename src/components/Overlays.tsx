@@ -1,3 +1,5 @@
+import { DayCard } from './DayCard';
+import { DAY_MODS } from '../engine/daily';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../audio/soundEngine';
 import { haptics } from '../audio/haptics';
@@ -135,7 +137,8 @@ export function DayReportModal() {
   if (!open || game.ending) return null;
   const yesterday = game.day - 1;
   const report = game.reports.find((r) => r.day === yesterday);
-  const chron = game.chronicle.filter((c) => c.day >= yesterday && c.kind !== 'WAR').slice(-6);
+  // Today's character has its own card above; leave its chronicle line out here.
+  const chron = game.chronicle.filter((c) => c.day >= yesterday && c.kind !== 'WAR' && !Object.values(DAY_MODS).some((m) => c.text.startsWith(`${m.icon} ${m.name}`))).slice(-6);
   const war = game.chronicle.filter((c) => c.day >= yesterday && c.kind === 'WAR');
   const ledger = game.ledger[game.ledger.length - 1];
   const newContracts = game.contracts.filter((c) => c.issuedDay === game.day);
@@ -154,6 +157,9 @@ export function DayReportModal() {
       </div>
       <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 tab:grid-cols-2">
         <div>
+          <div className="mb-2">
+            <DayCard game={game} compact />
+          </div>
           <div className="mb-2">
             <FrontNews game={game} compact />
           </div>
@@ -183,20 +189,20 @@ export function DayReportModal() {
         <div className="space-y-2">
           <h3 className="text-[10px] uppercase tracking-wide text-ash">{L('Manufaktura a obchod', "Manufactory and trade")}</h3>
           {ledger && (ledger.income > 0 || ledger.expenses > 0) && (
-            <div className="rounded border border-slate-edge bg-[#0f1216] p-1.5">
+            <div className="rounded border border-slate-edge bg-[#0c1019] p-1.5">
               <div className="grid grid-cols-2 gap-1.5">
-                <div className="rounded px-1.5 py-1" style={{ background: '#4cc38a1a', boxShadow: 'inset 0 0 0 1px #4cc38a44' }}>
+                <div className="rounded px-1.5 py-1" style={{ background: '#3fd68f1a', boxShadow: 'inset 0 0 0 1px #3fd68f44' }}>
                   <div className="text-[9px] uppercase tracking-wide text-[#8fd8b2]">{L('Příjmy', "Income")}</div>
-                  <div className="font-mono text-sm font-semibold text-[#4cc38a]">+{fmt(ledger.income)}</div>
+                  <div className="font-mono text-sm font-semibold text-[#3fd68f]">+{fmt(ledger.income)}</div>
                 </div>
-                <div className="rounded px-1.5 py-1" style={{ background: '#e5584a1a', boxShadow: 'inset 0 0 0 1px #e5584a44' }}>
+                <div className="rounded px-1.5 py-1" style={{ background: '#ff5f4f1a', boxShadow: 'inset 0 0 0 1px #ff5f4f44' }}>
                   <div className="text-[9px] uppercase tracking-wide text-[#f0a69c]">{L('Výdaje', "Expenses")}</div>
-                  <div className="font-mono text-sm font-semibold text-[#e5584a]">−{fmt(ledger.expenses)}</div>
+                  <div className="font-mono text-sm font-semibold text-[#ff5f4f]">−{fmt(ledger.expenses)}</div>
                 </div>
               </div>
               <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-slate-edge">
-                <span style={{ width: `${(ledger.income / Math.max(1, ledger.income + ledger.expenses)) * 100}%`, background: '#4cc38a' }} />
-                <span className="flex-1" style={{ background: '#e5584a' }} />
+                <span style={{ width: `${(ledger.income / Math.max(1, ledger.income + ledger.expenses)) * 100}%`, background: '#3fd68f' }} />
+                <span className="flex-1" style={{ background: '#ff5f4f' }} />
               </div>
               <ul className="mt-1 space-y-0.5 text-[10px]">
                 {[...ledger.items].sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount)).slice(0, 3).map((it, i) => (
@@ -205,7 +211,7 @@ export function DayReportModal() {
                       {ledgerLook(it.label, it.amount).icon}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-parchment/80">{it.label}</span>
-                    <span className={cx('font-mono', it.amount >= 0 ? 'text-[#4cc38a]' : 'text-[#e5584a]')}>
+                    <span className={cx('font-mono', it.amount >= 0 ? 'text-[#3fd68f]' : 'text-[#ff5f4f]')}>
                       {it.amount >= 0 ? '+' : '−'}
                       {fmt(Math.abs(it.amount))}
                     </span>
@@ -216,7 +222,7 @@ export function DayReportModal() {
           )}
           <ul className="space-y-1 text-[11px]">
             {chron.map((c, i) => {
-              const col = c.tone === 'bad' ? '#e5584a' : c.tone === 'good' ? '#4cc38a' : c.tone === 'warn' ? '#f0a33c' : '#5aa9e6';
+              const col = c.tone === 'bad' ? '#ff5f4f' : c.tone === 'good' ? '#3fd68f' : c.tone === 'warn' ? '#ffae3d' : '#4fb3ff';
               return (
                 <li key={i} className="flex gap-1.5 rounded px-1.5 py-1 leading-snug text-parchment/90" style={{ background: `${col}14`, boxShadow: `inset 3px 0 0 ${col}` }}>
                   <span className="shrink-0" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
@@ -277,7 +283,7 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
     <div className="mb-2">
       <div className="flex justify-between text-[9px] uppercase tracking-wide">
         <span style={{ color: E.color }}>◀ {E.short} · {role('EMPIRE')}</span>
-        <span className="font-mono" style={{ color: delta ? FACTION_INFO[gainer].color : '#8b909c' }}>
+        <span className="font-mono" style={{ color: delta ? FACTION_INFO[gainer].color : '#9ba4b8' }}>
           {delta === 0 ? L('■ beze změny', "■ no change") : `${right ? '▶' : '◀'} ${FACTION_INFO[gainer].short} ${Math.abs(delta)}`}
         </span>
         <span style={{ color: A.color }}>{A.short} · {role('ALLIANCE')} ▶</span>
@@ -366,14 +372,14 @@ export function DifficultyPicker({ value, onChange, columns = 4 }: { value: Diff
 
 const DIFF_COLOR: Record<string, string> = {
   // Hall entries keep the name in the language they were played in.
-  Učeň: '#4cc38a',
-  Apprentice: '#4cc38a',
-  Mistr: '#5aa9e6',
-  Master: '#5aa9e6',
-  Cechmistr: '#f0a33c',
-  Guildmaster: '#f0a33c',
-  'Železná pěst': '#e5584a',
-  'Iron Fist': '#e5584a',
+  Učeň: '#3fd68f',
+  Apprentice: '#3fd68f',
+  Mistr: '#4fb3ff',
+  Master: '#4fb3ff',
+  Cechmistr: '#ffae3d',
+  Guildmaster: '#ffae3d',
+  'Železná pěst': '#ff5f4f',
+  'Iron Fist': '#ff5f4f',
 };
 
 export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?: boolean }) {
@@ -390,8 +396,8 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
       {summary && (
         <div className="flex items-center gap-2 rounded border border-slate-edge bg-coal/40 p-1.5">
           <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={L(`Úspěšnost ${Math.round(rate * 100)} %`, `Success rate ${Math.round(rate * 100)} %`)}>
-            <circle cx="20" cy="20" r={R} fill="none" stroke="#e5584a55" strokeWidth="5" />
-            <circle cx="20" cy="20" r={R} fill="none" stroke="#d4a359" strokeWidth="5" strokeDasharray={`${C * rate} ${C}`} transform="rotate(-90 20 20)" strokeLinecap="round" />
+            <circle cx="20" cy="20" r={R} fill="none" stroke="#ff5f4f55" strokeWidth="5" />
+            <circle cx="20" cy="20" r={R} fill="none" stroke="#e8b04a" strokeWidth="5" strokeDasharray={`${C * rate} ${C}`} transform="rotate(-90 20 20)" strokeLinecap="round" />
             <text x="20" y="24" textAnchor="middle" fontSize="11" fill="#e9dfc7" fontFamily="monospace">
               {Math.round(rate * 100)}%
             </text>
@@ -406,7 +412,7 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
               <div className="text-ash">{L('vítězství', 'victories')}</div>
             </div>
             <div>
-              <div className="font-mono text-sm text-[#f2c14e]">{fmt(best)}</div>
+              <div className="font-mono text-sm text-[#ffcc4d]">{fmt(best)}</div>
               <div className="text-ash">{L('nejvíc zlata', 'most gold')}</div>
             </div>
           </div>
@@ -414,7 +420,7 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
       )}
       <ul className="space-y-1">
         {hall.map((h) => {
-          const c = h.win ? '#d4a359' : '#e07a6e';
+          const c = h.win ? '#e8b04a' : '#e07a6e';
           const dc = DIFF_COLOR[h.difficulty] ?? STATUS.muted;
           return (
             <li key={h.at} className="rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[10px] tab:text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${c}` }}>
@@ -432,9 +438,9 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
               <div className="mt-0.5 flex items-center gap-1.5 pl-6">
                 <span className="w-12 shrink-0 font-mono text-ash">{L('den', 'day')} {h.day}</span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#0a0c0f]" title={`${fmt(h.gold)} ${GOLD}`}>
-                  <div className="h-full rounded-full bg-[#f2c14e]" style={{ width: `${Math.max(2, (h.gold / best) * 100)}%` }} />
+                  <div className="h-full rounded-full bg-[#ffcc4d]" style={{ width: `${Math.max(2, (h.gold / best) * 100)}%` }} />
                 </div>
-                <span className="w-16 shrink-0 text-right font-mono text-[#f2c14e]">{fmt(h.gold)}</span>
+                <span className="w-16 shrink-0 text-right font-mono text-[#ffcc4d]">{fmt(h.gold)}</span>
               </div>
             </li>
           );
@@ -459,7 +465,7 @@ function EndingBody() {
   const st = game.stats;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
-      <div className="w-full max-w-3xl overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#d4a359' : '#b84438'}` }}>
+      <div className="w-full max-w-3xl overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#dc4a3b'}` }}>
         <TownScene weather={game.weather} mood={info.win ? 'dawn' : 'fire'} height={110} />
         <div className="p-4 pt-1 tab:p-6 tab:pt-1">
         <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? L('Vítězství', "Victory") : L('Konec', "End")} · {dayN(Math.min(game.day, game.maxDays))}</div>
@@ -476,7 +482,7 @@ function EndingBody() {
           <div className="rounded border border-slate-edge bg-coal/40 p-2">
             <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
               <span>{L('Pokladna během války', "Treasury during the war")}</span>
-              <span className="font-mono normal-case text-[#f2c14e]">● {fmt(game.gold)} {GOLD}</span>
+              <span className="font-mono normal-case text-[#ffcc4d]">● {fmt(game.gold)} {GOLD}</span>
             </div>
             <GoldJourney ledger={game.ledger} today={game.todayLedger} gold={game.gold} />
           </div>
@@ -490,14 +496,14 @@ function EndingBody() {
         <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px] sm:grid-cols-5">
           {(
             [
-              ['💰', L('Čisté jmění', "Net worth"), fmt(netWorth(game)), '#f2c14e'],
-              ['★', L('Nejvíc zlata', "Most gold"), fmt(st.peakGold), '#d4a359'],
+              ['💰', L('Čisté jmění', "Net worth"), fmt(netWorth(game)), '#ffcc4d'],
+              ['★', L('Nejvíc zlata', "Most gold"), fmt(st.peakGold), '#e8b04a'],
               ['📦', L('Dodávek', "Deliveries"), st.batchesDelivered, STATUS.good],
               ['☠', L('Sabotovaných', "Sabotaged"), st.sabotagedDelivered, st.sabotagedDelivered ? STATUS.bad : STATUS.muted],
               ['💥', L('Rozpadlo se', "Fell apart"), st.brittleShattered, st.brittleShattered ? STATUS.warn : STATUS.muted],
-              ['🕯', L('Prodaných zpráv', "Reports sold"), st.intelSold, '#b48cf2'],
+              ['🕯', L('Prodaných zpráv', "Reports sold"), st.intelSold, '#c08cff'],
               ['⚖', L('Zabaveno', "Confiscated"), st.confiscated, st.confiscated ? STATUS.bad : STATUS.muted],
-              ['🌑', L('Černý trh', "Black market"), st.blackMarketSales, st.blackMarketSales ? '#b48cf2' : STATUS.muted],
+              ['🌑', L('Černý trh', "Black market"), st.blackMarketSales, st.blackMarketSales ? '#c08cff' : STATUS.muted],
               ['⚔', L('Uzlů dobyto', "Nodes captured"), st.capturedNodes, STATUS.info],
               ['🎚', L('Obtížnost', "Difficulty"), DIFFICULTY[game.difficulty].name, STATUS.muted],
             ] as [string, string, string | number, string][]
@@ -586,7 +592,7 @@ function Toggle({ icon, label, on, onClick, title }: { icon: string; label: stri
     >
       <span aria-hidden>{icon}</span>
       <span className="flex-1 text-parchment">{label}</span>
-      <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on ? 'bg-[#4cc38a]' : 'bg-[#3a3f4b]')}>
+      <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on ? 'bg-[#3fd68f]' : 'bg-[#3a3f4b]')}>
         <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-parchment shadow transition-[left]', on ? 'left-[18px]' : 'left-0.5')} />
       </span>
     </button>
@@ -621,7 +627,7 @@ export function SettingsModal() {
     <Modal onClose={() => setShow(false)} z="z-50">
       <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">{L('Pracovna · uložení a nastavení', "Study · saving and settings")}</div>
       <div className="space-y-3 overflow-y-auto p-3 text-xs">
-        <SetHead icon="💾" color="#5aa9e6">{L('Uložená hra', "Saved game")}</SetHead>
+        <SetHead icon="💾" color="#4fb3ff">{L('Uložená hra', "Saved game")}</SetHead>
         <p className="text-ash">{L('Hra se ukládá automaticky do prohlížeče po každé akci. Pro přenos mezi zařízeními exportujte pozici do souboru JSON.', "The game saves automatically in the browser after every action. To move between devices, export the position to a JSON file.")}</p>
         <div className="flex flex-wrap gap-2">
           <Btn variant="brass" onClick={() => downloadSave(exportSave(game), L(`balance-of-iron-den${game.day}.json`, `balance-of-iron-day${game.day}.json`))}>
@@ -654,7 +660,7 @@ export function SettingsModal() {
           />
         </div>
         {err && <p className="text-empire">{err}</p>}
-        <SetHead icon="🔊" color="#56c28a">{L('Zvuk a ovládání', "Sound and controls")}</SetHead>
+        <SetHead icon="🔊" color="#46d690">{L('Zvuk a ovládání', "Sound and controls")}</SetHead>
         <div className="flex items-center justify-between gap-2 rounded border border-slate-edge px-2 py-1">
           <span className="text-ash">{L('Jazyk · hra se znovu načte (rozehraná hra zůstane)', 'Language · the game reloads (your game in progress is kept)')}</span>
           <LangSwitch />
@@ -680,7 +686,7 @@ export function SettingsModal() {
                 setVol(v);
                 sound.setVolume(v);
               }}
-              className="flex-1 accent-[#d4a359]"
+              className="flex-1 accent-[#e8b04a]"
             />
           </label>
           <Btn small onClick={() => sound.play('hammer')}>
@@ -691,12 +697,12 @@ export function SettingsModal() {
           </Btn>
         </div>
         <div>
-          <SetHead icon="🎚" color="#f0a33c">
+          <SetHead icon="🎚" color="#ffae3d">
             {L('Obtížnost nové hry · současná', 'Difficulty of a new game · current')}: {DIFFICULTY[game.difficulty].name}
           </SetHead>
           <DifficultyPicker value={d} onChange={setD} />
         </div>
-        <SetHead icon="🧭" color="#b48cf2">{L('Hra', "Game")}</SetHead>
+        <SetHead icon="🧭" color="#c08cff">{L('Hra', "Game")}</SetHead>
         <div className="flex flex-wrap gap-2">
           <Btn
             onClick={() => {
@@ -725,7 +731,7 @@ export function SettingsModal() {
           )}
         </div>
         <div>
-          <SetHead icon="🏆" color="#d4a359">{L('Síň slávy', "Hall of fame")}</SetHead>
+          <SetHead icon="🏆" color="#e8b04a">{L('Síň slávy', "Hall of fame")}</SetHead>
           <HallOfFame />
         </div>
         <p className="text-[10px] text-ash">
@@ -801,13 +807,13 @@ export function Briefing() {
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h3 className="font-display text-sm tab:text-base" style={{ color: step > 0 ? sec.color : '#d4a359' }}>
+            <h3 className="font-display text-sm tab:text-base" style={{ color: step > 0 ? sec.color : '#e8b04a' }}>
               {b.title}
             </h3>
           </div>
           <span className="flex shrink-0 gap-1" aria-label={L(`Krok ${step + 1} z ${BRIEFING.length}`, `Step ${step + 1} of ${BRIEFING.length}`)}>
             {BRIEFING.map((x, i) => (
-              <span key={i} className="h-1.5 w-4 rounded-full" style={{ background: i <= step ? SECTION[x.view].color : '#2e3442', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} />
+              <span key={i} className="h-1.5 w-4 rounded-full" style={{ background: i <= step ? SECTION[x.view].color : '#2f3b55', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} />
             ))}
           </span>
         </div>
@@ -846,7 +852,7 @@ export function Toasts() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(86vw,340px)] flex-col gap-1 tab:top-14" aria-live="polite">
       {toasts.slice(-2).map((t) => {
-        const c = t.tone === 'bad' ? '#e5584a' : t.tone === 'good' ? '#4cc38a' : '#5aa9e6';
+        const c = t.tone === 'bad' ? '#ff5f4f' : t.tone === 'good' ? '#3fd68f' : '#4fb3ff';
         return (
           <div
             key={t.id}

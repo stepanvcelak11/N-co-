@@ -4,6 +4,7 @@ import { FACTION_INFO } from './campaign';
 import { diff } from './difficulty';
 import { chance, pick, randInt } from './rng';
 import type { Faction, GameState, Lot, RivalState, Sabotage } from './types';
+import { inspectionMult, isMod, rivalCooldownLeft, rivalSabotageCost } from './daily';
 import { L } from '../i18n';
 
 export const RIVAL = {
@@ -85,15 +86,17 @@ export function rivalTrustDrain(s: GameState): number {
 }
 
 export function mutSabotageRival(s: GameState): string {
-  const last = s.flags.rivalSabotageDay ?? -99;
-  if (s.day - last < RIVAL.sabotageCooldown) throw new Error(L(`Grimmovi jsou ostražití — zkuste to za ${RIVAL.sabotageCooldown - (s.day - last)} d.`, `The Grimms are on guard — try again in ${RIVAL.sabotageCooldown - (s.day - last)} d.`));
-  if (s.gold < RIVAL.sabotageCost) throw new Error(L(`Potřebujete ${RIVAL.sabotageCost} zl.`, `You need ${RIVAL.sabotageCost} g.`));
-  s.gold -= RIVAL.sabotageCost;
-  s.todayLedger.expenses += RIVAL.sabotageCost;
-  s.todayLedger.items.push({ label: L('Noční návštěva u Grimmů', "Night visit to the Grimms"), amount: -RIVAL.sabotageCost });
+  const wait = rivalCooldownLeft(s);
+  if (wait > 0) throw new Error(L(`Grimmovi jsou ostražití — zkuste to za ${wait} d.`, `The Grimms are on guard — try again in ${wait} d.`));
+  const cost = rivalSabotageCost(s);
+  if (s.gold < cost) throw new Error(L(`Potřebujete ${cost} zl.`, `You need ${cost} g.`));
+  s.gold -= cost;
+  s.todayLedger.expenses += cost;
+  s.todayLedger.items.push({ label: L('Noční návštěva u Grimmů', "Night visit to the Grimms"), amount: -cost });
   s.flags.rivalSabotageDay = s.day;
   const silent = s.masters.some((m) => m.trait === 'SILENT');
-  if (chance(s, RIVAL.sabotageSuccess + (silent ? 0.1 : 0))) {
+  if (chance(s, RIVAL.sabotageSuccess + (silent ? 0.1 : 0) + (isMod(s, 'GRIMM_CONVOY') ? 0.15 : 0))) {
+    s.flags.rivalHits = (s.flags.rivalHits ?? 0) + 1;
     s.rival.reputation = Math.max(0, s.rival.reputation - RIVAL.sabotageRepLoss);
     s.rival.sabotagedUntil = s.day + RIVAL.sabotageDays;
     const how = pick(s, [L('písek v ložiskách buchar', "sand into the hammer bearings"), L('proříznuté měchy výhně', "slit the forge bellows"), L('vodu v sudech se ledkem', "water into the saltpetre barrels"), L('zkažený slévárenský písek', "spoiled the foundry sand")]);
@@ -123,7 +126,7 @@ export function mutBlackMarketSell(s: GameState, lotId: number): string {
   s.stock = s.stock.filter((l) => l.id !== lotId);
   const buyer: Faction = pick(s, ['EMPIRE', 'ALLIANCE'] as Faction[]);
   s.arsenal.push({ ...lot, fqty: lot.qty, owner: buyer, fromPlayer: true, battleDays: 0, detected: false });
-  for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + BLACK_MARKET.rumourSuspicion);
+  if (!isMod(s, 'MOONLESS')) for (const f of ['EMPIRE', 'ALLIANCE'] as Faction[]) s.factions[f].suspicion = Math.min(100, s.factions[f].suspicion + BLACK_MARKET.rumourSuspicion);
   s.stats.blackMarketSales += 1;
   return L(`Šklíba odvezl ${lotName(lot.itemId, lot.quality)} ×${lot.qty} za ${value} zl. Kam? „Tam, kde platí.“`, `Šklíba took away ${lotName(lot.itemId, lot.quality)} ×${lot.qty} for ${value} g. Where to? "Where they pay."`);
 }
@@ -133,7 +136,7 @@ export function inspectionRisk(s: GameState, faction: Faction, lot: Pick<Lot, 's
   if (lot.sabotage === 'NONE') return 0;
   const susp = s.factions[faction].suspicion;
   if (susp <= INSPECTION.threshold) return 0;
-  const p = ((susp - INSPECTION.threshold) / 100) * INSPECTION.visibility[lot.sabotage] * diff(s).detectMult * (lot.stealth ? 0.67 : 1);
+  const p = ((susp - INSPECTION.threshold) / 100) * INSPECTION.visibility[lot.sabotage] * diff(s).detectMult * (lot.stealth ? 0.67 : 1) * inspectionMult(s);
   return Math.min(0.85, p);
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { GoalKind } from '../daily';
 
 // Run the whole engine in English: every L('cs', 'en') returns the English text.
 vi.mock('../../i18n', async (orig) => {
@@ -19,7 +20,8 @@ vi.mock('../../i18n', async (orig) => {
 const { EVENTS } = await import('../events');
 const { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } = await import('../catalog');
 const { NODES, FACTION_INFO } = await import('../campaign');
-const { createInitialState } = await import('../simulation');
+const { DAY_MODS, GOAL_INFO, goalText, rewardText } = await import('../daily');
+const { createInitialState, endDay, placeBet } = await import('../simulation');
 const { BALANCER_SHARK, HONEST, SHARK, playGame, LANG_FINGERPRINT } = await import('./bot');
 
 // People and places keep their Czech names; everything else must be English.
@@ -34,6 +36,12 @@ function corpus(): string[] {
   for (const r of Object.values(RESOURCE_INFO)) out.push(r.name);
   for (const w of Object.values(WORKSHOP_INFO)) out.push(w.name);
   for (const n of NODES) out.push(n.name);
+  for (const m of Object.values(DAY_MODS)) out.push(m.name, m.text);
+  for (const g of Object.values(GOAL_INFO)) out.push(g.where);
+  for (const kind of Object.keys(GOAL_INFO) as GoalKind[]) {
+    const g = { kind, target: 2, start: 0, faction: 'EMPIRE' as const, gold: 30, trust: 2 };
+    out.push(goalText(g), rewardText(g));
+  }
   for (const f of Object.values(FACTION_INFO)) out.push(f.name, f.short, f.envoy);
   for (let seed = 1; seed <= 8; seed++) {
     const base = createInitialState(seed * 101);
@@ -46,6 +54,20 @@ function corpus(): string[] {
         } catch {
           /* not applicable here */
         }
+      }
+    }
+  }
+  // Bookmaker: place and settle bets on both sides.
+  for (let seed = 1; seed <= 6; seed++) {
+    const b0 = createInitialState(seed);
+    b0.pendingEventId = null;
+    b0.operation.regroupDays = 0;
+    for (const side of ['EMPIRE', 'ALLIANCE'] as const) {
+      const r = placeBet(b0, side, 500);
+      if (r.message) out.push(r.message);
+      if (r.ok) {
+        const n = endDay(r.state).state;
+        out.push(...n.chronicle.map((c) => c.text), ...n.ledger.flatMap((d) => d.items.map((x) => x.label)));
       }
     }
   }

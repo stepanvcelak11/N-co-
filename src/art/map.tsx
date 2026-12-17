@@ -5,7 +5,7 @@ import { CAPITAL, FACTION_INFO, NODES } from '../engine/campaign';
 import type { Faction, GameState, NodeDef, Terrain } from '../engine/types';
 import { L, isEn } from '../i18n';
 
-const OWN = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
+const OWN = (o: Faction | null) => (o === 'EMPIRE' ? '#dc4a3b' : o === 'ALLIANCE' ? '#2ea67d' : '#9ba4b8');
 const W = 1000;
 /** One-word names used when the map is drawn small (phones). */
 const SHORT = isEn ? ['Citadel', 'Mines', 'Fortress', 'Bridge', 'Marsh', 'Basins', 'Harbour'] : ['Citadela', 'Doly', 'Pevnost', 'Most', 'Bažiny', 'Pánve', 'Přístav'];
@@ -75,7 +75,7 @@ function Building({ terrain, color }: { terrain: Terrain; color: string }) {
           <path d="M-10 0v-52h20V0z" fill="#585f6c" stroke={dark} />
           <path d="M-12 -52h24l-12-14z" fill={color} />
           <path d="M-4 0v-10a4 4 0 018 0V0z" fill="#14161b" />
-          <rect x="-3" y="-42" width="6" height="8" rx="3" fill="#f2c14e" opacity="0.8" />
+          <rect x="-3" y="-42" width="6" height="8" rx="3" fill="#ffcc4d" opacity="0.8" />
         </g>
       );
     case 'MINES':
@@ -106,7 +106,7 @@ function Building({ terrain, color }: { terrain: Terrain; color: string }) {
           <g transform="translate(-8 -14)">
             <path d="M-14 0v-14l7-7 7 7V0z" fill="#6b4a2e" />
             <path d="M0 0v-18l8-8 8 8V0z" fill="#7a5a3e" />
-            <rect x="5" y="-12" width="4" height="5" fill="#f2c14e" />
+            <rect x="5" y="-12" width="4" height="5" fill="#ffcc4d" />
             <path d="M18 0v-10h6v10" fill="#5a3a22" />
             <path d="M20 -10v-8" stroke="#3a404c" strokeWidth="3" />
             <circle cx="21" cy="-22" r="3" fill="#6b6f78" opacity="0.6" className="animate-[smoke_3s_ease-out_infinite]" />
@@ -142,7 +142,7 @@ function Building({ terrain, color }: { terrain: Terrain; color: string }) {
           <path d="M14 0h30l-5 8H18z" fill="#6b4a2e" />
           <path d="M28 0v-34" stroke="#8a6a4a" strokeWidth="2" />
           <path d="M28 -34l14 14H28z" fill="#e8e2d4" opacity="0.9" />
-          <rect x="-30" y="-18" width="6" height="6" fill="#f2c14e" opacity="0.7" />
+          <rect x="-30" y="-18" width="6" height="6" fill="#ffcc4d" opacity="0.7" />
         </g>
       );
   }
@@ -278,10 +278,10 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
           <stop offset="100%" stopColor="#000" stopOpacity="0.55" />
         </radialGradient>
         <pattern id="hatchE" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <path d="M0 0v10" stroke="#b84438" strokeWidth="1.2" opacity="0.25" />
+          <path d="M0 0v10" stroke="#dc4a3b" strokeWidth="1.2" opacity="0.25" />
         </pattern>
         <pattern id="hatchA" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-          <path d="M0 0v10" stroke="#388265" strokeWidth="1.2" opacity="0.25" />
+          <path d="M0 0v10" stroke="#2ea67d" strokeWidth="1.2" opacity="0.25" />
         </pattern>
       </defs>
       <rect width={W} height={H} fill="url(#land)" />
@@ -314,7 +314,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
         return (
           <g key={n.id} onClick={() => onSelect(n.id)} className="cursor-pointer" transform={`translate(${n.x} ${n.y + 18})`}>
             <ellipse cx="0" cy="2" rx="48" ry="10" fill="#000" opacity="0.35" />
-            {selected === n.id && <ellipse cx="0" cy="2" rx="56" ry="14" fill="none" stroke="#d4a359" strokeWidth="2" strokeDasharray="4 5" className="animate-[dash_2s_linear_infinite]" />}
+            {selected === n.id && <ellipse cx="0" cy="2" rx="56" ry="14" fill="none" stroke="#e8b04a" strokeWidth="2" strokeDasharray="4 5" className="animate-[dash_2s_linear_infinite]" />}
             <Building terrain={n.terrain} color={OWN(owner)} />
             <g transform="translate(30 -40)">
               <Banner color={OWN(owner)} front={isFront} />
@@ -327,9 +327,9 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
                 const dx = Math.max(6 + half - n.x, Math.min(0, W - 6 - half - n.x));
                 return (
                   <g transform={`translate(${dx} 0)`}>
-                    <rect x={-half} y={-fs * 0.95} width={half * 2} height={fs * 1.35} rx={fs * 0.3} fill="#0d0f12" opacity="0.8" stroke={isFront ? '#d4a359' : OWN(owner)} strokeOpacity={isFront ? 1 : 0.6} strokeWidth={small ? 2 : 1} />
+                    <rect x={-half} y={-fs * 0.95} width={half * 2} height={fs * 1.35} rx={fs * 0.3} fill="#0a0d13" opacity="0.8" stroke={isFront ? '#e8b04a' : OWN(owner)} strokeOpacity={isFront ? 1 : 0.6} strokeWidth={small ? 2 : 1} />
                     <circle cx={-half + fs * 0.55} cy={-fs * 0.3} r={fs * 0.25} fill={OWN(owner)} />
-                    <text x={fs * 0.3} textAnchor="middle" fontSize={fs} fill={isFront ? '#d4a359' : '#e9dfc7'} fontWeight={isFront ? 700 : 400} fontFamily="Georgia, serif">
+                    <text x={fs * 0.3} textAnchor="middle" fontSize={fs} fill={isFront ? '#e8b04a' : '#e9dfc7'} fontWeight={isFront ? 700 : 400} fontFamily="Georgia, serif">
                       {label}
                     </text>
                   </g>
@@ -348,7 +348,7 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
               <g key={i} transform={`translate(${dx} ${i === 1 ? -6 : 0})`}>
                 <path d="M0 0v-16" stroke="#c9c0aa" strokeWidth="1.4" />
                 <path d="M0 -16l-2 -5 2 -2 2 2z" fill="#c9c0aa" />
-                <rect x="-4" y="-6" width="8" height="8" rx="2" fill={FACTION_INFO[op.attacker].color} stroke="#0d0f12" />
+                <rect x="-4" y="-6" width="8" height="8" rx="2" fill={FACTION_INFO[op.attacker].color} stroke="#0a0d13" />
               </g>
             ))}
           </g>
@@ -357,16 +357,16 @@ export function CampaignMap({ game, selected, onSelect }: { game: GameState; sel
       {fighting && (
         <g transform={`translate(${front.x - 4} ${front.y - 64})`} className="pointer-events-none animate-[clash_0.9s_ease-in-out_infinite]">
           <path d="M-12 12L12 -12M12 12L-12 -12" stroke="#f5e3bd" strokeWidth="4" strokeLinecap="round" />
-          <path d="M-14 6l8 8M6 14l8-8" stroke="#d4a359" strokeWidth="3" strokeLinecap="round" />
+          <path d="M-14 6l8 8M6 14l8-8" stroke="#e8b04a" strokeWidth="3" strokeLinecap="round" />
         </g>
       )}
       <WeatherLayer weather={game.weather} />
       <rect width={W} height={H} fill="url(#vignette)" className="pointer-events-none" />
       {/* compass */}
       <g transform={`translate(${W - 72} ${H - 46})`} opacity="0.6">
-        <circle r="16" fill="none" stroke="#d4a359" />
-        <path d="M0 -14l4 14-4-3-4 3z" fill="#d4a359" />
-        <text y="-20" textAnchor="middle" fontSize="10" fill="#d4a359">
+        <circle r="16" fill="none" stroke="#e8b04a" />
+        <path d="M0 -14l4 14-4-3-4 3z" fill="#e8b04a" />
+        <text y="-20" textAnchor="middle" fontSize="10" fill="#e8b04a">
           S
         </text>
       </g>

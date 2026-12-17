@@ -244,7 +244,7 @@ function StrengthBar({ game, note }: { game: GameState; note: string }) {
         <span className="absolute inset-y-0 left-1/2 w-0.5 bg-parchment/80" />
       </div>
       <p className={cx('mt-1 font-semibold', ratio >= 1.5 ? 'text-[#f3c0b8]' : ratio >= 1.12 ? 'text-[#f5cf9f]' : 'text-[#a9e0cf]')}>{verdict}</p>
-      {note && <p className="font-semibold text-[#f0a33c]">⚠ {note}</p>}
+      {note && <p className="font-semibold text-[#ffae3d]">⚠ {note}</p>}
     </div>
   );
 }

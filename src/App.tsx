@@ -105,7 +105,7 @@ export default function App() {
     };
   }, []);
   return (
-    <div ref={rootRef} className={`flex h-full w-full flex-col overflow-hidden bg-coal text-parchment${lowFx ? ' lowfx' : ''}`}>
+    <div ref={rootRef} className={`flex h-full w-full flex-col overflow-hidden text-parchment${lowFx ? ' lowfx' : ''}`}>
       {screen === 'title' ? (
         <TitleScreen />
       ) : (

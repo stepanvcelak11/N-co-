@@ -6,7 +6,7 @@ import { L } from '../i18n';
 const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
   {
     title: L('Sekce', "Sections"),
-    color: '#5aa9e6',
+    color: '#4fb3ff',
     keys: [
       ['1', `${SECTION.map.name}`],
       ['2', `${SECTION.workshop.name}`],
@@ -17,7 +17,7 @@ const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
   },
   {
     title: L('Den', 'Day'),
-    color: '#d4a359',
+    color: '#e8b04a',
     keys: [
       ['Enter', L('Ukončit den / zavřít ranní hlášení', "End day / close the morning report")],
       ['1–4', L('V okně události vybere volbu', "Picks an option in the event window")],
@@ -26,7 +26,7 @@ const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
   },
   {
     title: L('Ostatní', "Other"),
-    color: '#56c28a',
+    color: '#46d690',
     keys: [
       ['J', L('Zápisník', "Journal")],
       ['M', L('Ztlumit / zapnout zvuk', 'Mute / unmute sound')],

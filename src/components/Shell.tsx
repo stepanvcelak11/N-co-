@@ -15,6 +15,7 @@ import { Btn, DeadlinePill, Pill, cx, fmt, Panel } from './ui';
 import { Coin, ItemIcon, ResourceIcon, WeatherIcon, WorkshopIcon } from '../art/icons';
 import { ForceBars, Ring } from '../art/charts';
 import { townOpen, townQty, townState } from '../engine/town';
+import { DAY_MODS, dayMod, goalProgress } from '../engine/daily';
 import { L, GOLD, dayN, plural } from '../i18n';
 
 export function NavIcon({ id, className }: { id: ViewId | 'gear' | 'sound' | 'mute'; className?: string }) {
@@ -84,18 +85,36 @@ export function TopBar() {
   const nw = netWorth(game);
   const maxSusp = Math.max(game.factions.EMPIRE.suspicion, game.factions.ALLIANCE.suspicion);
   const setConfirmEnd = useGame((s) => s.setConfirmEnd);
+  const setView = useGame((s) => s.setView);
   const [resOpen, setResOpen] = useState(false);
   const requestEnd = () => {
     if (dayChecklist(game).length) setConfirmEnd(true);
     else nextDay();
   };
   return (
-    <header className="relative flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#11141a] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
+    <header className="relative flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#0e1320] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
       <div className="flex items-baseline gap-1 font-display">
         <span className="hidden text-sm tracking-wide text-brass desk:inline">Balance of Iron</span>
         <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title={L("Den kampaně", "Campaign day")}>
           {L('Den', 'Day')} {Math.min(game.day, game.maxDays)}/{game.maxDays}
         </span>
+        {(() => {
+          const m = DAY_MODS[dayMod(game)];
+          const left = game.daily && game.daily.day === game.day ? game.daily.goals.filter((g) => !g.done && goalProgress(game, g) < g.target).length : 0;
+          return (
+            <button
+              type="button"
+              onClick={() => setView('map')}
+              className="flex items-center gap-1 rounded-full px-1.5 py-0.5 font-sans text-[11px] font-semibold"
+              style={{ background: `${m.color}2a`, color: m.color, boxShadow: `inset 0 0 0 1px ${m.color}77` }}
+              title={`${m.name}: ${m.text}`}
+            >
+              <span aria-hidden>{m.icon}</span>
+              <span className="hidden desk:inline">{m.name}</span>
+              {left > 0 && <span className="rounded-full bg-[#ffcc4d] px-1 font-mono text-[9px] text-coal" title={L('Nesplněné úkoly dne', 'Unfinished daily goals')}>{left}</span>}
+            </button>
+          );
+        })()}
       </div>
       <div className="flex items-center gap-1 rounded-full bg-brass/15 px-1.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-brass/40 tab:text-sm" title={L("Pokladna manufaktury", "Manufactory treasury")}>
         <Coin size={14} />
@@ -117,9 +136,9 @@ export function TopBar() {
           <span
             key={r}
             className="flex items-center gap-0.5 rounded-full py-px pl-0.5 pr-1.5 font-mono text-[11px] font-semibold tab:gap-1 tab:text-xs"
-            style={{ background: `${RESOURCE_COLOR[r]}2a`, color: game.materials[r] < 3 ? '#f0a33c' : RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}66` }}
+            style={{ background: `${RESOURCE_COLOR[r]}2a`, color: game.materials[r] < 3 ? '#ffae3d' : RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}66` }}
           >
-            <span className="grid place-items-center rounded-full" style={{ background: '#0d0f12aa' }}>
+            <span className="grid place-items-center rounded-full" style={{ background: '#0a0d13aa' }}>
               <ResourceIcon id={r} size={18} className="tab:h-5 tab:w-5" />
             </span>
             <span className="hidden font-sans text-[10px] font-normal opacity-80 desk:inline">{RESOURCE_INFO[r].name}</span>
@@ -203,7 +222,7 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
                     <Coin size={12} />
                     {game.prices[r]}
                   </span>
-                  <span className="block font-mono text-[10px]" style={{ color: ch > 0 ? '#e5584a' : ch < 0 ? '#4cc38a' : '#8b909c' }}>
+                  <span className="block font-mono text-[10px]" style={{ color: ch > 0 ? '#ff5f4f' : ch < 0 ? '#3fd68f' : '#9ba4b8' }}>
                     {ch > 0 ? '▲' : ch < 0 ? '▼' : '•'} {Math.abs(ch)} · {vs > 1.3 ? L('drahé', "dear") : vs < 0.9 ? L('levné', "cheap") : L('běžná', "normal")}
                   </span>
                 </span>
@@ -330,18 +349,18 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
           </text>
           {[1, 0.5, 0, -0.5, -1].map((v) => (
             <g key={v}>
-              <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#d4a359' : '#2e3442'} strokeWidth={v === 0 ? 1 : 0.6} strokeDasharray={v === 0 ? '3 3' : undefined} />
-              <text x={P.l - 4} y={y(v) + 3} fontSize="8" fill="#8b909c" textAnchor="end">
+              <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#e8b04a' : '#2f3b55'} strokeWidth={v === 0 ? 1 : 0.6} strokeDasharray={v === 0 ? '3 3' : undefined} />
+              <text x={P.l - 4} y={y(v) + 3} fontSize="8" fill="#9ba4b8" textAnchor="end">
                 {Math.round(50 + v * 50)}%
               </text>
             </g>
           ))}
           <polygon points={area} fill={CHART.EMPIRE} opacity="0.35" clipPath="url(#bal-top)" />
           <polygon points={area} fill={CHART.ALLIANCE} opacity="0.35" clipPath="url(#bal-bot)" />
-          <polyline points={pts} fill="none" stroke="#e8dcc0" strokeWidth="1.6" strokeLinejoin="round" />
-          {log.length > 0 && <circle cx={x(log[log.length - 1].day)} cy={y(log[log.length - 1].v)} r="3" fill="#e8dcc0" />}
+          <polyline points={pts} fill="none" stroke="#f2e8cf" strokeWidth="1.6" strokeLinejoin="round" />
+          {log.length > 0 && <circle cx={x(log[log.length - 1].day)} cy={y(log[log.length - 1].v)} r="3" fill="#f2e8cf" />}
           {ticks.map((d) => (
-            <text key={d} x={x(d)} y={H - 4} fontSize="8" fill="#8b909c" textAnchor="middle">
+            <text key={d} x={x(d)} y={H - 4} fontSize="8" fill="#9ba4b8" textAnchor="middle">
               {dayN(d)}
             </text>
           ))}
@@ -383,22 +402,22 @@ export function Rail() {
   const sellable = townOpen(game) ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
   const badge: Record<ViewId, { n: number | string; color: string; why: string } | null> = {
-    map: fight ? { n: '!', color: '#b84438', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
-    workshop: idle ? { n: idle, color: '#d97724', why: `${idle} ${plural(idle, ['dílna nic nedělá', 'dílny nic nedělají', 'dílen nic nedělá'], ['workshop is idle', 'workshops are idle'])}` } : null,
+    map: fight ? { n: '!', color: '#dc4a3b', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
+    workshop: idle ? { n: idle, color: '#f08a24', why: `${idle} ${plural(idle, ['dílna nic nedělá', 'dílny nic nedělají', 'dílen nic nedělá'], ['workshop is idle', 'workshops are idle'])}` } : null,
     diplomacy:
       offers + express
         ? {
             n: offers + express,
-            color: express ? '#d97724' : '#d4a359',
+            color: express ? '#f08a24' : '#e8b04a',
             why: `${offers ? `${offers} ${plural(offers, ['nová nabídka', 'nové nabídky', 'nových nabídek'], ['new offer', 'new offers'])}` : ''}${offers && express ? ' · ' : ''}${express ? `${express} ${L('expres', 'express')}` : ''}${signed ? ` · ${signed} ${L('podeps.', 'signed')}` : ''}`,
           }
         : null,
-    town: sellable ? { n: sellable, color: '#4cc3b0', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
-    management: unhappy ? { n: unhappy, color: '#b84438', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
+    town: sellable ? { n: sellable, color: '#2fd4bf', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
+    management: unhappy ? { n: unhappy, color: '#dc4a3b', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
   return (
-    <nav className="flex w-14 shrink-0 flex-col gap-1 border-r border-slate-edge bg-[#11141a] p-1 tab:w-40 tab:p-2 desk:w-48">
+    <nav className="flex w-14 shrink-0 flex-col gap-1 border-r border-slate-edge bg-[#0e1320] p-1 tab:w-40 tab:p-2 desk:w-48">
       {NAV.map((n) => {
         const b = badge[n.id];
         const active = view === n.id;
@@ -419,12 +438,12 @@ export function Rail() {
             title={b ? `${n.label}: ${b.why}` : n.label}
             style={active ? { borderColor: `${sc}99`, background: `${sc}24`, color: sc, boxShadow: `inset 3px 0 0 ${sc}` } : undefined}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded" style={{ color: sc, background: active ? `${sc}30` : `${sc}14` }}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded" style={{ color: sc, background: active ? `${sc}40` : `${sc}22`, boxShadow: active ? `0 0 10px ${sc}66` : undefined }}>
               <NavIcon id={n.id} />
             </span>
             <span className="hidden min-w-0 tab:block">
               <span className="block truncate text-[12px] leading-tight desk:text-[13px]">{n.label}</span>
-              <span className="block truncate text-[10px] leading-tight" style={{ color: b ? b.color : '#8b909c' }}>
+              <span className="block truncate text-[10px] leading-tight" style={{ color: b ? b.color : '#9ba4b8' }}>
                 {b ? b.why : n.sub}
               </span>
             </span>
@@ -451,7 +470,7 @@ export function Dashboard() {
   const last = game.reports[game.reports.length - 1];
   const op = game.operation;
   return (
-    <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden border-l border-slate-edge bg-[#0f1216] p-2 desk:flex">
+    <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden border-l border-slate-edge bg-[#0c1019] p-2 desk:flex">
       <Panel icon="⚙️" title={L("Výrobní fronta", "Production queue")} className="shrink-0">
         <ul className="space-y-1.5 text-xs">
           {WORKSHOPS.map((w) => {
@@ -462,7 +481,7 @@ export function Dashboard() {
                 <WorkshopIcon id={w} size={20} className={o ? '' : 'opacity-40 grayscale'} />
                 {o ? (
                   <>
-                    <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={26} color={o.sabotage !== 'NONE' ? '#d97724' : WORKSHOP_COLOR[w]}>
+                    <Ring value={o.daysTotal - o.daysRemaining} max={o.daysTotal} size={26} color={o.sabotage !== 'NONE' ? '#f08a24' : WORKSHOP_COLOR[w]}>
                       <ItemIcon id={o.itemId} size={14} />
                     </Ring>
                     <span className="min-w-0 flex-1 truncate">
@@ -551,13 +570,13 @@ export function OrientationGuard() {
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-coal p-8 text-center">
       <svg viewBox="0 0 120 120" className="h-32 w-32" aria-hidden>
         <g className="origin-center animate-[rotateDevice_2.4s_ease-in-out_infinite]" style={{ transformOrigin: '60px 60px' }}>
-          <rect x="38" y="18" width="44" height="84" rx="7" fill="none" stroke="#d4a359" strokeWidth="3" />
+          <rect x="38" y="18" width="44" height="84" rx="7" fill="none" stroke="#e8b04a" strokeWidth="3" />
           <rect x="44" y="28" width="32" height="60" rx="2" fill="#161920" stroke="#2a2f3a" />
-          <circle cx="60" cy="95" r="2.5" fill="#d4a359" />
+          <circle cx="60" cy="95" r="2.5" fill="#e8b04a" />
           <path d="M50 58h20M55 50h10M53 66h14" stroke="#7a8190" strokeWidth="2.5" />
         </g>
-        <path d="M100 40a44 44 0 01-8 52" fill="none" stroke="#388265" strokeWidth="2.5" strokeDasharray="4 4" />
-        <path d="M88 88l4 5 5-4" fill="none" stroke="#388265" strokeWidth="2.5" />
+        <path d="M100 40a44 44 0 01-8 52" fill="none" stroke="#2ea67d" strokeWidth="2.5" strokeDasharray="4 4" />
+        <path d="M88 88l4 5 5-4" fill="none" stroke="#2ea67d" strokeWidth="2.5" />
       </svg>
       <p className="max-w-xs font-display text-lg text-brass">{L('Otočte zařízení na šířku pro vstup do manufaktury', "Turn your device to landscape to enter the manufactory")}</p>
       <p className="text-xs text-ash">{L('Balance of Iron je navržena jako taktický pracovní stůl na šířku.', "Balance of Iron is designed as a landscape tactical workbench.")}</p>
@@ -571,12 +590,12 @@ function DeskTodo() {
   const open = useGame((s) => s.setShowJournal);
   const { todo } = overviewLines(game);
   const plan = (game.notes ?? []).filter((n) => !n.done);
-  const tone = { danger: '#e5584a', warn: '#f0a33c', good: '#4cc38a', info: '#5aa9e6' } as const;
+  const tone = { danger: '#ff5f4f', warn: '#ffae3d', good: '#3fd68f', info: '#4fb3ff' } as const;
   return (
     <Panel
       icon="📖"
       title={L("Na stole", "On the table")}
-      accent="#f2c14e"
+      accent="#ffcc4d"
       className="shrink-0"
       right={
         <button type="button" className="text-[10px] text-ash hover:text-parchment" onClick={() => open(true)}>

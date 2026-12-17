@@ -8,7 +8,7 @@ import { L, isEn } from '../i18n';
 
 export function PrivilegeCard({ game }: { game: GameState }) {
   const o = privilegeOffer(game);
-  const gold = '#f2c14e';
+  const gold = '#ffcc4d';
   if (!o) {
     const e = nodesHeld(game, 'EMPIRE');
     const a = nodesHeld(game, 'ALLIANCE');
@@ -31,7 +31,7 @@ export function PrivilegeCard({ game }: { game: GameState }) {
         <b style={{ color: o.active ? gold : fc }}>{PRIVILEGE_NAME[o.faction]}</b>
         <span className="flex gap-0.5" aria-label={L(`stupeň ${o.level} ze 3`, `level ${o.level} of 3`)}>
           {[1, 2, 3].map((l) => (
-            <span key={l} className="inline-block h-2 w-2 rotate-45" style={{ background: l <= o.level ? (o.active ? gold : fc) : '#2e3442' }} />
+            <span key={l} className="inline-block h-2 w-2 rotate-45" style={{ background: l <= o.level ? (o.active ? gold : fc) : '#2f3b55' }} />
           ))}
         </span>
         <span className="ml-auto font-mono" style={{ color: o.active ? STATUS.good : STATUS.muted }}>

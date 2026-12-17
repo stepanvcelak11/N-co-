@@ -332,6 +332,10 @@ export interface GameState {
   sites?: Partial<Record<Resource, number>>;
   /** Town market: civilians' trust in your goods and how much they still buy today. */
   town?: TownMarket;
+  /** Today's wager on the battle (Sázková kancelář). */
+  bet?: { day: number; side: Faction; stake: number; odds: number };
+  /** Today's character and goals (see daily.ts). */
+  daily?: import('./daily').DailyState;
   /** War balance per day (−1 Aliance … +1 Impérium), for the balance chart. */
   balanceLog?: { day: number; v: number }[];
   /** Player's own plan / notes (Zápisník). Pure UI data, the engine never reads it. */

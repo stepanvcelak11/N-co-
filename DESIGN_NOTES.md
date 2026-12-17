@@ -358,7 +358,30 @@ Ostatní ukazatele zůstávají v pořádku a beze změny:
 
 **Ovládání:** každý nový den teď začíná na Mapě. Je tam zpravodaj z fronty, průběh operace a taktické hlášení, takže hráč hned vidí, co se v noci stalo; ranní hlášení se otevře nad ní. Dřív hra zůstala na obrazovce, kde hráč den ukončil. Kdo chce zůstat na místě, vypne to v Pracovně (⚙ › „Nový den začít na Mapě“).
 
-## 18. Nápady do budoucna
+## 18. Ráz dne, úkoly dne, sázky a sytější barvy (12. iterace)
+Hráč psal, že se ve hře „nic moc dělat nemusí“, každý den je stejný a nepoužívá všechno, třeba škození ostatním.
+- **Ráz dne** (`daily.ts`): od 3. dne má každý den jednu povahu, která na den ohne jedno pravidlo. Vybírá se hashem ze seedu a dne, takže nikdy neposune generátor náhody.
+  - **Všední den:** bez změny; je dvakrát častější než ostatní.
+  - **Trhový den:** město koupí o 6 ks víc a platí o 20 % víc.
+  - **Grimmův konvoj:** noční návštěva za polovinu, bez čekání a s šancí +15 %.
+  - **Cechovní kontrola:** riziko odhalení šizení na trhu ×2 a víc; sabotáž v dodávkách se odhalí ×1,6 snáz; poctivé dodávky dají +1 důvěry.
+  - **Noc bez měsíce:** přejímka odhalí sabotáž jen ×0,35 tak často a černý trh nevyvolá řeči.
+  - **Válečná horečka:** dodávky jsou o 10 % dražší.
+  - **Zběhlý písař:** přinese zprávu k prodeji v hodnotě 45 % běžné.
+  - **Lodě v přístavu:** suroviny o 15 % levnější.
+- **Úkoly dne:** tři denně, vyplácí se večer před mzdami.
+  - První je vždy „dodejte N ks slabší straně“ (+30 zl.).
+  - Dva další se losují podle situace a rázu dne: městský trh, noční návštěva u Grimmů (+100), sabotovaná dodávka silnější straně, prodej zprávy, vývoj receptu, podstrčené důkazy, žádná nečinná dílna, černý trh, dluhopisy slabší strany.
+  - Odměny jsou malé (20–100 zl.); slouží jako ukazatel, co dnes zkusit.
+- **Sázková kancelář** (Mapa, panel operace): v bitevní den se dá vsadit 50–500 zl. na to, kdo získá navrch.
+  - Kurz se počítá z kopie skutečného výpočtu bitvy: šance = (7 + rozdíl síly × 0,11) / 14, kurz = 0,88 / šance, v mezích 1,05–5.
+  - Ověřeno na 605 bitvách: předpověď 35,4 % a skutečnost 34,4 %, výnos sázek bez zásahu 0,86.
+  - Na stranu se šancí nad 85 % Sámo sázky nebere.
+  - Vsadit na slabšího a pak mu dodat zbraně je záměrná výhoda; sázka 250+ ale zvedne podezření strany, proti které sázíte (+4).
+- **Balanc** (150 kampaní): balancer 4 525 → 4 763, poctivý 5 029 → 5 796, shark 6 240 → 8 727. Intrikánské strategie z rázu dne těží víc, a to je záměr.
+- **Barvy:** sytější paleta stran, zlata, stavů a sekcí, modřejší panely, výraznější hlavičky panelů se září barvy sekce a barevný nádech pozadí. Horní lišta ukazuje ráz dne a počet nesplněných úkolů.
+
+## 19. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

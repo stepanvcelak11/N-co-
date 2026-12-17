@@ -1,3 +1,5 @@
+import { DayCard } from '../components/DayCard';
+import { BetCard } from '../components/BetCard';
 import { FrontNews } from '../components/FrontNews';
 import { PrivilegeCard } from '../components/PrivilegeCard';
 import { isKnown } from '../engine/tech';
@@ -17,7 +19,7 @@ import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
 import { Meter, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 import { L, isEn } from '../i18n';
 
-const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#b84438' : o === 'ALLIANCE' ? '#388265' : '#8b909c');
+const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#dc4a3b' : o === 'ALLIANCE' ? '#2ea67d' : '#9ba4b8');
 
 /** Front line with a fixed orientation everywhere in the game: Impérium left, Aliance right.
  *  The marker is the front; the attacker pushes it into the defender's half. */
@@ -101,13 +103,13 @@ export function MapView() {
             {sel.stages.map((st, i) => (
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <span className="text-ash">›</span>}
-                <span className="rounded-sm border border-slate-edge bg-[#0f1216] px-1.5 py-0.5 text-[10px]">{STAGE_INFO[st].name}</span>
+                <span className="rounded-sm border border-slate-edge bg-[#0c1019] px-1.5 py-0.5 text-[10px]">{STAGE_INFO[st].name}</span>
               </span>
             ))}
           </div>
           <div className="mt-1.5 flex gap-3 text-[10px] text-ash">
             <span className="flex items-center gap-1" title={L("Bonus obránce", "Defender's bonus")}>
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M8 1l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V3z" fill="#4a505c" stroke="#8b909c" /></svg>
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M8 1l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V3z" fill="#4a505c" stroke="#9ba4b8" /></svg>
               {L('obrana', 'defence')} <span className="font-mono text-parchment">×{sel.defenseBonus}</span>
             </span>
             <span className="flex items-center gap-1" title={L("Denní příjem držitele", "Holder's daily income")}>
@@ -127,6 +129,9 @@ export function MapView() {
           accent={FACTION_INFO[op.attacker].color}
           className="shrink-0 desk:col-start-2 desk:row-span-2 desk:row-start-2 desk:min-h-0 desk:overflow-y-auto"
         >
+          <div className="mb-2">
+            <DayCard game={game} />
+          </div>
           <div className="mb-2">
             <FrontNews game={game} />
           </div>
@@ -168,6 +173,9 @@ export function MapView() {
               </p>
             );
           })()}
+          <div className="mt-2">
+            <BetCard game={game} />
+          </div>
           <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
             {([op.attacker, enemyOf(op.attacker)] as Faction[]).map((f) => (
               <div key={f} className="space-y-1">
@@ -186,7 +194,7 @@ export function MapView() {
                     {(() => {
                       const e = game.factions[f].edge ?? 0;
                       const w = Math.min(50, Math.abs(e) * 100);
-                      return <span className="absolute inset-y-0" style={{ left: e >= 0 ? '50%' : `${50 - w}%`, width: `${w}%`, background: e >= 0 ? '#4cc38a' : '#e5584a' }} />;
+                      return <span className="absolute inset-y-0" style={{ left: e >= 0 ? '50%' : `${50 - w}%`, width: `${w}%`, background: e >= 0 ? '#3fd68f' : '#ff5f4f' }} />;
                     })()}
                   </span>
                   <Pill kind={(game.factions[f].edge ?? 0) >= 0.1 ? 'good' : (game.factions[f].edge ?? 0) <= -0.08 ? 'bad' : 'muted'}>
@@ -233,13 +241,13 @@ export function MapView() {
                 <Tag>{NODES[report.nodeId].name}</Tag>
                 <Tag>{STAGE_INFO[report.stage].name}</Tag>
                 <Tag>{WEATHER_INFO[report.weather].name}</Tag>
-                <Tag color="#d4a359">
+                <Tag color="#e8b04a">
                   {report.progressBefore} → {report.progressAfter}
                 </Tag>
-                {report.outcome && <Tag color="#d97724">{report.outcome === 'CAPTURED' ? L('Uzel dobyt', "Node captured") : report.outcome === 'REPELLED' ? L('Útok odražen', "Attack repelled") : 'Pat'}</Tag>}
+                {report.outcome && <Tag color="#f08a24">{report.outcome === 'CAPTURED' ? L('Uzel dobyt', "Node captured") : report.outcome === 'REPELLED' ? L('Útok odražen', "Attack repelled") : 'Pat'}</Tag>}
               </div>
               {report.forces ? (
-                <div className="mb-2 rounded border border-slate-edge bg-[#0f1216] p-1.5">
+                <div className="mb-2 rounded border border-slate-edge bg-[#0c1019] p-1.5">
                   <ForceBars report={report} />
                 </div>
               ) : (
@@ -300,7 +308,7 @@ function TerritoryOverview({ game, selected, onSelect }: { game: ReturnType<type
                   <Coin size={10} />
                   {n.income}
                 </span>
-                <span className="w-16 text-right font-semibold" style={{ color: ownerColor(o) === '#8b909c' ? '#8b909c' : o === 'EMPIRE' ? CHART.EMPIRE : CHART.ALLIANCE }}>
+                <span className="w-16 text-right font-semibold" style={{ color: ownerColor(o) === '#9ba4b8' ? '#9ba4b8' : o === 'EMPIRE' ? CHART.EMPIRE : CHART.ALLIANCE }}>
                   {o ? FACTION_INFO[o].short : L('sporné', "contested")}
                 </span>
               </button>
@@ -345,7 +353,7 @@ function ForecastBlock({ att, def, attacker }: { att: number; def: number; attac
     </div>
   );
   return (
-    <div className="space-y-1.5 rounded border border-slate-edge bg-[#0f1216] p-2">
+    <div className="space-y-1.5 rounded border border-slate-edge bg-[#0c1019] p-2">
       <div className="text-[10px] uppercase tracking-widest text-ash">{L('Předpověď střetu', "Clash forecast")}</div>
       {row(attacker, att, L('útok', "attack"))}
       {row(defender, def, L('obrana', 'defence'))}
