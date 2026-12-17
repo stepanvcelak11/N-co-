@@ -1,5 +1,5 @@
 // Generative medieval music: a plucked lute (Karplus–Strong), a recorder, a hurdy-gurdy
-// drone and a frame drum playing estampie-like dances in D dorian, 6/8.
+// drone and a frame drum playing slow, solemn tunes in D minor/dorian, 6/8.
 // No audio files; tunes are short hand-written phrases strung together at random.
 
 type Note = [midi: number, eighths: number]; // midi 0 = rest
@@ -12,7 +12,7 @@ interface Phrase {
 }
 
 const D4 = 62, E4 = 64, F4 = 65, G4 = 67, A4 = 69, B4 = 71, C5 = 72, D5 = 74, E5 = 76, F5 = 77, G5 = 79, A5 = 81;
-const C4 = 60;
+const C4 = 60, Bb4 = 70, Bb3 = 58;
 
 const PHRASES: Phrase[] = [
   // A — the opening dance
@@ -27,6 +27,12 @@ const PHRASES: Phrase[] = [
   { tune: [[A4, 3], [G4, 2], [F4, 1], [E4, 4], [D4, 2], [F4, 3], [E4, 2], [C4, 1], [D4, 6]], bass: [50, 48, 46, 50], minor: [true, false, false, true] },
   // F — fanfare-ish (used when tense)
   { tune: [[D5, 1], [D5, 1], [D5, 1], [A4, 3], [C5, 1], [C5, 1], [C5, 1], [G4, 3], [F4, 2], [G4, 1], [A4, 2], [F4, 1], [E4, 3], [D4, 3]], bass: [50, 48, 53, 50], minor: [true, false, false, true] },
+  // H — solemn chant, long notes (index 7)
+  { tune: [[D5, 4], [C5, 2], [A4, 6], [Bb4, 3], [A4, 3], [G4, 6]], bass: [50, 53, 43, 45], minor: [true, false, true, true] },
+  // I — the vigil (index 8)
+  { tune: [[F4, 3], [G4, 3], [A4, 6], [G4, 2], [F4, 2], [E4, 2], [D4, 6]], bass: [50, 46, 48, 50], minor: [true, false, false, true] },
+  // J — low descent (index 9)
+  { tune: [[A4, 6], [G4, 3], [F4, 3], [E4, 4], [F4, 2], [D4, 3], [Bb3, 3]], bass: [50, 46, 45, 46], minor: [true, false, true, false] },
   // G — upper ornament
   { tune: [[E5, 1], [F5, 1], [G5, 1], [A5, 3], [G5, 2], [F5, 1], [E5, 2], [D5, 1], [C5, 2], [D5, 1], [E5, 3], [D5, 3]], bass: [50, 48, 48, 50], minor: [true, false, false, true] },
 ];
@@ -90,9 +96,10 @@ export class Minstrel {
     src.buffer = this.pluck(m);
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 2600;
+    f.frequency.value = 1700;
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(peak, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
     src.connect(f).connect(g);
     this.send(g);
@@ -103,31 +110,32 @@ export class Minstrel {
   private recorder(m: number, t: number, dur: number, peak: number) {
     const ctx = this.ctx;
     const o = ctx.createOscillator();
-    o.type = 'triangle';
+    o.type = 'sine';
     o.frequency.value = hz(m);
     const o2 = ctx.createOscillator();
     o2.type = 'sine';
     o2.frequency.value = hz(m) * 2;
     const g2 = ctx.createGain();
-    g2.gain.value = 0.18;
+    g2.gain.value = 0.12;
     // breath vibrato after the attack
     const lfo = ctx.createOscillator();
-    lfo.frequency.value = 5.2;
+    lfo.frequency.value = 4.4;
     const lg = ctx.createGain();
     lg.gain.setValueAtTime(0, t);
-    lg.gain.linearRampToValueAtTime(dur > 0.35 ? 4 : 0, t + Math.min(dur, 0.3));
+    lg.gain.linearRampToValueAtTime(dur > 0.5 ? 2.5 : 0, t + Math.min(dur, 0.45));
     lfo.connect(lg);
     lg.connect(o.frequency);
     lg.connect(o2.detune);
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 3200;
+    f.frequency.value = 2100;
     const g = ctx.createGain();
-    const end = t + dur * 0.95;
+    // legato: each note swells in and fades into the next
+    const end = t + dur;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.035);
-    g.gain.setValueAtTime(peak * 0.85, Math.max(t + 0.04, end - 0.05));
-    g.gain.exponentialRampToValueAtTime(0.0001, end + 0.06);
+    g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.12, dur * 0.4));
+    g.gain.setValueAtTime(peak * 0.9, Math.max(t + 0.13, end - 0.05));
+    g.gain.exponentialRampToValueAtTime(0.0001, end + 0.22);
     o.connect(f);
     o2.connect(g2).connect(f);
     f.connect(g);
@@ -141,13 +149,13 @@ export class Minstrel {
     bf.Q.value = 2;
     const bg = ctx.createGain();
     bg.gain.setValueAtTime(0.0001, t);
-    bg.gain.exponentialRampToValueAtTime(peak * 0.25, t + 0.02);
+    bg.gain.exponentialRampToValueAtTime(peak * 0.08, t + 0.03);
     bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
     b.connect(bf).connect(bg);
     this.send(bg, 0);
     for (const x of [o, o2, lfo]) {
       x.start(t);
-      x.stop(end + 0.1);
+      x.stop(end + 0.3);
     }
     b.start(t, Math.random());
     b.stop(t + 0.12);
@@ -186,13 +194,13 @@ export class Minstrel {
     const ctx = this.ctx;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 3);
+    g.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + 4);
     const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = 520;
-    f.Q.value = 0.9;
+    f.type = 'lowpass';
+    f.frequency.value = 420;
+    f.Q.value = 0.5;
     f.connect(g);
-    this.send(g, 0.6);
+    this.send(g, 0.8);
     const nodes: AudioNode[] = [f];
     for (const [m, det] of [[38, -5], [45, 4], [50, 2]] as const) {
       const o = ctx.createOscillator();
@@ -207,16 +215,16 @@ export class Minstrel {
   }
 
   private eighth(): number {
-    return 0.22 - this.tension * 0.045;
+    return 0.31 - this.tension * 0.04;
   }
 
   private pickPhrases() {
-    const calm = this.tension < 0.35;
-    const tense = this.tension > 0.6;
-    const pool = [0, 1, 2, 3, 6, calm ? 4 : 5, tense ? 5 : 1];
-    const order = [0, ...Array.from({ length: 3 }, () => pool[Math.floor(Math.random() * pool.length)]), 0];
+    const tense = this.tension > 0.65;
+    const pool = [7, 8, 9, 4, 2, 1, 7, 8, tense ? 5 : 9];
+    const first = [7, 8, 0][Math.floor(Math.random() * 3)];
+    const order = [first, ...Array.from({ length: 2 }, () => pool[Math.floor(Math.random() * pool.length)]), 7];
     order.forEach((i, k) => {
-      const voice = k % 2 === 1 && Math.random() < 0.5 ? 'lute' : 'recorder';
+      const voice = k === 1 && Math.random() < 0.4 ? 'lute' : 'recorder';
       for (let bar = 0; bar < 4; bar++) this.queue.push({ phrase: PHRASES[i], bar, voice });
     });
   }
@@ -229,16 +237,15 @@ export class Minstrel {
     // lute: root – fifth – octave – third pattern
     const root = phrase.bass[bar];
     const third = root + (phrase.minor[bar] ? 3 : 4);
-    const pat = [root, root + 7, root + 12, third + 12, root + 7, root + 12];
-    pat.forEach((m, i) => this.lute(m, t + i * e + (Math.random() - 0.5) * 0.008, i === 0 ? 0.22 : 0.12));
+    this.lute(root, t, 0.17);
+    this.lute(root + 7, t + 2 * e, 0.08);
+    this.lute(third + 12, t + 3 * e, 0.07);
+    this.lute(root + 12, t + 4 * e, 0.06);
     // drum: strong on 1 and 4, ghosts when tense
-    const dp = 0.1 + this.tension * 0.12;
+    const dp = 0.05 + this.tension * 0.09;
     this.drum(t, dp);
-    this.drum(t + 3 * e, dp * 0.7);
-    if (this.tension > 0.5) {
-      this.drum(t + 2 * e, dp * 0.35);
-      this.drum(t + 5 * e, dp * 0.35);
-    }
+    if (this.tension > 0.45) this.drum(t + 3 * e, dp * 0.55);
+    if (this.tension > 0.75) this.drum(t + 5 * e, dp * 0.3);
     // melody notes that fall into this bar
     let pos = 0;
     for (const [m, len] of phrase.tune) {
@@ -246,8 +253,8 @@ export class Minstrel {
       pos += len;
       if (start < bar * 6 || start >= bar * 6 + 6 || !m) continue;
       const at = t + (start - bar * 6) * e;
-      if (voice === 'lute') this.lute(m + 12, at, 0.2);
-      else this.recorder(m + 12, at, len * e, 0.075);
+      if (voice === 'lute') this.lute(m + 12, at, 0.16);
+      else this.recorder(m + 12, at, len * e, 0.06);
     }
     return 6 * e;
   }
