@@ -879,6 +879,11 @@ export function checkEndings(s: GameState): void {
 
 // ---------------------------------------------------------------- end of day
 
+/** Vorel loan: how often an unpaid instalment rolls over, after how many days, and the penalty. */
+export const LOAN_DEFERRALS = 2;
+const LOAN_DEFER_DAYS = 4;
+const LOAN_PENALTY = 1.25;
+
 function applyPendingEffects(s: GameState) {
   const due = s.pendingEffects.filter((e) => e.day <= s.day);
   s.pendingEffects = s.pendingEffects.filter((e) => e.day > s.day);
@@ -892,11 +897,31 @@ function applyPendingEffects(s: GameState) {
         break;
       case 'loan_due': {
         const amount = Number(e.data?.amount ?? 0);
-        s.gold -= amount;
-        s.todayLedger.expenses += amount;
-        s.todayLedger.items.push({ label: L('Splátka úvěru Vorlů', "Vorel loan repayment"), amount: -amount });
-        s.flags.loanActive = 0;
-        chron(s, 'FINANCE', L(`Bankovní dům Vorlů si vybral ${amount} zl.`, `The Vorel banking house collected ${amount} g.`), 'warn');
+        const deferred = Number(e.data?.deferred ?? 0);
+        // Short of cash, Vorel takes what is in the till and rolls the rest over with a penalty
+        // (twice at most): a loan should squeeze, not end the game out of the blue.
+        const pay = s.gold >= amount || deferred >= LOAN_DEFERRALS ? amount : Math.max(0, Math.floor(s.gold));
+        s.gold -= pay;
+        if (pay > 0) {
+          s.todayLedger.expenses += pay;
+          s.todayLedger.items.push({ label: L('Splátka úvěru Vorlů', "Vorel loan repayment"), amount: -pay });
+        }
+        if (pay < amount) {
+          const rest = Math.round((amount - pay) * LOAN_PENALTY);
+          s.pendingEffects.push({ day: s.day + LOAN_DEFER_DAYS, kind: 'loan_due', data: { amount: rest, deferred: deferred + 1 } });
+          chron(
+            s,
+            'FINANCE',
+            L(
+              `Vorel si vybral ${pay} zl., víc v pokladně nebylo. Zbytek i s pokutou, ${rest} zl., chce za ${LOAN_DEFER_DAYS} dny${deferred + 1 >= LOAN_DEFERRALS ? ' — a tentokrát už bez odkladu' : ''}.`,
+              `Vorel took ${pay} g, all there was in the till. The rest with a penalty, ${rest} g, is due in ${LOAN_DEFER_DAYS} days${deferred + 1 >= LOAN_DEFERRALS ? ' — and this time with no further delay' : ''}.`,
+            ),
+            'bad',
+          );
+        } else {
+          s.flags.loanActive = 0;
+          chron(s, 'FINANCE', L(`Bankovní dům Vorlů si vybral ${amount} zl.`, `The Vorel banking house collected ${amount} g.`), 'warn');
+        }
         break;
       }
       case 'spy_check': {

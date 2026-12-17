@@ -110,6 +110,6 @@ describe('městský trh', () => {
     expect(sellToTown(s, id).ok).toBe(false);
     const n = endDay(s).state;
     if (n.ending) return;
-    expect(n.town!.rep).toBe(16);
+    expect(n.town!.rep).toBe(17);
   });
 });

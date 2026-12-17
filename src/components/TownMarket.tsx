@@ -60,7 +60,7 @@ export function TownCard({ game }: { game: GameState }) {
               'Měšťané kupují jen běžné zbraně a zásoby: čepele, halapartny, kuše, masti a zimní výstroj. Prodej městu válku nemění, takže si vyděláte, i když frontu necháte být. Šizení vynese víc, ale každý podvod je riskantnější.',
               'Townsfolk only buy everyday arms and supplies: blades, halberds, crossbows, salves and winter gear. Selling to the town never moves the war, so you earn while leaving the front alone. Cheating pays more, but every cheat is riskier.',
             )
-          : L(`Cech vás po podvodech na trh nepustí. Pověst se každý den vrací o bod; trh se otevře od ${TOWN.closedBelow}.`, `After your cheating the guild bars you from the market. Your name recovers a point a day; the market reopens at ${TOWN.closedBelow}.`)}
+          : L(`Cech vás po podvodech na trh nepustí. Pověst se každý den vrací o 2 body; trh se otevře od ${TOWN.closedBelow}.`, `After your cheating the guild bars you from the market. Your name recovers 2 points a day; the market reopens at ${TOWN.closedBelow}.`)}
       </p>
     </div>
   );

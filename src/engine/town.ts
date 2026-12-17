@@ -13,7 +13,7 @@ export const TOWN = {
   /** Only these sell in town: hunters, the town watch, travellers, the sick. */
   items: ['light_blades', 'halberds', 'heavy_crossbows', 'field_medicine', 'winter_gear'] as ItemId[],
   /** Share of the base price at reputation 60. */
-  ratio: 0.55,
+  ratio: 0.75,
   /** Pieces the town buys per day at most, and the overnight refill. */
   maxDemand: 8,
   refill: 4,
@@ -24,11 +24,11 @@ export const TOWN = {
   cheat: {
     priceMult: 1.35,
     /** Unnoticed cheating still makes people whisper. */
-    repLoss: 4,
+    repLoss: 2,
     baseRisk: 0.12,
     riskPerHeat: 0.08,
     sabotageRisk: 0.15,
-    caughtRep: 18,
+    caughtRep: 15,
     /** Guild fine as a share of what the batch sold for. */
     fine: 0.5,
   },
@@ -48,7 +48,7 @@ export function townOpen(s: GameState): boolean {
   return !s.lastStand && townState(s).rep >= TOWN.closedBelow;
 }
 
-/** Price multiplier from reputation (honest sales stay a bit below the black market, which also feeds the war): 0.7 at 0, 1.0 at 60, 1.2 at 100. */
+/** Price multiplier from reputation (about half the margin of an army order, capped by daily demand): 0.7 at 0, 1.0 at 60, 1.2 at 100. */
 export function repMult(rep: number): number {
   return rep >= 60 ? 1 + ((rep - 60) / 40) * 0.2 : 0.7 + (rep / 60) * 0.3;
 }
@@ -125,6 +125,6 @@ export function mutTownDay(s: GameState) {
   if (!s.town) return; // nothing to update until the player first uses the market
   const t = s.town;
   t.demand = Math.min(TOWN.maxDemand, t.demand + TOWN.refill);
-  t.heat = Math.round(t.heat * 0.7 * 100) / 100;
-  if (t.rep < TOWN.startRep) t.rep = Math.min(TOWN.startRep, t.rep + 1);
+  t.heat = Math.round(t.heat * 0.6 * 100) / 100;
+  if (t.rep < TOWN.startRep) t.rep = Math.min(TOWN.startRep, t.rep + 2);
 }

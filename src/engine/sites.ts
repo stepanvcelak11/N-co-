@@ -21,11 +21,11 @@ export interface SiteDef {
 }
 
 export const SITES: Record<Resource, SiteDef> = {
-  iron: { name: L('Podíl v Železných dolech', "Share in the Iron Mines"), icon: '⛏', cost: [450, 600, 800], out: 2, upkeep: 10, haltNodes: [1], flavor: L('Vaše štola v dolech. Když se o doly bojuje, nekope se.', "Your own gallery in the mines. When the mines are fought over, nobody digs.") },
-  coal: { name: L('Uhlířský milíř', "Charcoal kiln"), icon: '🔥', cost: [300, 400, 550], out: 2, upkeep: 6, haltNodes: [5], flavor: L('Milíř u Uhelných pánví. Bitva o pánve ho zastaví.', "A kiln by the Coal Basins. A battle for the basins stops it.") },
-  wood: { name: L('Pila na Rudé řece', "Red River sawmill"), icon: '🪚', cost: [300, 400, 550], out: 3, upkeep: 8, haltNodes: [3, 4], flavor: L('Voda žene pilu, dokud se nebojuje u mostu nebo v bažinách.', "The river drives the saw unless there is fighting at the bridge or in the marshes.") },
-  sulfur: { name: L('Ledkárna', "Saltpetre works"), icon: '⚗', cost: [400, 550, 700], out: 1, upkeep: 6, haltNodes: [], flavor: L('Smradlavé jámy za městem. Pomalé, ale nikdo je nechce dobýt.', "Stinking pits outside town. Slow, but nobody wants to conquer them.") },
-  leather: { name: L('Koželužna', "Tannery"), icon: '🧵', cost: [380, 500, 650], out: 2, upkeep: 9, haltNodes: [], flavor: L('Vydělané kůže od městských jatek.', "Tanned hides from the town slaughterhouse.") },
+  iron: { name: L('Podíl v Železných dolech', "Share in the Iron Mines"), icon: '⛏', cost: [420, 560, 750], out: 2, upkeep: 9, haltNodes: [1], flavor: L('Vaše štola v dolech. Když se o doly bojuje, nekope se.', "Your own gallery in the mines. When the mines are fought over, nobody digs.") },
+  coal: { name: L('Uhlířský milíř', "Charcoal kiln"), icon: '🔥', cost: [320, 430, 580], out: 2, upkeep: 6, haltNodes: [5], flavor: L('Milíř u Uhelných pánví. Bitva o pánve ho zastaví.', "A kiln by the Coal Basins. A battle for the basins stops it.") },
+  wood: { name: L('Pila na Rudé řece', "Red River sawmill"), icon: '🪚', cost: [320, 430, 580], out: 3, upkeep: 8, haltNodes: [3, 4], flavor: L('Voda žene pilu, dokud se nebojuje u mostu nebo v bažinách.', "The river drives the saw unless there is fighting at the bridge or in the marshes.") },
+  sulfur: { name: L('Ledkárna', "Saltpetre works"), icon: '⚗', cost: [320, 430, 560], out: 1, upkeep: 5, haltNodes: [], flavor: L('Smradlavé jámy za městem. Pomalé, ale nikdo je nechce dobýt.', "Stinking pits outside town. Slow, but nobody wants to conquer them.") },
+  leather: { name: L('Koželužna', "Tannery"), icon: '🧵', cost: [360, 480, 620], out: 2, upkeep: 8, haltNodes: [], flavor: L('Vydělané kůže od městských jatek.', "Tanned hides from the town slaughterhouse.") },
 };
 
 export const SITE_MAX = 3;

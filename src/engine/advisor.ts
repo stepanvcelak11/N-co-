@@ -7,7 +7,7 @@ import { WORKSHOPS } from './types';
 import { WORKSHOP_INFO } from './catalog';
 import { TECH, techState, workshopOpen } from './tech';
 import { townOpen, townQty } from './town';
-import { L } from '../i18n';
+import { L, days as dayWord } from '../i18n';
 
 export interface WarTension {
   /** −1 = Alliance dominates, +1 = Empire dominates. */
@@ -74,6 +74,13 @@ export function dayChecklist(s: GameState): CheckItem[] {
   }
   if (s.gold < wages * 2 && townOpen(s) && s.stock.some((l) => townQty(s, l) > 0))
     out.push({ level: 'warn', text: L('Pokladna je tenká — část zboží ze skladu koupí měšťané na městském trhu (sekce Město). Válku to nehne.', 'The treasury is thin — townsfolk will buy some of your stock at the town market (Town section). It does not move the war.') });
+  const loan = s.pendingEffects.filter((e) => e.kind === 'loan_due' && e.day - s.day <= 3).sort((a, b) => a.day - b.day)[0];
+  if (loan) {
+    const amt = Number(loan.data?.amount ?? 0);
+    const left = loan.day - s.day;
+    if (s.gold - wages < amt)
+      out.push({ level: 'danger', text: L(`Splátka Vorlům ${amt} zl. přijde ${left <= 1 ? 'tuto noc' : `za ${dayWord(left)}`} a v pokladně na ni nebude dost. Prodejte zboží (třeba ve Městě), suroviny nebo dluhopisy; jinak si Vorel vezme, co najde, a zbytek chce s pokutou.`, `The Vorel instalment of ${amt} g comes ${left <= 1 ? 'tonight' : `in ${dayWord(left)}`} and the till will be short. Sell goods (the Town, for one), materials or bonds; otherwise Vorel takes what he finds and wants the rest with a penalty.`) });
+  }
   const expressReady = s.contracts.filter((c) => c.express && s.stock.some((l) => l.itemId === c.itemId));
   for (const c of expressReady) out.push({ level: 'warn', text: L(`Expres pro ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].short}) můžete splnit ze skladu za +50 %.`, `You can fill the express order for ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].short}) from stock for +50 %.`) });
   const idle = WORKSHOPS.filter((w) => workshopOpen(s, w) && s.workshops[w].queue.length === 0 && s.day >= s.workshops[w].blockedUntil);

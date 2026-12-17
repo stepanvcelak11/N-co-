@@ -332,15 +332,31 @@ Zpětná vazba hráče a co jsem s ní udělal:
 ## 16. Městský trh (10. iterace)
 - **Proč:** hráč s vyrovnanou válkou neměl peníze a jediná cesta k nim vedla přes dodávky, které válku hýbou. Městský trh (Manufaktura › Sklad) je příjem, který **válku nemění**: zboží kupují měšťané, ne armády.
 - **Co město kupuje:** jen běžné zbraně a zásoby (čepele, halapartny, těžké kuše, polní masti, zimní výstroj). Nejvýš 8 kusů denně, přes noc se poptávka doplní o 4.
-- **Cena:** 55 % základní ceny × kvalita (mistrovská 1,4, náhražka 0,7) × pověst (0,7 při 0, 1,0 při 60, 1,2 při 100). Poctivý prodej je záměrně o něco levnější než černý trh, který ale zbraně posílá na frontu a zvedá podezření.
-- **Pověst ve městě** začíná na 60. Poctivý prodej +2, nepozorované šizení −4, přes noc se vrací o bod k 60. Pod 20 cech hráče na trh nepustí, dokud se pověst nevrátí.
-- **Šizení** (lehčí váha, náhražka za standard): ×1,35 ceny. Riziko odhalení 12 % + 8 % za každý nedávný podvod (paměť trhu slábne přes noc na 70 %), sabotované zboží +15 % a je šizením vždy. Odhalení = pokuta cechu 50 % utržené částky a pověst −18 (sabotáž −25).
+- **Cena:** 75 % základní ceny × kvalita (mistrovská 1,4, náhražka 0,7) × pověst (0,7 při 0, 1,0 při 60, 1,2 při 100). Na kusu tak zbyde zhruba polovina marže zakázky pro armádu (viz kap. 17).
+- **Pověst ve městě** začíná na 60. Poctivý prodej +2, nepozorované šizení −2, přes noc se vrací o 2 body k 60. Pod 20 cech hráče na trh nepustí, dokud se pověst nevrátí.
+- **Šizení** (lehčí váha, náhražka za standard): ×1,35 ceny. Riziko odhalení 12 % + 8 % za každý nedávný podvod (paměť trhu slábne přes noc na 60 %), sabotované zboží +15 % a je šizením vždy. Odhalení = pokuta cechu 50 % utržené částky a pověst −15 (sabotáž −22).
 - Poradce na konci dne upozorní na trh, když je pokladna tenká a ve skladu leží zboží, které město koupí. Účetní položky mají ikonu 🏘 (trh) a ⚖ (pokuta).
 - **Sekce Město (5. položka v levém menu, klávesa 5):** hráč trh ve Skladu ani vlastní zdroje schované v řádcích surovin nenašel. Teď mají vlastní obrazovku: vlevo městský trh (co prodat dnes, co město kupuje a za kolik, v jaké dílně se to vyrábí), vpravo vlastní zdroje jako velké karty s výnosem, údržbou a odhadem, za kolik dní se stavba vrátí. Odznak v menu ukazuje, kolik kusů dnes město koupí. Průvodce má nový krok „Peníze bez hýbání válkou“.
 - **Výkon dílny v konfigurátoru:** pod dávkami je věta „Kovárna dělá jednu dávku 2 ks najednou, čepele trvají 1 den na dávku, tedy ~2 ks za den. Dávky jedné dílny jdou za sebou; různé dílny pracují souběžně. Rychleji: ⇧ rozšíření…“. Tlačítko rozšíření ukazuje novou velikost dávky (⇧ 3 ks · 650).
 - Testy: `town.test.ts` (příjem a pověst, denní limit, nákup jen civilního zboží, rostoucí riziko, pokuta, sabotáž, zavřený trh, noční doplnění, válka beze změny).
 
-## 17. Nápady do budoucna
+## 17. Velký balanc (11. iterace)
+Ověřeno sondou: 30 kampaní na obtížnost Mistr pro každou variantu, bot „balancer“ (zásobuje vždy slabší stranu), který navíc používá danou novinku. Výchozí stav: průměrný majetek 4 641 zl., přežije 29/30.
+
+| Oblast | Zjištění | Změna | Výsledek |
+|---|---|---|---|
+| Městský trh | Při 55 % ceny zbylo na kusu po surovinách 7–16 zl.; vyrábět pro město se nevyplatilo (+180 zl. za hru). | Cena 75 % základu. | Poctivě +630 zl. majetku (+14 %), na kusu ~35–45 zl., tj. asi polovina marže zakázky. Zakázky zůstávají hlavní příjem. |
+| Šizení | Pověst padala ~9 bodů denně, trh se zavřel za ~5 dní a šizení tím ztratilo smysl. | Nepozorované šizení −2 (bylo −4), odhalení −15 (bylo −18), paměť trhu 60 % (bylo 70 %), pověst se vrací o 2 body denně. | Šizení +1 240 zl., ale s pokutami a rizikem zavřeného trhu. Vyplatí se občas, ne pořád. |
+| Vlastní zdroje | Železný důl se vracel za ~17 dní a ledkárna za ~24 dní, což je na 45denní hru dlouho. | Důl 420/560/750 zl. a údržba 9 (bylo 450/600/800 a 10), ledkárna 320/430/560 a údržba 5, koželužna 360/480/620 a údržba 8, milíř a pila 320/430/580. | Návratnost ~11–17 dní. Bot, který postaví všechno, má +48 % majetku, ale méně hotovosti v první polovině hry. Je to investice, ne zadarmo. |
+| Úvěr Vorlů | Splátka 2 600 zl. se strhla najednou; při prázdné pokladně hra skončila bankrotem bez varování (většina krachů botů). | Když nejsou peníze, Vorel si vezme celou pokladnu a zbytek s pokutou ×1,25 chce za 4 dny, nejvýš dvakrát. Poradce varuje 3 dny předem, když na splátku nebude. | Úvěr tlačí, ale nekončí hru znenadání. |
+
+Ostatní ukazatele zůstávají v pořádku a beze změny:
+- výzkum stojí asi třetinu mezd za hru;
+- výsady vítěze dávají ~1 600–2 100 zl. za hru;
+- obtížnosti jdou za sebou správně: Učeň má majetek 6 000, Mistr 4 600, Cechmistr 3 500, Železná přežije zhruba polovinu her;
+- jednostranné zásobování dál vede k pádu hlavního města.
+
+## 18. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.
