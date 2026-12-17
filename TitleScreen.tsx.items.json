@@ -1,1 +1,0 @@
-[["${game.tutorial ? L('Zkušební hra', 'Trial game') : DIFFICULTY[game.difficulty].name} · ${L('den', 'day')} ${game.day}/${game.maxDays}${game.scenario ? ", "bt"], ["Balance of Iron", "jsx"], [" dní, průvodce vás provede vším$", "jsx"], ["-day game, the guide walks you through everything$", "jsx"]]

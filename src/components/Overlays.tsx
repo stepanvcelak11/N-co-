@@ -21,6 +21,8 @@ import type { BattleReport } from '../engine/types';
 import { ItemIcon } from '../art/icons';
 
 import { warTension } from '../engine/advisor';
+import { L, GOLD, dayN } from '../i18n';
+import { LangSwitch } from './LangSwitch';
 
 export function EventModal() {
   const game = useGame((s) => s.game);
@@ -58,7 +60,7 @@ export function EventModal() {
           <div className="flex h-full items-end gap-3 px-3 pb-2">
             <Medallion size={52}>{ev.art}</Medallion>
             <div className="pb-0.5">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-parchment/70">Událost · {game.day}. den</div>
+              <div className="text-[10px] uppercase tracking-[0.2em] text-parchment/70">{L('Událost', 'Event')} · {dayN(game.day)}</div>
               <h2 className="font-display text-base text-brass drop-shadow tab:text-lg">{ev.title}</h2>
             </div>
           </div>
@@ -72,9 +74,9 @@ export function EventModal() {
               H
             </span>
             <span>
-              <b className="text-brass">Hollis radí:</b> Události přicházejí ráno a vyberete vždy jednu možnost. Špatná odpověď neexistuje, jen různé ceny. Štítky ukazují dopad:{' '}
-              <span style={{ color: STATUS.good }}>zelená vám pomůže</span>, <span style={{ color: STATUS.bad }}>červená uškodí</span>, <span style={{ color: STATUS.warn }}>🎲 je sázka</span>, ⚔ mění jen válku.
-              {tip >= 0 && ' Nejbezpečnější volbu jsem označil 💡.'}
+              <b className="text-brass">{L('Hollis radí:', "Hollis advises:")}</b> {L(' Události přicházejí ráno a vyberete vždy jednu možnost. Špatná odpověď neexistuje, jen různé ceny. Štítky ukazují dopad:', " Events come in the morning and you always pick one option. There is no wrong answer, only different prices. The tags show the impact:")}{' '}
+              <span style={{ color: STATUS.good }}>{L('zelená vám pomůže', "green helps you")}</span>, <span style={{ color: STATUS.bad }}>{L('červená uškodí', "red hurts")}</span>, <span style={{ color: STATUS.warn }}>{L('🎲 je sázka', "🎲 is a gamble")}</span>, {L('⚔ mění jen válku.', '⚔ only changes the war.')}
+              {tip >= 0 && L(' Nejbezpečnější volbu jsem označil 💡.', " I've marked the safest choice with 💡.")}
             </span>
           </div>
         )}
@@ -100,8 +102,8 @@ export function EventModal() {
                   <span className="block text-xs font-semibold text-parchment tab:text-sm">
                     {o.label}
                     {i === tip && (
-                      <span className="ml-1.5 rounded-full bg-brass/25 px-1.5 text-[10px] font-semibold text-brass" title="Hollis by volil tohle">
-                        💡 bezpečná volba
+                      <span className="ml-1.5 rounded-full bg-brass/25 px-1.5 text-[10px] font-semibold text-brass" title={L("Hollis by volil tohle", "Hollis would choose this")}>
+                        {L('💡 bezpečná volba', "💡 safe choice")}
                       </span>
                     )}
                   </span>
@@ -114,7 +116,7 @@ export function EventModal() {
                       ))}
                     </span>
                   ) : (
-                    <span className="block text-[10px] text-ash tab:text-[11px]">Bez zjevných následků</span>
+                    <span className="block text-[10px] text-ash tab:text-[11px]">{L('Bez zjevných následků', "No obvious consequences")}</span>
                   )}
                 </span>
               </button>
@@ -142,10 +144,10 @@ export function DayReportModal() {
       <div className="shrink-0 border-b border-slate-edge">
         <TownScene weather={game.weather} mood={report ? 'war' : 'dawn'} height={64}>
           <div className="flex h-full items-end justify-between px-3 pb-1.5">
-            <h2 className="font-display text-sm text-brass drop-shadow tab:text-base">Ranní hlášení · {game.day}. den</h2>
+            <h2 className="font-display text-sm text-brass drop-shadow tab:text-base">{L('Ranní hlášení', 'Morning report')} · {dayN(game.day)}</h2>
             <span className={cx('rounded bg-coal/70 px-1.5 font-mono text-xs', ledger && ledger.income - ledger.expenses >= 0 ? 'text-[#7fd1c6]' : 'text-[#f0a69c]')}>
-              včera {ledger && ledger.income - ledger.expenses >= 0 ? '+' : ''}
-              {ledger ? fmt(ledger.income - ledger.expenses) : 0} zl.
+              {L('včera ', "yesterday ")} {ledger && ledger.income - ledger.expenses >= 0 ? '+' : ''}
+              {ledger ? fmt(ledger.income - ledger.expenses) : 0} {GOLD}
             </span>
           </div>
         </TownScene>
@@ -155,7 +157,7 @@ export function DayReportModal() {
           <div className="mb-2">
             <FrontNews game={game} compact />
           </div>
-          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Bojiště</h3>
+          <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Bojiště', "Battlefield")}</h3>
           {report ? (
             <>
               <p className="mb-1 text-[11px] text-brass">
@@ -170,7 +172,7 @@ export function DayReportModal() {
               <ReportLines report={report} max={6} />
             </>
           ) : (
-            <p className="text-[11px] italic text-ash">Armády se přeskupovaly. Na frontě klid před bouří.</p>
+            <p className="text-[11px] italic text-ash">{L('Armády se přeskupovaly. Na frontě klid před bouří.', "The armies were regrouping. The calm before the storm at the front.")}</p>
           )}
           {war.map((c, i) => (
             <p key={i} className="mt-1 text-[11px] text-[#f0b67f]">
@@ -179,16 +181,16 @@ export function DayReportModal() {
           ))}
         </div>
         <div className="space-y-2">
-          <h3 className="text-[10px] uppercase tracking-wide text-ash">Manufaktura a obchod</h3>
+          <h3 className="text-[10px] uppercase tracking-wide text-ash">{L('Manufaktura a obchod', "Manufactory and trade")}</h3>
           {ledger && (ledger.income > 0 || ledger.expenses > 0) && (
             <div className="rounded border border-slate-edge bg-[#0f1216] p-1.5">
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="rounded px-1.5 py-1" style={{ background: '#4cc38a1a', boxShadow: 'inset 0 0 0 1px #4cc38a44' }}>
-                  <div className="text-[9px] uppercase tracking-wide text-[#8fd8b2]">Příjmy</div>
+                  <div className="text-[9px] uppercase tracking-wide text-[#8fd8b2]">{L('Příjmy', "Income")}</div>
                   <div className="font-mono text-sm font-semibold text-[#4cc38a]">+{fmt(ledger.income)}</div>
                 </div>
                 <div className="rounded px-1.5 py-1" style={{ background: '#e5584a1a', boxShadow: 'inset 0 0 0 1px #e5584a44' }}>
-                  <div className="text-[9px] uppercase tracking-wide text-[#f0a69c]">Výdaje</div>
+                  <div className="text-[9px] uppercase tracking-wide text-[#f0a69c]">{L('Výdaje', "Expenses")}</div>
                   <div className="font-mono text-sm font-semibold text-[#e5584a]">−{fmt(ledger.expenses)}</div>
                 </div>
               </div>
@@ -227,7 +229,7 @@ export function DayReportModal() {
           </ul>
           {newContracts.length > 0 && (
             <div>
-              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">Nové poptávky</div>
+              <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">{L('Nové poptávky', "New requests")}</div>
               <div className="flex flex-wrap gap-1">
                 {newContracts.map((c) => (
                   <span
@@ -247,7 +249,7 @@ export function DayReportModal() {
       </div>
       <div className="flex justify-end border-t border-slate-edge p-2">
         <Btn variant="brass" onClick={() => close(false)}>
-          K práci
+          {L('K práci', "To work")}
         </Btn>
       </div>
     </Modal>
@@ -269,14 +271,14 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
   const gainer = delta > 0 ? attacker : attacker === 'EMPIRE' ? 'ALLIANCE' : 'EMPIRE';
   const E = FACTION_INFO.EMPIRE;
   const A = FACTION_INFO.ALLIANCE;
-  const role = (f: 'EMPIRE' | 'ALLIANCE') => (f === attacker ? 'útočník' : 'obránce');
+  const role = (f: 'EMPIRE' | 'ALLIANCE') => (f === attacker ? L('útočník', "attacker") : L('obránce', "defender"));
   const right = pct(to) > pct(from);
   return (
     <div className="mb-2">
       <div className="flex justify-between text-[9px] uppercase tracking-wide">
         <span style={{ color: E.color }}>◀ {E.short} · {role('EMPIRE')}</span>
         <span className="font-mono" style={{ color: delta ? FACTION_INFO[gainer].color : '#8b909c' }}>
-          {delta === 0 ? '■ beze změny' : `${right ? '▶' : '◀'} ${FACTION_INFO[gainer].short} ${Math.abs(delta)}`}
+          {delta === 0 ? L('■ beze změny', "■ no change") : `${right ? '▶' : '◀'} ${FACTION_INFO[gainer].short} ${Math.abs(delta)}`}
         </span>
         <span style={{ color: A.color }}>{A.short} · {role('ALLIANCE')} ▶</span>
       </div>
@@ -290,11 +292,11 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
         {delta !== 0 && (
           <div
             className="absolute inset-y-[3px] rounded-sm"
-            title={delta > 0 ? 'Útočník postoupil' : 'Obránce zatlačil útok zpět'}
+            title={delta > 0 ? L('Útočník postoupil', "The attacker advanced") : L('Obránce zatlačil útok zpět', "The defender pushed the attack back")}
             style={{ left: `${Math.min(pct(from), pct(to))}%`, width: `${Math.abs(pct(to) - pct(from))}%`, background: `${FACTION_INFO[gainer].color}88` }}
           />
         )}
-        <div className="absolute top-1/2 h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-dashed border-brass/70" style={{ left: `${pct(from)}%` }} title="Včera" />
+        <div className="absolute top-1/2 h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-dashed border-brass/70" style={{ left: `${pct(from)}%` }} title={L("Včera", "Yesterday")} />
         <div
           className="absolute top-1/2 h-5 w-2 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-coal bg-brass shadow-lg transition-[left] duration-[1400ms] ease-out"
           style={{ left: `${pct(pos)}%` }}
@@ -314,9 +316,9 @@ export function ConfirmEndModal() {
   const items = dayChecklist(game);
   return (
     <Modal onClose={() => setOpen(false)} z="z-50">
-      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">Mistrova kontrola před soumrakem</div>
+      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">{L('Mistrova kontrola před soumrakem', "The master's check before dusk")}</div>
       <div className="min-h-0 overflow-y-auto p-3">
-        <p className="mb-2 text-[11px] text-ash">Účetní Hollis vám šeptá do ucha, než zhasnete výhně:</p>
+        <p className="mb-2 text-[11px] text-ash">{L('Účetní Hollis vám šeptá do ucha, než zhasnete výhně:', "Accountant Hollis whispers in your ear before you put out the forges:")}</p>
         <ul className="space-y-1">
           {items.map((it, i) => (
             <li key={i} className={cx('rounded border px-2 py-1 text-[11px] tab:text-xs', it.level === 'danger' ? 'border-empire/60 bg-empire/10 text-[#f0b0a6]' : 'border-warn/40 bg-warn/5 text-[#f0c89a]')}>
@@ -333,11 +335,11 @@ export function ConfirmEndModal() {
             setView('workshop');
           }}
         >
-          Do dílny
+          {L('Do dílny', "To the workshop")}
         </Btn>
-        <Btn onClick={() => setOpen(false)}>Ještě ne</Btn>
+        <Btn onClick={() => setOpen(false)}>{L('Ještě ne', "Not yet")}</Btn>
         <Btn variant="danger" onClick={nextDay}>
-          Přesto ukončit den
+          {L('Přesto ukončit den', "End the day anyway")}
         </Btn>
       </div>
     </Modal>
@@ -362,12 +364,22 @@ export function DifficultyPicker({ value, onChange, columns = 4 }: { value: Diff
   );
 }
 
-const DIFF_COLOR: Record<string, string> = { Učeň: '#4cc38a', Mistr: '#5aa9e6', Cechmistr: '#f0a33c', 'Železná pěst': '#e5584a' };
+const DIFF_COLOR: Record<string, string> = {
+  // Hall entries keep the name in the language they were played in.
+  Učeň: '#4cc38a',
+  Apprentice: '#4cc38a',
+  Mistr: '#5aa9e6',
+  Master: '#5aa9e6',
+  Cechmistr: '#f0a33c',
+  Guildmaster: '#f0a33c',
+  'Železná pěst': '#e5584a',
+  'Iron Fist': '#e5584a',
+};
 
 export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?: boolean }) {
   const all = readHall();
   const hall = all.slice(0, max);
-  if (!hall.length) return <p className="text-[11px] italic text-ash">Síň slávy je zatím prázdná. Zapište se do dějin Železného Brodu.</p>;
+  if (!hall.length) return <p className="text-[11px] italic text-ash">{L('Síň slávy je zatím prázdná. Zapište se do dějin Železného Brodu.', "The hall of fame is empty so far. Write yourself into the history of Ironford.")}</p>;
   const wins = all.filter((h) => h.win).length;
   const best = Math.max(1, ...all.map((h) => h.gold));
   const rate = wins / all.length;
@@ -377,7 +389,7 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
     <div className="space-y-1.5">
       {summary && (
         <div className="flex items-center gap-2 rounded border border-slate-edge bg-coal/40 p-1.5">
-          <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={`Úspěšnost ${Math.round(rate * 100)} %`}>
+          <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={L(`Úspěšnost ${Math.round(rate * 100)} %`, `Success rate ${Math.round(rate * 100)} %`)}>
             <circle cx="20" cy="20" r={R} fill="none" stroke="#e5584a55" strokeWidth="5" />
             <circle cx="20" cy="20" r={R} fill="none" stroke="#d4a359" strokeWidth="5" strokeDasharray={`${C * rate} ${C}`} transform="rotate(-90 20 20)" strokeLinecap="round" />
             <text x="20" y="24" textAnchor="middle" fontSize="11" fill="#e9dfc7" fontFamily="monospace">
@@ -387,15 +399,15 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
           <div className="grid flex-1 grid-cols-3 gap-1 text-center text-[10px]">
             <div>
               <div className="font-mono text-sm text-parchment">{all.length}</div>
-              <div className="text-ash">válek</div>
+              <div className="text-ash">{L('válek', 'wars')}</div>
             </div>
             <div>
               <div className="font-mono text-sm text-brass">★ {wins}</div>
-              <div className="text-ash">vítězství</div>
+              <div className="text-ash">{L('vítězství', 'victories')}</div>
             </div>
             <div>
               <div className="font-mono text-sm text-[#f2c14e]">{fmt(best)}</div>
-              <div className="text-ash">nejvíc zlata</div>
+              <div className="text-ash">{L('nejvíc zlata', 'most gold')}</div>
             </div>
           </div>
         </div>
@@ -418,8 +430,8 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
                 </span>
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 pl-6">
-                <span className="w-12 shrink-0 font-mono text-ash">den {h.day}</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#0a0c0f]" title={`${fmt(h.gold)} zl.`}>
+                <span className="w-12 shrink-0 font-mono text-ash">{L('den', 'day')} {h.day}</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#0a0c0f]" title={`${fmt(h.gold)} ${GOLD}`}>
                   <div className="h-full rounded-full bg-[#f2c14e]" style={{ width: `${Math.max(2, (h.gold / best) * 100)}%` }} />
                 </div>
                 <span className="w-16 shrink-0 text-right font-mono text-[#f2c14e]">{fmt(h.gold)}</span>
@@ -450,7 +462,7 @@ function EndingBody() {
       <div className="w-full max-w-3xl overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#d4a359' : '#b84438'}` }}>
         <TownScene weather={game.weather} mood={info.win ? 'dawn' : 'fire'} height={110} />
         <div className="p-4 pt-1 tab:p-6 tab:pt-1">
-        <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? 'Vítězství' : 'Konec'} · {Math.min(game.day, game.maxDays)}. den</div>
+        <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? L('Vítězství', "Victory") : L('Konec', "End")} · {dayN(Math.min(game.day, game.maxDays))}</div>
         <h1 className={cx('mt-1 font-display text-xl tab:text-3xl', info.win ? 'text-brass' : 'text-[#e07a6e]')}>{info.title}</h1>
         <p className="mt-2 font-display text-[13px] leading-relaxed text-parchment/90 tab:text-base">{game.endingText}</p>
         {game.lastStand && game.lastStand.log.length > 0 && (
@@ -463,31 +475,31 @@ function EndingBody() {
         <div className="mt-3 grid gap-3 sm:grid-cols-[1.4fr_1fr]">
           <div className="rounded border border-slate-edge bg-coal/40 p-2">
             <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
-              <span>Pokladna během války</span>
-              <span className="font-mono normal-case text-[#f2c14e]">● {fmt(game.gold)} zl.</span>
+              <span>{L('Pokladna během války', "Treasury during the war")}</span>
+              <span className="font-mono normal-case text-[#f2c14e]">● {fmt(game.gold)} {GOLD}</span>
             </div>
             <GoldJourney ledger={game.ledger} today={game.todayLedger} gold={game.gold} />
           </div>
           <div className="space-y-2 rounded border border-slate-edge bg-coal/40 p-2">
-            <div className="text-[10px] uppercase tracking-wide text-ash">Fronta na konci</div>
+            <div className="text-[10px] uppercase tracking-wide text-ash">{L('Fronta na konci', "Front at the end")}</div>
             <FrontStrip owners={game.nodeOwner} names={NODES.map((n) => n.name)} />
-            <div className="text-[10px] uppercase tracking-wide text-ash">Bitvy (posledních {game.reports.length})</div>
+            <div className="text-[10px] uppercase tracking-wide text-ash">{L(`Bitvy (posledních ${game.reports.length})`, `Battles (last ${game.reports.length})`)}</div>
             <BattleTally reports={game.reports} />
           </div>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px] sm:grid-cols-5">
           {(
             [
-              ['💰', 'Čisté jmění', fmt(netWorth(game)), '#f2c14e'],
-              ['★', 'Nejvíc zlata', fmt(st.peakGold), '#d4a359'],
-              ['📦', 'Dodávek', st.batchesDelivered, STATUS.good],
-              ['☠', 'Sabotovaných', st.sabotagedDelivered, st.sabotagedDelivered ? STATUS.bad : STATUS.muted],
-              ['💥', 'Rozpadlo se', st.brittleShattered, st.brittleShattered ? STATUS.warn : STATUS.muted],
-              ['🕯', 'Prodaných zpráv', st.intelSold, '#b48cf2'],
-              ['⚖', 'Zabaveno', st.confiscated, st.confiscated ? STATUS.bad : STATUS.muted],
-              ['🌑', 'Černý trh', st.blackMarketSales, st.blackMarketSales ? '#b48cf2' : STATUS.muted],
-              ['⚔', 'Uzlů dobyto', st.capturedNodes, STATUS.info],
-              ['🎚', 'Obtížnost', DIFFICULTY[game.difficulty].name, STATUS.muted],
+              ['💰', L('Čisté jmění', "Net worth"), fmt(netWorth(game)), '#f2c14e'],
+              ['★', L('Nejvíc zlata', "Most gold"), fmt(st.peakGold), '#d4a359'],
+              ['📦', L('Dodávek', "Deliveries"), st.batchesDelivered, STATUS.good],
+              ['☠', L('Sabotovaných', "Sabotaged"), st.sabotagedDelivered, st.sabotagedDelivered ? STATUS.bad : STATUS.muted],
+              ['💥', L('Rozpadlo se', "Fell apart"), st.brittleShattered, st.brittleShattered ? STATUS.warn : STATUS.muted],
+              ['🕯', L('Prodaných zpráv', "Reports sold"), st.intelSold, '#b48cf2'],
+              ['⚖', L('Zabaveno', "Confiscated"), st.confiscated, st.confiscated ? STATUS.bad : STATUS.muted],
+              ['🌑', L('Černý trh', "Black market"), st.blackMarketSales, st.blackMarketSales ? '#b48cf2' : STATUS.muted],
+              ['⚔', L('Uzlů dobyto', "Nodes captured"), st.capturedNodes, STATUS.info],
+              ['🎚', L('Obtížnost', "Difficulty"), DIFFICULTY[game.difficulty].name, STATUS.muted],
             ] as [string, string, string | number, string][]
           ).map(([ic, k, v, c]) => (
             <div key={k} className="flex items-center gap-1.5 rounded border border-slate-edge bg-slate-raised/60 p-1.5" style={{ borderLeft: `3px solid ${c}` }}>
@@ -501,20 +513,20 @@ function EndingBody() {
         </div>
         <div className="mt-3 grid gap-3 desk:grid-cols-2">
           <div>
-            <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Další válka · obtížnost</h3>
+            <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Další válka · obtížnost', "Next war · difficulty")}</h3>
             <DifficultyPicker value={d} onChange={setD} />
           </div>
           <div>
-            <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">Síň slávy</h3>
+            <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Síň slávy', "Hall of fame")}</h3>
             <HallOfFame max={4} summary={false} />
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Btn variant="brass" onClick={() => newGame(undefined, d)}>
-            {game.tutorial ? 'Začít opravdovou válku' : 'Nová válka'}
+            {game.tutorial ? L('Začít opravdovou válku', "Start the real war") : L('Nová válka', "New war")}
           </Btn>
-          <Btn onClick={() => setScreen('title')}>Hlavní menu</Btn>
-          <Btn onClick={() => downloadSave(exportSave(game), `balance-of-iron-konec-den${game.day}.json`)}>Exportovat záznam</Btn>
+          <Btn onClick={() => setScreen('title')}>{L('Hlavní menu', "Main menu")}</Btn>
+          <Btn onClick={() => downloadSave(exportSave(game), L(`balance-of-iron-konec-den${game.day}.json`, `balance-of-iron-end-day${game.day}.json`))}>{L('Exportovat záznam', "Export record")}</Btn>
         </div>
         </div>
       </div>
@@ -524,7 +536,7 @@ function EndingBody() {
 
 function BattleTally({ reports }: { reports: BattleReport[] }) {
   const done = reports.filter((r) => r.outcome && r.outcome !== 'STALEMATE');
-  if (done.length === 0) return <div className="text-[11px] text-ash">Žádná rozhodnutá bitva.</div>;
+  if (done.length === 0) return <div className="text-[11px] text-ash">{L('Žádná rozhodnutá bitva.', "No decided battle.")}</div>;
   const won = (f: 'EMPIRE' | 'ALLIANCE') => done.filter((r) => (r.outcome === 'CAPTURED' ? r.attacker === f : r.attacker !== f)).length;
   const e = won('EMPIRE');
   const a = won('ALLIANCE');
@@ -535,8 +547,8 @@ function BattleTally({ reports }: { reports: BattleReport[] }) {
         <div style={{ width: `${(a / (e + a)) * 100}%`, background: CHART.ALLIANCE }} />
       </div>
       <div className="mt-0.5 flex justify-between text-[10px]">
-        <span style={{ color: CHART.EMPIRE }}>⚔ {e} vítězství</span>
-        <span style={{ color: CHART.ALLIANCE }}>{a} vítězství ⚔</span>
+        <span style={{ color: CHART.EMPIRE }}>⚔ {e} {L('vítězství', 'victories')}</span>
+        <span style={{ color: CHART.ALLIANCE }}>{a} {L('vítězství', 'victories')} ⚔</span>
       </div>
     </div>
   );
@@ -603,25 +615,25 @@ export function SettingsModal() {
   if (!show) return null;
   return (
     <Modal onClose={() => setShow(false)} z="z-50">
-      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">Pracovna · uložení a nastavení</div>
+      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">{L('Pracovna · uložení a nastavení', "Study · saving and settings")}</div>
       <div className="space-y-3 overflow-y-auto p-3 text-xs">
-        <SetHead icon="💾" color="#5aa9e6">Uložená hra</SetHead>
-        <p className="text-ash">Hra se ukládá automaticky do prohlížeče po každé akci. Pro přenos mezi zařízeními exportujte pozici do souboru JSON.</p>
+        <SetHead icon="💾" color="#5aa9e6">{L('Uložená hra', "Saved game")}</SetHead>
+        <p className="text-ash">{L('Hra se ukládá automaticky do prohlížeče po každé akci. Pro přenos mezi zařízeními exportujte pozici do souboru JSON.', "The game saves automatically in the browser after every action. To move between devices, export the position to a JSON file.")}</p>
         <div className="flex flex-wrap gap-2">
-          <Btn variant="brass" onClick={() => downloadSave(exportSave(game), `balance-of-iron-den${game.day}.json`)}>
-            ⤓ Exportovat pozici
+          <Btn variant="brass" onClick={() => downloadSave(exportSave(game), L(`balance-of-iron-den${game.day}.json`, `balance-of-iron-day${game.day}.json`))}>
+            {L('⤓ Exportovat pozici', "⤓ Export position")}
           </Btn>
           <Btn
             onClick={() => {
               navigator.clipboard
                 ?.writeText(exportSave(game))
-                .then(() => setErr('Pozice zkopírována do schránky.'))
-                .catch(() => setErr('Schránka není dostupná — použijte export do souboru.'));
+                .then(() => setErr(L('Pozice zkopírována do schránky.', "Position copied to the clipboard.")))
+                .catch(() => setErr(L('Schránka není dostupná — použijte export do souboru.', "Clipboard unavailable — use export to file.")));
             }}
           >
-            ⧉ Kopírovat pozici
+            {L('⧉ Kopírovat pozici', "⧉ Copy position")}
           </Btn>
-          <Btn onClick={() => fileRef.current?.click()}>⤒ Importovat pozici</Btn>
+          <Btn onClick={() => fileRef.current?.click()}>{L('⤒ Importovat pozici', "⤒ Import position")}</Btn>
 
           <input
             ref={fileRef}
@@ -638,16 +650,20 @@ export function SettingsModal() {
           />
         </div>
         {err && <p className="text-empire">{err}</p>}
-        <SetHead icon="🔊" color="#56c28a">Zvuk a ovládání</SetHead>
+        <SetHead icon="🔊" color="#56c28a">{L('Zvuk a ovládání', "Sound and controls")}</SetHead>
+        <div className="flex items-center justify-between gap-2 rounded border border-slate-edge px-2 py-1">
+          <span className="text-ash">{L('Jazyk · hra se znovu načte (rozehraná hra zůstane)', 'Language · the game reloads (your game in progress is kept)')}</span>
+          <LangSwitch />
+        </div>
         <div className="grid gap-1.5 sm:grid-cols-2">
-          <Toggle icon="🔊" label="Zvuk" on={!muted} onClick={toggleMute} />
-          <Toggle icon="🎵" label="Hudba" on={music} onClick={toggleMusic} />
-          {haptics.supported && <Toggle icon="📳" label="Vibrace" on={haptic} onClick={toggleHaptic} title="Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě" />}
-          <Toggle icon="🪶" label="Úsporné efekty" on={useGame.getState().lowFx} onClick={useGame.getState().toggleLowFx} title="Vypne animace — pomůže, pokud se obraz trhá nebo hra seká" />
+          <Toggle icon="🔊" label={L("Zvuk", "Sound")} on={!muted} onClick={toggleMute} />
+          <Toggle icon="🎵" label={L("Hudba", "Music")} on={music} onClick={toggleMusic} />
+          {haptics.supported && <Toggle icon="📳" label={L("Vibrace", "Vibration")} on={haptic} onClick={toggleHaptic} title={L("Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě", "A short vibration on battles, captured nodes, finished production and errors")} />}
+          <Toggle icon="🪶" label={L("Úsporné efekty", "Low effects")} on={useGame.getState().lowFx} onClick={useGame.getState().toggleLowFx} title={L("Vypne animace — pomůže, pokud se obraz trhá nebo hra seká", "Turns off animations — helps if the picture tears or the game stutters")} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-[180px] flex-1 items-center gap-2 text-ash">
-            🔉 Hlasitost
+            {L('🔉 Hlasitost', "🔉 Volume")}
             <input
               type="range"
               min={0}
@@ -663,19 +679,19 @@ export function SettingsModal() {
             />
           </label>
           <Btn small onClick={() => sound.play('hammer')}>
-            ▶ test
+            {L('▶ test', "▶ test")}
           </Btn>
-          <Btn small onClick={() => useGame.getState().setShowKeys(true)} title="Přehled klávesových zkratek (klávesa ?)">
-            ⌨ Zkratky
+          <Btn small onClick={() => useGame.getState().setShowKeys(true)} title={L("Přehled klávesových zkratek (klávesa ?)", "Keyboard shortcuts (key ?)")}>
+            {L('⌨ Zkratky', "⌨ Shortcuts")}
           </Btn>
         </div>
         <div>
           <SetHead icon="🎚" color="#f0a33c">
-            Obtížnost nové hry · současná: {DIFFICULTY[game.difficulty].name}
+            {L('Obtížnost nové hry · současná', 'Difficulty of a new game · current')}: {DIFFICULTY[game.difficulty].name}
           </SetHead>
           <DifficultyPicker value={d} onChange={setD} />
         </div>
-        <SetHead icon="🧭" color="#b48cf2">Hra</SetHead>
+        <SetHead icon="🧭" color="#b48cf2">{L('Hra', "Game")}</SetHead>
         <div className="flex flex-wrap gap-2">
           <Btn
             onClick={() => {
@@ -683,7 +699,7 @@ export function SettingsModal() {
               setShow(false);
             }}
           >
-            Znovu spustit briefing
+            {L('Znovu spustit briefing', "Replay the briefing")}
           </Btn>
           <Btn
             onClick={() => {
@@ -691,24 +707,24 @@ export function SettingsModal() {
               useGame.getState().setScreen('title');
             }}
           >
-            Hlavní menu
+            {L('Hlavní menu', "Main menu")}
           </Btn>
           {confirm ? (
             <Btn variant="danger" onClick={() => newGame(undefined, d)}>
-              Opravdu zahodit současnou hru?
+              {L('Opravdu zahodit současnou hru?', "Really discard the current game?")}
             </Btn>
           ) : (
             <Btn variant="danger" onClick={() => setConfirm(true)}>
-              Nová hra
+              {L('Nová hra', "New game")}
             </Btn>
           )}
         </div>
         <div>
-          <SetHead icon="🏆" color="#d4a359">Síň slávy</SetHead>
+          <SetHead icon="🏆" color="#d4a359">{L('Síň slávy', "Hall of fame")}</SetHead>
           <HallOfFame />
         </div>
         <p className="text-[10px] text-ash">
-          Seed kampaně: {game.seed} · klávesové zkratky ukáže klávesa ?
+          {L('Seed kampaně', 'Campaign seed')}: {game.seed} · {L('klávesové zkratky ukáže klávesa ?', 'press ? for keyboard shortcuts')}
         </p>
       </div>
     </Modal>
@@ -717,33 +733,33 @@ export function SettingsModal() {
 
 const BRIEFING = [
   {
-    title: 'Vítejte v Železném Brodě',
-    text: 'Zdědili jste manufakturu U Kovadliny ve svobodném městě mezi dvěma válčícími mocnostmi — karmínovým Severním impériem a měděnou Svobodnou aliancí. Máte 45 dní. Kujte pro obě strany, ale nikdy nedovolte, aby jedna vyhrála: dobytí hlavního města znamená konec vaší neutrality.',
+    title: L('Vítejte v Železném Brodě', "Welcome to Ironford"),
+    text: L('Zdědili jste manufakturu U Kovadliny ve svobodném městě mezi dvěma válčícími mocnostmi — karmínovým Severním impériem a měděnou Svobodnou aliancí. Máte 45 dní. Kujte pro obě strany, ale nikdy nedovolte, aby jedna vyhrála: dobytí hlavního města znamená konec vaší neutrality.', "You have inherited the Anvil manufactory in a free city between two warring powers — the crimson Northern Empire and the copper Free Alliance. You have 45 days. Forge for both sides, but never let one win: the fall of a capital means the end of your neutrality."),
     view: 'map' as const,
   },
   {
-    title: '1 · Taktická mapa',
-    text: 'Fronta postupuje vícedenními operacemi po fázích (Průzkum → Přechod → Udržení…). Každá fáze zvýhodňuje jiné vybavení. Ukazatel přetahované ukazuje, kdo vyhrává: nad +15 útočník dobude uzel, pod −15 obránce útok odrazí. Sledujte počasí — déšť ničí plátovou zbroj i řecký oheň.',
+    title: L('1 · Taktická mapa', "1 · Tactical map"),
+    text: L('Fronta postupuje vícedenními operacemi po fázích (Průzkum → Přechod → Udržení…). Každá fáze zvýhodňuje jiné vybavení. Ukazatel přetahované ukazuje, kdo vyhrává: nad +15 útočník dobude uzel, pod −15 obránce útok odrazí. Sledujte počasí — déšť ničí plátovou zbroj i řecký oheň.', "The front advances in multi-day operations, phase by phase (Recon → Crossing → Hold…). Each phase favours different equipment. The tug-of-war meter shows who is winning: above +15 the attacker takes the node, below −15 the defender repels the attack. Watch the weather — rain ruins plate armour and Greek fire."),
     view: 'map' as const,
   },
   {
-    title: '2 · Manufaktura',
-    text: 'Čtyři dílny vyrábějí 12 výrobků. U receptu vidíte jeho účinnost pro dnešní fázi bitvy. Volíte kvalitu (Mistrovská = vyšší cena a důvěra) a případně skrytou sabotáž. Sabotovaná šarže se prodává za plnou cenu… dokud ji někdo neodhalí.',
+    title: L('2 · Manufaktura', '2 · Manufactory'),
+    text: L('Čtyři dílny vyrábějí 12 výrobků. U receptu vidíte jeho účinnost pro dnešní fázi bitvy. Volíte kvalitu (Mistrovská = vyšší cena a důvěra) a případně skrytou sabotáž. Sabotovaná šarže se prodává za plnou cenu… dokud ji někdo neodhalí.', "Four workshops make 12 products. Each recipe shows its effectiveness for today's battle phase. You choose quality (Masterwork = higher price and trust) and possibly hidden sabotage. A sabotaged batch sells at full price… until someone uncovers it."),
     view: 'workshop' as const,
   },
   {
-    title: '3 · Audienční síň',
-    text: 'Generál Vane a komisařka Lyra vypisují zakázky. Podepsané zakázky musíte splnit, jinak ztratíte důvěru. Expresní poptávky z fronty platí +50 %. Zde také prodáváte zpravodajství a kupujete válečné dluhopisy. Důvěra 0 = poprava.',
+    title: L('3 · Audienční síň', "3 · Audience Hall"),
+    text: L('Generál Vane a komisařka Lyra vypisují zakázky. Podepsané zakázky musíte splnit, jinak ztratíte důvěru. Expresní poptávky z fronty platí +50 %. Zde také prodáváte zpravodajství a kupujete válečné dluhopisy. Důvěra 0 = poprava.', "General Vane and Commissar Lyra issue orders. You must fulfil signed orders or lose trust. Express requests from the front pay +50 %. Here you also sell intelligence and buy war bonds. Trust 0 = execution."),
     view: 'diplomacy' as const,
   },
   {
-    title: '4 · Správa',
-    text: 'Nakupujte suroviny (ceny se hýbou podle toho, kdo drží doly a pánve), najímejte mistry a hlídejte jejich loajalitu. Každý večer platíte mzdy — záporná pokladna znamená bankrot. Pak stiskněte „Ukončit den“.',
+    title: L('4 · Správa', "4 · Management"),
+    text: L('Nakupujte suroviny (ceny se hýbou podle toho, kdo drží doly a pánve), najímejte mistry a hlídejte jejich loajalitu. Každý večer platíte mzdy — záporná pokladna znamená bankrot. Pak stiskněte „Ukončit den“.', "Buy materials (prices move with who holds the mines and basins), hire masters and watch their loyalty. Every evening you pay wages — a negative treasury means bankruptcy. Then press \"End day\"."),
     view: 'management' as const,
   },
   {
-    title: 'Cesty k vítězství',
-    text: 'Magnát: 25 000 zl. jmění po 45 dnech. Architekt míru: vysajte obě pokladny pod 300 zl. s frontou na Kamenném mostě. Stínový vládce: důvěra ≥ 90 u obou a dluhopisy za 15 000 zl. A pokud vás odhalí obě strany najednou… připravte si sklad na poslední vzdor.',
+    title: L('Cesty k vítězství', "Paths to victory"),
+    text: L('Magnát: 25 000 zl. jmění po 45 dnech. Architekt míru: vysajte obě pokladny pod 300 zl. s frontou na Kamenném mostě. Stínový vládce: důvěra ≥ 90 u obou a dluhopisy za 15 000 zl. A pokud vás odhalí obě strany najednou… připravte si sklad na poslední vzdor.', "Magnate: 25,000 g net worth after 45 days. Architect of peace: drain both treasuries below 300 g with the front at the Stone Bridge. Shadow ruler: trust ≥ 90 with both and bonds worth 15,000 g. And if both sides expose you at once… get your warehouse ready for a last stand."),
     view: 'map' as const,
   },
 ];
@@ -794,23 +810,23 @@ export function Briefing() {
           {step === 0 && game.scenario && (
             <div className="mt-2 rounded border px-2 py-1.5" style={{ borderColor: FACTION_INFO[game.scenario.favored].color }}>
               <div className="font-display text-[12px] tab:text-sm" style={{ color: FACTION_INFO[game.scenario.favored].color }}>
-                Situace: {game.scenario.title}
+                {L('Situace', 'Situation')}: {game.scenario.title}
               </div>
               <p className="text-[11px] leading-snug text-parchment/85 tab:text-xs">{game.scenario.text}</p>
-              <p className="mt-0.5 text-[10px] text-brass">Když nebudete jednat, {FACTION_INFO[game.scenario.favored].short} válku vyhraje. Posilujte slabšího.</p>
+              <p className="mt-0.5 text-[10px] text-brass">{L(`Když nebudete jednat, ${FACTION_INFO[game.scenario.favored].short} válku vyhraje. Posilujte slabšího.`, `If you don't act, ${FACTION_INFO[game.scenario.favored].short} will win the war. Strengthen the weaker side.`)}</p>
             </div>
           )}
         <div className="mt-2 flex justify-end gap-2">
           <Btn small onClick={() => setStep(-1)}>
-            Přeskočit
+            {L('Přeskočit', "Skip")}
           </Btn>
           {step > 0 && (
             <Btn small onClick={() => go(step - 1)}>
-              Zpět
+              {L('Zpět', "Back")}
             </Btn>
           )}
           <Btn small variant="brass" onClick={() => go(step + 1)}>
-            {last ? 'Do práce!' : 'Další'}
+            {last ? L('Do práce!', "To work!") : L('Další', "Next")}
           </Btn>
         </div>
         </div>
@@ -849,7 +865,10 @@ export function LastStandBanner() {
   if (!game.lastStand || game.ending) return null;
   return (
     <div className="shrink-0 border-b-2 border-empire bg-empire/30 px-2 font-semibold py-1 text-center text-[11px] text-[#f3c0b8] tab:text-xs">
-      ⚔ POSLEDNÍ VZDOR · den {game.lastStand.day}/3 · hradby dílny {Math.round(game.lastStand.wallHp)} % · bráníte se zásobami ze skladu ({game.stock.reduce((a, l) => a + l.qty, 0)} ks) a {game.guards} strážemi
+      {L(
+        `⚔ POSLEDNÍ VZDOR · den ${game.lastStand.day}/3 · hradby dílny ${Math.round(game.lastStand.wallHp)} % · bráníte se zásobami ze skladu (${game.stock.reduce((a, l) => a + l.qty, 0)} ks) a ${game.guards} strážemi`,
+        `⚔ LAST STAND · day ${game.lastStand.day}/3 · workshop walls ${Math.round(game.lastStand.wallHp)} % · you defend with stock from the warehouse (${game.stock.reduce((a, l) => a + l.qty, 0)} pcs) and ${game.guards} guards`,
+      )}
     </div>
   );
 }

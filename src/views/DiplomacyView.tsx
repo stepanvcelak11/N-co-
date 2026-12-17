@@ -182,7 +182,7 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
       </div>
       {exposed && <p className="mt-1 rounded border border-empire/60 bg-empire/10 p-1 text-[10px] text-[#f0a69c]">{L(`Odhalen! Frakce s vámi neobchoduje do ${fs.exposedUntil}. dne.`, `Exposed! The faction won't trade with you until day ${fs.exposedUntil}.`)}</p>}
       <div className="mt-2 mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
-        <span>Zakázky ({contracts.length})</span>
+        <span>{L('Zakázky', 'Orders')} ({contracts.length})</span>
         <span className="normal-case">{L('nepodepsané nabídky propadají bez sankce', "unsigned offers lapse without penalty")}</span>
       </div>
       {contracts.length ? <ul className="space-y-1">{contracts.map((c) => <ContractCard key={c.id} c={c} game={game} />)}</ul> : <Empty>{L('Žádné zakázky.', "No orders.")}</Empty>}
@@ -236,7 +236,7 @@ function IntelDesk({ game }: { game: GameState }) {
       <div>
         <SectionHead icon="🕯" color="#b48cf2" title={L("Zpravodajské střípky", "Intelligence fragments")} hint={L("prodejte zprávu soupeři té strany, o které je", "sell a report to the rival of the side it's about")} />
         {game.intel.length === 0 ? (
-          <Empty>Když frakce objedná strategické vybavení (pontony, praky, beranidla, pláty, šifry), dozvíte se o tom.</Empty>
+          <Empty>{L('Když frakce objedná strategické vybavení (pontony, praky, beranidla, pláty, šifry), dozvíte se o tom.', 'When a faction orders strategic equipment (pontoons, catapults, rams, plates, ciphers), you will hear about it.')}</Empty>
         ) : (
           <ul className="space-y-1">
             {game.intel.map((i) => {
@@ -256,7 +256,7 @@ function IntelDesk({ game }: { game: GameState }) {
             })}
           </ul>
         )}
-        <p className="mt-1 text-[10px] text-ash">{L('Kupec získá +15 % v příští fázi bitvy. ', "The buyer gains +15 % in the next battle phase. ")} {Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+{ESPIONAGE.intelLeakAmount} podezření u zrazené strany).</p>
+        <p className="mt-1 text-[10px] text-ash">{L('Kupec získá +15 % v příští fázi bitvy. ', "The buyer gains +15 % in the next battle phase. ")} {L(`${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % riziko úniku (+${ESPIONAGE.intelLeakAmount} podezření u zrazené strany).`, `${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % risk of a leak (+${ESPIONAGE.intelLeakAmount} suspicion with the betrayed side).`)}</p>
       </div>
       <div>
         <SectionHead icon="🔍" color="#f0a33c" title={L("Manipulace s podezřením", "Managing suspicion")} hint={L(`padělatel −${ESPIONAGE.forgerReduction} · důkazy −${ESPIONAGE.plantReduction} (riziko) · při 100 % vás obviní`, `forger −${ESPIONAGE.forgerReduction} · evidence −${ESPIONAGE.plantReduction} (risk) · at 100 % they accuse you`)} />

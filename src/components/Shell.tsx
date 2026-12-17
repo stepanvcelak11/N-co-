@@ -211,7 +211,7 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
             onClose();
           }}
         >
-          ⚖ Otevřít trh (nákup a nádeník)
+          {L('⚖ Otevřít trh (nákup a nádeník)', '⚖ Open the market (buying and labourer)')}
         </Btn>
       </div>
     </>
@@ -346,14 +346,14 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
         <div className="mt-1">
           <PrivilegeCard game={game} />
         </div>
-        <p className="mt-0.5 text-[10px] text-ash">Procenta ukazují, kdo má navrch: kombinace polohy fronty a síly armád (vojsko, morálka, hybnost). 50 : 50 je dokonalá rovnováha.</p>
+        <p className="mt-0.5 text-[10px] text-ash">{L('Procenta ukazují, kdo má navrch: kombinace polohy fronty a síly armád (vojsko, morálka, hybnost). 50 : 50 je dokonalá rovnováha.', 'The percentages show who has the upper hand: a mix of the front position and army strength (troops, morale, momentum). 50 : 50 is perfect balance.')}</p>
       </div>
     </>
   );
 }
 
 const NAV: { id: ViewId; label: string; sub: string }[] = [
-  { id: 'map', label: L('Mapa', "Map"), sub: 'Fronta a operace' },
+  { id: 'map', label: L('Mapa', "Map"), sub: L('Fronta a operace', 'Front and operations') },
   { id: 'workshop', label: L('Manufaktura', "Manufactory"), sub: L('Výroba a sklad', "Production and stock") },
   { id: 'diplomacy', label: L('Audienční síň', "Audience Hall"), sub: L('Zakázky a zprávy', "Orders and reports") },
   { id: 'management', label: L('Správa', "Management"), sub: L('Trh, lidé, kronika', "Market, people, chronicle") },
