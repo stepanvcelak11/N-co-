@@ -7,7 +7,7 @@ import { ECONOMY } from '../engine/economy';
 import { MOOD_INFO, envoyLine, envoyMood } from '../engine/envoys';
 import { ESPIONAGE, forgerCost, plantCost } from '../engine/espionage';
 import { mod } from '../engine/skills';
-import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel } from '../engine/simulation';
+import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel, smuggleDeliver, smuggleQuote, SMUGGLE } from '../engine/simulation';
 import { inspectionRisk, RIVAL, rivalTrustDrain } from '../engine/rival';
 import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
 import { WORKSHOPS } from '../engine/types';
@@ -150,9 +150,41 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
             </span>
           );
         })}
+        {c.accepted && missing > lots.reduce((a, l) => a + l.qty, 0) && <SmuggleButton game={game} c={c} />}
         {!lots.length && <span className="self-center text-[10px] text-ash">{L('Ve skladu nic odpovídajícího.', "Nothing matching in stock.")}</span>}
       </div>
     </li>
+  );
+}
+
+/** Emergency: buy the missing pieces from the smugglers and deliver them as substitutes. */
+function SmuggleButton({ game, c }: { game: GameState; c: Contract }) {
+  const run = useGame((s) => s.run);
+  const q = smuggleQuote(game, c.id);
+  if (game.flags.smugglerEnemy) return null;
+  const net = q.pay - q.cost;
+  return (
+    <span data-smuggle className="inline-flex">
+    <Btn
+      small
+      variant="ghost"
+      disabled={!!q.reason}
+      onClick={() => run((s) => smuggleDeliver(s, c.id), 'coins')}
+      title={
+        q.reason ??
+        L(
+          `Pašeráci seženou ${q.qty}× hned, ale jako náhražky: v boji slabší (×0,8), důvěra jen poloviční, +${SMUGGLE.suspicion} podezření.${c.minQuality === 'STANDARD' ? ' Zakázka chce standard, přejímka srazí cenu o 30 %.' : ''} Zaplatíte ${q.cost}, dostanete ${q.pay} zl.`,
+          `The smugglers get ${q.qty}× at once, but as substitutes: weaker in battle (×0.8), only half the trust, +${SMUGGLE.suspicion} suspicion.${c.minQuality === 'STANDARD' ? ' The order wants standard; the inspector knocks 30 % off.' : ''} You pay ${q.cost}, you get ${q.pay} g.`,
+        )
+      }
+    >
+      🏴 {L('Koupit u pašeráků', 'Buy from smugglers')} {q.qty}× · <span className="font-mono">−{fmt(q.cost)}</span>
+      <span className="ml-0.5 font-mono text-[10px]" style={{ color: net >= 0 ? '#7fe0a8' : '#ff9a8a' }}>
+        ({net >= 0 ? '+' : ''}
+        {fmt(net)})
+      </span>
+    </Btn>
+    </span>
   );
 }
 

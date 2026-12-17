@@ -624,14 +624,75 @@ export function payBonus(state: GameState, masterId: string): ActionResult {
 // ---------------------------------------------------------------- deliveries & diplomacy
 
 export function deliver(state: GameState, contractId: number, lotId: number, qty?: number): ActionResult {
+  return act(state, (d) => mutDeliver(d, contractId, lotId, qty));
+}
+
+/** Smugglers' goods: worse than your own work, and the army knows it. */
+export const SMUGGLE = {
+  /** Price per piece as a share of what the order pays: always a loss, it only saves the deadline. */
+  costShare: 1.1,
+  /** Each recent deal makes the next one dearer (shared heat with the fence). */
+  heatCost: 0.1,
+  /** Orders that demand standard quality knock the price down instead of refusing. */
+  standardCut: 0.7,
+  suspicion: 3,
+};
+
+/** What filling the rest of an order through the smugglers would cost, or why it can't be done. */
+export function smuggleQuote(s: GameState, contractId: number): { qty: number; cost: number; pay: number; reason?: string } {
+  const c = s.contracts.find((x) => x.id === contractId);
+  if (!c) return { qty: 0, cost: 0, pay: 0, reason: L('Zakázka nenalezena.', 'Order not found.') };
+  const qty = c.qty - c.delivered;
+  const heat = 1 + (s.flags.blackMarketHeat ?? 0) * SMUGGLE.heatCost;
+  // what the army will pay for substitutes, skills included (same formula as a delivery)
+  const full = c.pricePerUnit * qty * (isMod(s, 'WAR_FEVER') ? 1.1 : 1) * (1 + mod(s, 'contractPay') + (c.express ? mod(s, 'express') : 0));
+  const cost = Math.round(full * SMUGGLE.costShare * heat);
+  const pay = Math.round(full * (c.minQuality === 'STANDARD' && !mod(s, 'subPass') ? SMUGGLE.standardCut : 1));
+  let reason: string | undefined;
+  if (!c.accepted) reason = L('Nejdřív zakázku podepište.', 'Sign the order first.');
+  else if (s.flags.smugglerEnemy) reason = L('Pašeráci s vámi od udání nemluví.', "The smugglers won't talk to you since the denunciation.");
+  else if (s.lastStand) reason = L('Město je uzavřené.', 'The town is sealed off.');
+  else if (isExposed(s, c.faction)) reason = L('Frakce s vámi neobchoduje.', "The faction won't trade with you.");
+  else if (qty <= 0) reason = L('Nic k dodání.', 'Nothing to deliver.');
+  else if (s.gold < cost) reason = L(`Chybí ${cost - Math.floor(s.gold)} zl.`, `${cost - Math.floor(s.gold)} g short.`);
+  return { qty, cost, pay, reason };
+}
+
+/** Buys the missing pieces from the smugglers as substitutes and hands them over at once. */
+export function smuggleDeliver(state: GameState, contractId: number): ActionResult {
   return act(state, (d) => {
+    const q = smuggleQuote(d, contractId);
+    if (q.reason) throw new Error(q.reason);
+    const c = d.contracts.find((x) => x.id === contractId)!;
+    d.gold -= q.cost;
+    d.todayLedger.expenses += q.cost;
+    d.todayLedger.items.push({ label: L(`Pašeráci: ${CATALOG[c.itemId].short} ×${q.qty}`, `Smugglers: ${CATALOG[c.itemId].short} ×${q.qty}`), amount: -q.cost });
+    d.flags.blackMarketHeat = (d.flags.blackMarketHeat ?? 0) + less(d, 'bmSat', 0.2);
+    const lot: Lot = { id: d.nextId++, itemId: c.itemId, quality: 'SUBSTITUTE', sabotage: 'NONE', qty: q.qty, createdDay: d.day, craftedBy: L('pašeráci', 'smugglers') };
+    d.stock.push(lot);
+    const faction = c.faction;
+    const trustBefore = d.factions[faction].trust;
+    const msg = mutDeliver(d, contractId, lot.id, q.qty, true);
+    // Bought goods earn half the goodwill of your own work, and the army notices where they came from.
+    const fs = d.factions[faction];
+    fs.trust = trustBefore + (fs.trust - trustBefore) / 2;
+    if (!mod(d, 'bmSusp')) fs.suspicion = Math.min(100, fs.suspicion + SMUGGLE.suspicion);
+    const out = L(`Pašeráci dodali ${q.qty}× za ${q.cost} zl. ${msg}`, `The smugglers supplied ${q.qty}× for ${q.cost} g. ${msg}`);
+    chron(d, 'TRADE', out, 'neutral');
+    return out;
+  });
+}
+
+function mutDeliver(d: GameState, contractId: number, lotId: number, qty?: number, smuggled = false): string {
+  {
     const c = d.contracts.find((x) => x.id === contractId);
     if (!c) throw new Error(L('Zakázka nenalezena.', "Order not found."));
     if (isExposed(d, c.faction)) throw new Error(L('Frakce s vámi neobchoduje.', "The faction won't trade with you."));
     const lot = d.stock.find((l) => l.id === lotId);
     if (!lot) throw new Error(L('Šarže nenalezena.', "Batch not found."));
     if (lot.itemId !== c.itemId) throw new Error(L('Šarže neodpovídá zakázce.', "The batch doesn't match the order."));
-    if (c.minQuality === 'STANDARD' && lot.quality === 'SUBSTITUTE' && !mod(d, 'subPass'))
+    const cut = smuggled && c.minQuality === 'STANDARD' && !mod(d, 'subPass') ? SMUGGLE.standardCut : 1;
+    if (!smuggled && c.minQuality === 'STANDARD' && lot.quality === 'SUBSTITUTE' && !mod(d, 'subPass'))
       throw new Error(L('Inspektor odmítá náhražky — zakázka vyžaduje standard.', "The inspector refuses substitutes — the order requires standard quality."));
     const n = Math.min(qty ?? lot.qty, lot.qty, c.qty - c.delivered);
     if (n <= 0) throw new Error(L('Nic k dodání.', "Nothing to deliver."));
@@ -648,7 +709,7 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
       checkImmediateLoss(d);
       return msg;
     }
-    const value = Math.round(c.pricePerUnit * QUALITY_INFO[lot.quality].priceMult * n * (isMod(d, 'WAR_FEVER') ? 1.1 : 1) * (1 + mod(d, 'contractPay') + (c.express ? mod(d, 'express') : 0)) * (lot.quality === 'MASTERWORK' ? 1 + mod(d, 'mwPrice') : 1));
+    const value = Math.round(c.pricePerUnit * cut * QUALITY_INFO[lot.quality].priceMult * n * (isMod(d, 'WAR_FEVER') ? 1.1 : 1) * (1 + mod(d, 'contractPay') + (c.express ? mod(d, 'express') : 0)) * (lot.quality === 'MASTERWORK' ? 1 + mod(d, 'mwPrice') : 1));
     // Payment: gold from treasury; if the treasury cannot cover it, the rest is paid in war bonds.
     const cash = Math.max(0, Math.min(value, Math.floor(fs.treasury)));
     const inBonds = value - cash;
@@ -686,7 +747,7 @@ export function deliver(state: GameState, contractId: number, lotId: number, qty
       chron(d, 'TRADE', L(`Splněna ${c.express ? 'expresní ' : ''}zakázka pro ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`, `Completed ${c.express ? 'express ' : ''}order for ${FACTION_INFO[c.faction].short}: ${CATALOG[c.itemId].name} ×${c.qty}.`), 'good');
     }
     return msg;
-  });
+  }
 }
 
 export function acceptContract(state: GameState, contractId: number): ActionResult {

@@ -571,7 +571,14 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - Strom dovedností: panel „Jak strom funguje“ vedle stromu překážel. Panel se teď ukáže jen po klepnutí na uzel, pravidla a komba jsou pod tlačítkem „📖 Pravidla a komba“. Pravý sloupec s frontou je na stránce stromu skrytý, strom má celou šířku.
 - Klepnutí na uzel při přiblížení strom oddálilo: otevřený panel zúžil plochu a ResizeObserver volal výchozí pohled. Teď se při změně velikosti zachová zoom a pohled se jen posune o polovinu změny šířky.
 
-## 31. Nápady do budoucna
+## 31. Pašeráci jako nouzová dodávka (25. iterace)
+
+- Hráč občas nestihne vyrobit. U podepsané zakázky, na kterou není dost zboží ve skladu, je teď tlačítko „🏴 Koupit u pašeráků N× · −cena (výsledek)“. Chybějící kusy se koupí a hned dodají.
+- Zboží je **náhražka**: v boji ×0,8, na bojišti ji lze odhalit, důvěra za dodávku je jen poloviční a kupec dostane +3 podezření (s dovedností „Bez řečí“ ne). Zakázky, které chtějí standard, náhražku přijmou, ale přejímka srazí cenu o 30 %.
+- Cena = 110 % toho, co armáda zaplatí (včetně dovedností a expresu), a roste s horkostí černého trhu. Je to vždy ztráta, test to hlídá. Zachrání termín a důvěru, ale není to stroj na peníze. První verze stála 80 % a dala se z ní dělat čistá výroba zisku bez dílny.
+- Nejde to, pokud vás pašeráci nesnáší (po udání), při posledním vzdoru, u odhalené frakce a u nepodepsané zakázky.
+
+## 32. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

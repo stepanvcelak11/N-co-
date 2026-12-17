@@ -809,3 +809,26 @@ describe('opening imbalance & momentum', () => {
     expect(ok).toBeGreaterThanOrEqual(5);
   });
 });
+
+describe('pašeráci', () => {
+  it('doplní zakázku náhražkami za poplatek, s menší důvěrou a podezřením', async () => {
+    const { createInitialState, smuggleQuote, smuggleDeliver, acceptContract } = await import('../simulation');
+    let s = createInitialState(11);
+    s.gold = 20000;
+    const c = s.contracts[0];
+    expect(smuggleQuote(s, c.id).reason).toBeTruthy(); // unsigned
+    s = acceptContract(s, c.id).state;
+    const q = smuggleQuote(s, c.id);
+    expect(q.reason).toBeUndefined();
+    expect(q.cost).toBeGreaterThan(0);
+    expect(q.cost).toBeGreaterThan(q.pay); // an emergency, never a money machine
+    const susp = s.factions[c.faction].suspicion;
+    const gold = s.gold;
+    const r = smuggleDeliver(s, c.id);
+    expect(r.ok).toBe(true);
+    expect(r.state.contracts.find((x) => x.id === c.id)).toBeUndefined();
+    expect(r.state.factions[c.faction].suspicion).toBeGreaterThan(susp);
+    expect(r.state.arsenal.some((a) => a.quality === 'SUBSTITUTE' && a.owner === c.faction)).toBe(true);
+    expect(Math.abs(r.state.gold - gold - (q.pay - q.cost))).toBeLessThanOrEqual(q.pay * 0.15);
+  });
+});
