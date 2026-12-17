@@ -86,7 +86,7 @@ function LabourerCard({ game }: { game: GameState }) {
   const accent = '#9fb4c8';
   if (!l.hired) {
     return (
-      <div data-tut="labourer" className="mb-1.5 flex items-center gap-1.5 rounded border border-dashed px-1.5 py-1 text-[11px]" style={{ borderColor: `${accent}66`, background: `${accent}0d` }}>
+      <div data-tut="labourer" className="mb-1.5 flex items-center gap-1.5 rounded border border-dashed px-1.5 py-1 text-[11px] tab:py-2 tab:text-sm" style={{ borderColor: `${accent}66`, background: `${accent}0d` }}>
         <span className="text-lg" aria-hidden>
           🧺
         </span>
@@ -109,7 +109,7 @@ function LabourerCard({ game }: { game: GameState }) {
     ? `${L('Den', 'Day')} ${last.day}: ${last.bought.length ? last.bought.map((b) => `${RESOURCE_INFO[b.res].name} ×${b.qty}`).join(', ') + L(` za ${fmt(spent)} zl.`, ` for ${fmt(spent)} g.`) : L('nic nekupoval.', 'bought nothing.')}${last.skipped.length ? L(` Vynechal: ${last.skipped.join(', ')}.`, ` Skipped: ${last.skipped.join(', ')}.`) : ''}`
     : L('Zatím nenakupoval.', 'No purchases yet.');
   return (
-    <div data-tut="labourer" className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded border px-1.5 py-1 text-[11px]" style={{ borderColor: `${accent}66`, background: `${accent}0d`, boxShadow: `inset 3px 0 0 ${accent}` }}>
+    <div data-tut="labourer" className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded border px-1.5 py-1 text-[11px] tab:py-2 tab:text-sm" style={{ borderColor: `${accent}66`, background: `${accent}0d`, boxShadow: `inset 3px 0 0 ${accent}` }}>
       <span className="text-lg" aria-hidden title={lastText}>
         🧺
       </span>
@@ -166,10 +166,10 @@ function Market({ game }: { game: GameState }) {
         </span>
       }
       className="min-h-0"
-      bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2"
+      bodyClass="flex min-h-0 flex-col overflow-y-auto p-1.5 tab:p-2"
     >
       <LabourerCard game={game} />
-      <ul data-tut="market" className="space-y-1">
+      <ul data-tut="market" className="flex flex-1 flex-col gap-1 tab:gap-1.5">
         {RESOURCES.map((r) => {
           const info = RESOURCE_INFO[r];
           const c = RESOURCE_COLOR[r];
@@ -178,16 +178,16 @@ function Market({ game }: { game: GameState }) {
           const change = ((game.prices[r] - prev) / prev) * 100;
           const vsBase = game.prices[r] / info.basePrice;
           return (
-            <li key={r} className="rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1" style={{ boxShadow: `inset 3px 0 0 ${c}` }}>
+            <li key={r} className="flex max-h-[150px] flex-1 flex-col justify-center gap-1 rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 tab:gap-2 tab:px-2.5" style={{ boxShadow: `inset 3px 0 0 ${c}` }}>
               <div className="flex items-center gap-1.5">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded" style={{ background: `${c}22` }} title={info.name}>
-                  <ResourceIcon id={r} size={22} />
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded tab:h-10 tab:w-10" style={{ background: `${c}22` }} title={info.name}>
+                  <ResourceIcon id={r} size={28} />
                 </span>
-                <span className="w-14 truncate text-xs font-semibold tab:w-16" style={{ color: c }}>
+                <span className="w-14 truncate text-xs font-semibold tab:w-20 tab:text-base" style={{ color: c }}>
                   {info.name}
                 </span>
-                <span className="flex items-center gap-0.5 font-mono text-sm font-semibold text-parchment">
-                  <Coin size={12} />
+                <span className="flex items-center gap-0.5 font-mono text-sm font-semibold text-parchment tab:text-lg">
+                  <Coin size={14} />
                   {game.prices[r]}
                 </span>
                 <Pill kind={change > 0.5 ? 'bad' : change < -0.5 ? 'good' : 'muted'} title={L('Změna ceny od včerejška', 'Price change since yesterday')}>
@@ -197,14 +197,14 @@ function Market({ game }: { game: GameState }) {
                 {vsBase > 1.3 && <Pill kind="warn" title={L('Výrazně nad běžnou cenou', 'Well above the usual price')}>{L('drahé', 'dear')}</Pill>}
                 {vsBase < 0.9 && <Pill kind="good" title={L('Pod běžnou cenou', 'Below the usual price')}>{L('levné', 'cheap')}</Pill>}
                 <span className="ml-auto hidden sm:block">
-                  <Sparkline data={hist} width={64} height={20} color={c} />
+                  <Sparkline data={hist} width={96} height={28} color={c} />
                 </span>
                 <SiteLine game={game} r={r} />
               </div>
-              <div className="mt-1 flex items-center gap-1">
-                <span className="mr-auto flex min-w-0 items-center gap-1 text-[11px]" title={L('Zásoba ve skladu', 'Stock in the warehouse')}>
+              <div className="flex items-center gap-1">
+                <span className="mr-auto flex min-w-0 items-center gap-1 text-[11px] tab:text-sm" title={L('Zásoba ve skladu', 'Stock in the warehouse')}>
                   <span aria-hidden>📦</span>
-                  <span className="relative h-2 w-10 overflow-hidden rounded-full tab:w-16" style={{ background: `${c}22` }}>
+                  <span className="relative h-2 w-10 overflow-hidden rounded-full tab:h-2.5 tab:w-28" style={{ background: `${c}22` }}>
                     <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (game.materials[r] / 30) * 100)}%`, background: game.materials[r] < 3 ? '#ffae3d' : c }} />
                   </span>
                   <span className="font-mono font-semibold text-parchment">{game.materials[r]}</span>
@@ -248,6 +248,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
   const wc = WORKSHOP_COLOR[m.specialty];
   const lc = loyaltyColor(m.loyalty);
   const wname = WORKSHOP_INFO[m.specialty].name;
+  const wideScreen = typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px)').matches;
   const action = hired ? (
     <>
       <Btn small variant="brass" onClick={() => run((s) => payBonus(s, m.id), 'coins')} disabled={game.gold < 150} title={L('Prémie 150 zl. zvedne loajalitu', 'A 150 g bonus raises loyalty')}>
@@ -283,10 +284,10 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
     })()
   );
   return (
-    <li className="rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${wc}` }} title={m.bio}>
-      <div className="flex items-center gap-1.5 pl-0.5">
+    <li className="flex max-h-[120px] flex-1 flex-col justify-center rounded border border-slate-edge bg-slate-raised/40 px-1.5 py-1 text-[11px] tab:px-2.5 tab:text-sm" style={{ boxShadow: `inset 3px 0 0 ${wc}` }} title={m.bio}>
+      <div className="flex items-center gap-1.5 pl-0.5 tab:gap-2.5">
         <div className="relative shrink-0">
-          <MasterAvatar m={m} size={30} />
+          <MasterAvatar m={m} size={wideScreen ? 44 : 30} />
           <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border border-coal" style={{ background: wc }} title={wname}>
             <WorkshopIcon id={m.specialty} size={11} />
           </span>
@@ -294,7 +295,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <span className="truncate font-semibold text-parchment">{m.name}</span>
-            <span className="shrink-0 truncate text-[10px]" style={{ color: wc }}>
+            <span className="shrink-0 truncate text-[10px] tab:text-xs" style={{ color: wc }}>
               {wname}
             </span>
           </div>
@@ -311,6 +312,9 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
             <Pill kind="info" title={L('Šance zkrátit výrobu o den', 'Chance to cut production by a day')}>
               ⚡{Math.round(m.speedBonus * 100)}%
             </Pill>
+            <span className="font-mono text-[10px] tab:hidden" style={{ color: lc }} title={L('Loajalita', 'Loyalty')}>
+              ❤{Math.round(m.loyalty)}
+            </span>
             {hired && m.loyalty < 25 && (
               <Pill kind="bad" solid title={L('Pod 15 loajality mistr uteče a prozradí vás', 'Below 15 loyalty the master flees and gives you away')}>
                 ⚠
@@ -318,12 +322,12 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
             )}
           </div>
         </div>
-        <div className="hidden w-16 shrink-0 sm:block" title={L(`Loajalita ${Math.round(m.loyalty)}`, `Loyalty ${Math.round(m.loyalty)}`)}>
+        <div className="hidden w-20 shrink-0 tab:block tab:w-28" title={L(`Loajalita ${Math.round(m.loyalty)}`, `Loyalty ${Math.round(m.loyalty)}`)}>
           <div className="flex justify-between text-[10px] text-ash">
             <span>❤</span>
             <span className="font-mono text-parchment">{Math.round(m.loyalty)}</span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[#0f0905]">
+          <div className="h-1.5 overflow-hidden rounded-full bg-[#0f0905] tab:h-2">
             <div className="h-full" style={{ width: `${m.loyalty}%`, background: lc }} />
           </div>
         </div>
@@ -387,8 +391,8 @@ function Staff({ game }: { game: GameState }) {
   const wages = game.masters.reduce((a, m) => a + m.dailyWage, 0);
   const vacant = (Object.keys(WORKSHOP_INFO) as WorkshopId[]).filter((id) => !game.workshops[id].masterId);
   return (
-    <div data-tut="staff" className="space-y-1.5">
-      <div>
+    <div data-tut="staff" className="flex min-h-full flex-col gap-1.5">
+      <div className="flex flex-col" style={{ flexGrow: Math.max(1, game.masters.length) }}>
         <StaffHead
           icon="👷"
           color="#ff8f3a"
@@ -401,7 +405,7 @@ function Staff({ game }: { game: GameState }) {
           {L('Mistři', 'Masters')} {game.masters.length}/4 · <Coin size={9} /> {wages}
           {L('/den', '/day')}
         </StaffHead>
-        {game.masters.length ? <ul className="space-y-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>{L('Žádní mistři — najměte je níže.', 'No masters — hire them below.')}</Empty>}
+        {game.masters.length ? <ul className="flex flex-1 flex-col gap-1">{game.masters.map((m) => <MasterRow key={m.id} m={m} hired game={game} />)}</ul> : <Empty>{L('Žádní mistři — najměte je níže.', 'No masters — hire them below.')}</Empty>}
         {vacant.length > 0 && (
           <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-ash">
             {L('Volno:', 'Vacant:')}
@@ -414,9 +418,9 @@ function Staff({ game }: { game: GameState }) {
           </div>
         )}
       </div>
-      <div>
+      <div className="flex flex-col" style={{ flexGrow: Math.max(1, game.masterPool.length) }}>
         <StaffHead icon="🍺" color="#e8b04a">{L('Hostinec — uchazeči', 'Tavern — applicants')}</StaffHead>
-        {game.masterPool.length ? <ul className="space-y-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>{L('Nikdo nečeká.', 'Nobody is waiting.')}</Empty>}
+        {game.masterPool.length ? <ul className="flex flex-1 flex-col gap-1">{game.masterPool.map((m) => <MasterRow key={m.id} m={m} hired={false} game={game} />)}</ul> : <Empty>{L('Nikdo nečeká.', 'Nobody is waiting.')}</Empty>}
       </div>
       <Guards game={game} />
     </div>
@@ -691,7 +695,7 @@ export function ManagementView() {
       <Panel
         title={tab === 'staff' ? L('Personál', "Staff") : tab === 'ledger' ? L('Účetní rozvaha', "Balance sheet") : L('Kronika války', "War chronicle")}
         className="min-h-0"
-        bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2"
+        bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2 [&>*]:min-h-full"
         right={
           <Seg
             className="!w-auto"

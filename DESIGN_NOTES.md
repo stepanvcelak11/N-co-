@@ -447,7 +447,7 @@ Obě starší mapy (`map.tsx` a `portraitMap.tsx`) jsou smazané. Nahradila je j
 
 - **Výška aplikace** se bere ze skutečně viditelného okna (`--app-h` z `visualViewport`). Na některých tabletech s Androidem počítalo `100dvh` i stavový řádek, takže spodek každé obrazovky byl uříznutý.
 - **Telefon:** mapa vyplní celou výšku pod horní lištou.
-- **Správa se vejde bez posouvání.**
+- **Správa se vejde bez posouvání a vyplní celou výšku.** Řádky trhu i personálu se rozprostřou (`flex-1`, se stropem výšky) a na tabletu mají větší ikony, ceny, portréty a pruhy.
   - Každá surovina na trhu má dva řádky:
     - ikona, cena, změna, graf a vlastní zdroj jako jedno tlačítko;
     - sklad, cíl nádeníka a nákup/výkup.
