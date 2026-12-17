@@ -29,7 +29,7 @@ export function TownSellButtons({ game, lot: l }: { game: GameState; lot: Lot })
                           : L('Lehčí váha a náhražka za standard: +35 % peněz, ale pověst klesá a každý další podvod je riskantnější.', 'Light weight and substitutes passed off as standard: +35 % money, but your name drops and every further cheat is riskier.')
                       }
                     >
-                      🤥 {L('Šidit', 'Cheat')} · {fmt(townQuote(game, l, true))} <span className="ml-0.5 font-mono text-[9px]">🔍{Math.round(cheatRisk(game, l) * 100)}%</span>
+                      🤥 {L('Šidit', 'Cheat')} · {fmt(townQuote(game, l, true))} <span className="ml-0.5 font-mono text-[10px]">🔍{Math.round(cheatRisk(game, l) * 100)}%</span>
                     </Btn>
                   </>
                 ) : (

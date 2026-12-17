@@ -66,13 +66,13 @@ export function TitleScreen() {
               <p className="mt-1 font-display text-[13px] italic text-parchment/90 drop-shadow tab:mt-2 tab:text-lg">{L('Kujte zbraně oběma stranám. Nedovolte nikomu vyhrát.', 'Forge weapons for both sides. Let no one win.')}</p>
             </div>
           </div>
-          <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-parchment/80 drop-shadow tab:block">
+          <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-parchment/95 drop-shadow tab:block">
             {L('Železný Brod stojí na mostě mezi Severním impériem a Svobodnou aliancí. Vaše manufaktura U Kovadliny živí obě armády. Válka však nikdy nezačíná vyrovnaně: jedna strana má navrch, a pokud padne hlavní město, padne i vaše neutralita.', 'Ironford stands on the bridge between the Northern Empire and the Free Alliance. Your Anvil manufactory feeds both armies. But the war never starts even: one side has the upper hand, and if a capital falls, your neutrality falls with it.')}
           </p>
         </div>
 
         <div className="flex w-[min(46vw,360px)] shrink-0 flex-col justify-center tab:w-[380px]">
-          <div className="max-h-full overflow-y-auto rounded-lg border border-brass/40 bg-[#0c1019]/90 p-2 shadow-2xl shadow-black tab:p-3">
+          <div className="max-h-full overflow-y-auto wood rounded border-2 border-[#8a6a3a] p-2 shadow-2xl shadow-black tab:p-3">
             {panel === 'menu' && (
               <div className="space-y-1.5">
                 {canContinue && (
@@ -192,7 +192,7 @@ function TipCard() {
         {tip.icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[9px] font-semibold uppercase tracking-wider" style={{ color: tip.color }}>
+        <span className="block text-[10px] font-semibold uppercase tracking-wider" style={{ color: tip.color }}>
           {L('Rada', 'Tip')} · {(i % TIPS.length) + 1}/{TIPS.length} <span className="font-normal normal-case text-ash">— {L('klepněte pro další', 'tap for the next one')}</span>
         </span>
         <span className="block text-[11px] leading-snug text-parchment/90 tab:text-xs">{tip.text}</span>

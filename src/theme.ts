@@ -6,7 +6,7 @@ import type { ChronicleKind, Resource, WorkshopId } from './engine/types';
 import type { ViewId } from './store/gameStore';
 
 export const SECTION: Record<ViewId, { color: string; tint: string; name: string }> = {
-  map: { color: '#4fb3ff', tint: '#4fb3ff1a', name: L('Mapa', 'Map') },
+  map: { color: '#e8b04a', tint: '#e8b04a1a', name: L('Mapa', 'Map') },
   workshop: { color: '#ff8f3a', tint: '#ff8f3a1a', name: L('Manufaktura', 'Manufactory') },
   diplomacy: { color: '#c08cff', tint: '#c08cff1a', name: L('Audienční síň', 'Audience Hall') },
   management: { color: '#46d690', tint: '#46d6901a', name: L('Správa', 'Management') },
@@ -22,7 +22,7 @@ export const RESOURCE_COLOR: Record<Resource, string> = {
 };
 
 /** Semantic status colours (good / warning / danger / info). */
-export const STATUS = { good: '#3fd68f', warn: '#ffae3d', bad: '#ff5f4f', info: '#4fb3ff', muted: '#9ba4b8' } as const;
+export const STATUS = { good: '#3fd68f', warn: '#ffae3d', bad: '#ff5f4f', info: '#6fa8d6', muted: '#d2be96' } as const;
 export type StatusKind = keyof typeof STATUS;
 
 /** Accent of the section currently on screen; panels pick it up automatically. */
@@ -37,7 +37,7 @@ export const WORKSHOP_COLOR: Record<WorkshopId, string> = {
 };
 
 /** Attack vs. defence are shown in two fixed colours across the whole game. */
-export const ROLE_COLOR = { ATTACK: '#ef6a52', DEFENSE: '#4fb3ff' } as const;
+export const ROLE_COLOR = { ATTACK: '#ef6a52', DEFENSE: '#6fa8d6' } as const;
 
 /** Chronicle entry kinds: one icon and colour everywhere (kronika, zápisník, ranní hlášení). */
 export const KIND_STYLE: Record<ChronicleKind, { icon: string; color: string }> = {
@@ -46,5 +46,5 @@ export const KIND_STYLE: Record<ChronicleKind, { icon: string; color: string }> 
   FINANCE: { icon: '🏦', color: '#ffcc4d' },
   WORKSHOP: { icon: '⚒', color: '#ff8f3a' },
   INTRIGUE: { icon: '🕯', color: '#c08cff' },
-  EVENT: { icon: '📜', color: '#4fb3ff' },
+  EVENT: { icon: '📜', color: '#6fa8d6' },
 };

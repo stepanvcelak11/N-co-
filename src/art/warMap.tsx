@@ -322,7 +322,7 @@ export function WarMap({
   const portrait = orient === 'portrait';
   // viewBox units per CSS pixel; the HUD band keeps a fixed pixel height.
   const narrow = portrait && size.w > 0 && size.w < 480;
-  const bandPx = portrait ? (narrow ? 96 : 74) : 46;
+  const bandPx = portrait ? (narrow ? 96 : 74) : 58;
   const unit = portrait ? A / Math.max(200, (size.h || 760) - bandPx) : A / Math.max(300, size.w || 800);
   const band = Math.round(bandPx * unit);
   // Upright, the map is as wide as the box allows; lying, it has a fixed depth.

@@ -24,12 +24,12 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
               {mod.name}
             </b>
           </div>
-          <p className={cx('leading-snug text-parchment/80', compact && 'line-clamp-2')}>{mod.text}</p>
+          <p className={cx('leading-snug text-parchment/95', compact && 'line-clamp-2')}>{mod.text}</p>
         </div>
       </div>
       {goals.length > 0 && (
         <>
-          <div className="mt-1.5 flex items-center gap-1.5 text-[9px] uppercase tracking-[0.14em] text-ash">
+          <div className="mt-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-ash">
             <span aria-hidden>🎯</span>
             <span>{L('Úkoly', 'Goals')}</span>
             <span className="h-px flex-1 bg-slate-edge" />
@@ -40,7 +40,7 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
                 const p = Math.min(g.target, goalProgress(game, g));
                 const done = g.done || p >= g.target;
                 return (
-                  <span key={i} title={`${goalText(g)} · ${rewardText(g)}`} className="flex items-center gap-1 rounded-full py-0.5 pl-1 pr-1.5" style={{ background: done ? '#3fd68f22' : '#0c1019', boxShadow: `inset 0 0 0 1px ${done ? '#3fd68f77' : '#2f3b55'}` }}>
+                  <span key={i} title={`${goalText(g)} · ${rewardText(g)}`} className="flex items-center gap-1 rounded-full py-0.5 pl-1 pr-1.5" style={{ background: done ? '#3fd68f22' : '#1a1009', boxShadow: `inset 0 0 0 1px ${done ? '#3fd68f77' : '#6b4e2c'}` }}>
                     <span aria-hidden>{done ? '✅' : GOAL_INFO[g.kind].icon}</span>
                     {g.target > 1 && <span className="font-mono text-[10px] text-ash">{p}/{g.target}</span>}
                     <span className="font-mono text-[10px] font-semibold" style={{ color: done ? '#7fe0ad' : '#ffcc4d' }}>
@@ -59,8 +59,8 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
                 <li
                   key={i}
                   title={`→ ${GOAL_INFO[g.kind].where} · ${L('odměna se vyplácí večer', 'rewards are paid in the evening')}`}
-                  className={cx('flex items-center gap-1.5 rounded px-1.5', compact ? 'py-0.5' : 'py-1', done ? 'bg-[#3fd68f22]' : 'bg-[#0c1019]/80')}
-                  style={{ boxShadow: done ? 'inset 0 0 0 1px #3fd68f77' : 'inset 0 0 0 1px #2f3b55' }}
+                  className={cx('flex items-center gap-1.5 rounded px-1.5', compact ? 'py-0.5' : 'py-1', done ? 'bg-[#3fd68f22]' : 'bg-[#1a1009]/80')}
+                  style={{ boxShadow: done ? 'inset 0 0 0 1px #3fd68f77' : 'inset 0 0 0 1px #6b4e2c' }}
                 >
                   <span className="w-5 shrink-0 text-center text-sm" aria-hidden>
                     {done ? '✅' : GOAL_INFO[g.kind].icon}
@@ -73,7 +73,7 @@ export function DayCard({ game, compact }: { game: GameState; compact?: boolean 
                       {p}/{g.target}
                     </span>
                   )}
-                  <span className="shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold tab:text-[10px]" style={{ background: done ? '#3fd68f33' : '#e8b04a26', color: done ? '#7fe0ad' : '#ffcc4d' }}>
+                  <span className="shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tab:text-[10px]" style={{ background: done ? '#3fd68f33' : '#e8b04a26', color: done ? '#7fe0ad' : '#ffcc4d' }}>
                     {rewardText(g)}
                   </span>
                 </li>

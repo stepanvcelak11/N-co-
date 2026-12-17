@@ -46,8 +46,8 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
     <div
       className={cx('flex flex-col rounded border p-1.5 text-[10px] tab:text-[11px]', st === 'locked' && 'opacity-55')}
       style={{
-        borderColor: st === 'researching' ? `${STATUS.info}aa` : st === 'available' ? `${wc}88` : '#2f3b55',
-        background: st === 'known' ? `${wc}12` : st === 'researching' ? `${STATUS.info}14` : '#12151b',
+        borderColor: st === 'researching' ? `${STATUS.info}aa` : st === 'available' ? `${wc}88` : '#6b4e2c',
+        background: st === 'known' ? `${wc}12` : st === 'researching' ? `${STATUS.info}14` : '#22160c',
         boxShadow: `inset 3px 0 0 ${wc}`,
       }}
     >
@@ -57,7 +57,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
             <ItemIcon id={id} size={18} />
           </Ring>
         ) : (
-          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#0c1019]', st === 'locked' && 'grayscale')}>
+          <span className={cx('grid h-[34px] w-[34px] shrink-0 place-items-center rounded border border-slate-edge bg-[#1a1009]', st === 'locked' && 'grayscale')}>
             <ItemIcon id={id} size={24} />
           </span>
         )}
@@ -122,7 +122,7 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
   const total = TECH.length;
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded border border-slate-edge bg-[#0c1019] p-1.5 text-[10px] text-ash tab:text-[11px]">
+      <div className="flex items-center gap-2 rounded border border-slate-edge bg-[#1a1009] p-1.5 text-[10px] text-ash tab:text-[11px]">
         <Ring value={known} max={total} size={38} color="#ffcc4d">
           <span className="font-mono text-[10px] text-parchment">
             {known}/{total}

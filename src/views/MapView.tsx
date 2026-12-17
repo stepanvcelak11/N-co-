@@ -18,7 +18,7 @@ import { ItemIcon, WeatherIcon, Coin } from '../art/icons';
 import { InfoTip, Panel, Pill, Tag, cx, fmt } from '../components/ui';
 import { L } from '../i18n';
 
-const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#dc4a3b' : o === 'ALLIANCE' ? '#2ea67d' : '#9ba4b8');
+const ownerColor = (o: Faction | null) => (o === 'EMPIRE' ? '#ee5f4c' : o === 'ALLIANCE' ? '#34b98b' : '#d2be96');
 
 export function ReportLines({ report, max }: { report: BattleReport; max?: number }) {
   return (
@@ -143,7 +143,7 @@ export function MapView() {
                     {report.outcome && <Tag color="#f08a24">{report.outcome === 'CAPTURED' ? L('Uzel dobyt', 'Node captured') : report.outcome === 'REPELLED' ? L('Útok odražen', 'Attack repelled') : 'Pat'}</Tag>}
                   </div>
                   {report.forces && (
-                    <div className="mb-2 rounded border border-slate-edge bg-[#0c1019] p-1.5">
+                    <div className="mb-2 rounded border border-slate-edge bg-[#1a1009] p-1.5">
                       <ForceBars report={report} />
                     </div>
                   )}
@@ -160,7 +160,7 @@ export function MapView() {
                 {sel.stages.map((st, i) => (
                   <span key={i} className="flex items-center gap-1">
                     {i > 0 && <span className="text-ash">›</span>}
-                    <span className="rounded-sm border border-slate-edge bg-[#0c1019] px-1.5 py-0.5 text-[10px]">{STAGE_INFO[st].name}</span>
+                    <span className="rounded-sm border border-slate-edge bg-[#1a1009] px-1.5 py-0.5 text-[10px]">{STAGE_INFO[st].name}</span>
                   </span>
                 ))}
               </div>
@@ -194,7 +194,7 @@ export function MapView() {
               const done = op.regroupDays === 0 && i < op.stageIndex;
               const now = op.regroupDays === 0 && i === op.stageIndex;
               return (
-                <span key={i} className={cx('rounded-sm border px-1.5 py-0.5 text-[10px] tab:text-[11px]', now ? 'border-brass bg-brass/15 text-brass' : done ? 'border-slate-edge text-ash line-through' : 'border-slate-edge text-parchment/80')}>
+                <span key={i} className={cx('rounded-sm border px-1.5 py-0.5 text-[10px] tab:text-[11px]', now ? 'border-brass bg-brass/15 text-brass' : done ? 'border-slate-edge text-ash line-through' : 'border-slate-edge text-parchment/95')}>
                   {i + 1}. {STAGE_INFO[s].name}
                 </span>
               );
@@ -280,13 +280,13 @@ function ForecastBlock({ att, def, attacker }: { att: number; def: number; attac
         </span>
         <span className="font-mono text-parchment">{fmt(v)}</span>
       </div>
-      <div className="h-3 overflow-hidden rounded-full bg-[#0a0c0f] ring-1 ring-slate-edge">
+      <div className="h-3 overflow-hidden rounded-full bg-[#0f0905] ring-1 ring-slate-edge">
         <div className="h-full rounded-full" style={{ width: `${(v / max) * 100}%`, background: CHART[f] }} />
       </div>
     </div>
   );
   return (
-    <div className="space-y-1.5 rounded border border-slate-edge bg-[#0c1019] p-2">
+    <div className="space-y-1.5 rounded border border-slate-edge bg-[#1a1009] p-2">
       <div className="text-[10px] uppercase tracking-widest text-ash">
         {L('Předpověď střetu', 'Clash forecast')}
         <InfoTip>{L('Počítá se s vojskem, morálkou, hybností a zbraněmi, které strany už mají. Vaše dodávky pruhy posunou.', 'Counts troops, morale, momentum and the weapons the sides already have. Your deliveries move the bars.')}</InfoTip>

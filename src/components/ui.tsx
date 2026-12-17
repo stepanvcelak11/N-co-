@@ -13,12 +13,12 @@ export function Panel({ title, right, children, className, bodyClass, accent, ic
   const a = accent ?? section ?? '#e8b04a';
   return (
     <section
-      className={cx('flex min-h-0 flex-col rounded-md border border-slate-edge bg-slate-panel', className)}
-      style={{ borderTopColor: a, borderTopWidth: 3, backgroundImage: `linear-gradient(180deg, ${a}12, transparent 140px)`, boxShadow: `0 0 0 1px ${a}14, 0 6px 18px -10px ${a}55` }}
+      className={cx('wood flex min-h-0 flex-col rounded border border-[#6b4e2c]', className)}
+      style={{ boxShadow: `inset 0 0 0 1px #00000066, inset 0 0 0 3px #3a2817, 0 0 0 1px #0d0804, 0 8px 18px -10px #000` }}
     >
       {title !== undefined && (
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-edge px-2 py-1 tab:px-3 tab:py-1.5" style={{ background: `linear-gradient(90deg, ${a}45, ${a}14 60%, transparent)`, borderBottomColor: `${a}40` }}>
-          <h2 className="flex min-w-0 items-center gap-1.5 truncate font-display text-[11px] font-semibold uppercase tracking-[0.14em] tab:text-xs" style={{ color: a, textShadow: `0 0 10px ${a}66` }}>
+        <header className="wood-band flex shrink-0 items-center justify-between gap-2 rounded-t-[3px] px-2 py-1 tab:px-3 tab:py-1.5" style={{ boxShadow: `inset 0 -2px 0 #8a6a3a, inset 3px 0 0 ${a}` }}>
+          <h2 className="flex min-w-0 items-center gap-1.5 truncate font-display text-[13px] font-bold tracking-wide tab:text-[15px]" style={{ color: '#f2c96b' }}>
             {icon && <span className="shrink-0 text-sm leading-none">{icon}</span>}
             <span className="truncate">{title}</span>
           </h2>
@@ -33,7 +33,7 @@ export function Panel({ title, right, children, className, bodyClass, accent, ic
 type BtnVariant = 'brass' | 'ghost' | 'danger' | 'empire' | 'alliance' | 'warn';
 const btnStyles: Record<BtnVariant, string> = {
   brass: 'bg-brass/90 text-coal hover:bg-brass border-brass font-semibold',
-  ghost: 'bg-slate-raised text-parchment hover:bg-[#252a35] border-slate-edge',
+  ghost: 'bg-slate-raised text-parchment hover:bg-[#4a3420] border-slate-edge',
   danger: 'bg-empire/20 text-[#f0a69c] hover:bg-empire/35 border-empire/60',
   empire: 'bg-empire/25 text-[#f3c0b8] hover:bg-empire/40 border-empire/70',
   alliance: 'bg-alliance/25 text-[#b5e6d1] hover:bg-alliance/40 border-alliance/70',
@@ -48,7 +48,7 @@ export function Btn({ children, onClick, variant = 'ghost', disabled, className,
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'inline-flex select-none items-center justify-center gap-1 rounded border transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex select-none items-center justify-center gap-1 rounded border transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55',
         small ? 'min-h-[30px] px-2 text-[11px] tab:min-h-[30px]' : 'min-h-[40px] px-2.5 text-xs tab:min-h-[36px] tab:text-[13px]',
         btnStyles[variant],
         className,
@@ -69,16 +69,16 @@ export function Meter({ value, max = 100, color, label, right, thin }: { value: 
           <span className="font-mono text-parchment">{right}</span>
         </div>
       )}
-      <div className={cx('w-full overflow-hidden rounded-sm bg-[#0a0c0f] ring-1 ring-slate-edge', thin ? 'h-1' : 'h-1.5 tab:h-2')}>
+      <div className={cx('w-full overflow-hidden rounded-sm bg-[#0f0905] ring-1 ring-slate-edge', thin ? 'h-1' : 'h-1.5 tab:h-2')}>
         <div className="h-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
       </div>
     </div>
   );
 }
 
-export function Tag({ children, color = '#9ba4b8', title }: { children: ReactNode; color?: string; title?: string }) {
+export function Tag({ children, color = '#d2be96', title }: { children: ReactNode; color?: string; title?: string }) {
   return (
-    <span title={title} className="inline-flex items-center whitespace-nowrap rounded-sm border px-1 py-px text-[9px] uppercase leading-tight tracking-wide tab:text-[10px]" style={{ color, borderColor: `${color}66`, background: `${color}14` }}>
+    <span title={title} className="inline-flex items-center whitespace-nowrap rounded-sm border px-1 py-px text-[10px] uppercase leading-tight tracking-wide tab:text-[10px]" style={{ color, borderColor: `${color}66`, background: `${color}14` }}>
       {children}
     </span>
   );
@@ -117,7 +117,7 @@ export function Sparkline({ data, width = 80, height = 22, color = '#e8b04a' }: 
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible" aria-hidden>
       <path d={`${d} L${last[0]},${height} L2,${height} Z`} fill={color} opacity={0.08} />
       <path d={d} fill="none" stroke={color} strokeWidth={1.4} strokeLinejoin="round" />
-      <circle cx={last[0]} cy={last[1]} r={2.2} fill={rising ? '#f08a24' : '#2ea67d'} />
+      <circle cx={last[0]} cy={last[1]} r={2.2} fill={rising ? '#f08a24' : '#34b98b'} />
     </svg>
   );
 }
@@ -132,7 +132,7 @@ export function Modal({ children, onClose, wide, z = 'z-40' }: { children: React
       <div
         role="dialog"
         aria-modal="true"
-        className={cx('flex max-h-full w-full flex-col overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl shadow-black', wide ? 'max-w-4xl' : 'max-w-2xl')}
+        className={cx('wood flex max-h-full w-full flex-col overflow-hidden rounded border-2 border-[#8a6a3a] shadow-2xl shadow-black ring-1 ring-black', wide ? 'max-w-4xl' : 'max-w-2xl')}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
@@ -148,7 +148,7 @@ export function Pill({ kind = 'info', color, children, title, solid }: { kind?: 
     <span
       title={title}
       className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-px font-mono text-[10px] font-semibold leading-tight tab:text-[11px]"
-      style={solid ? { background: c, color: '#0a0d13' } : { color: c, background: `${c}22`, boxShadow: `inset 0 0 0 1px ${c}55` }}
+      style={solid ? { background: c, color: '#120b06' } : { color: c, background: `${c}22`, boxShadow: `inset 0 0 0 1px ${c}55` }}
     >
       {children}
     </span>
@@ -182,7 +182,7 @@ export function InfoTip({ children, label, className }: { children: ReactNode; l
       >
         ⓘ{label && <span className="font-normal">{label}</span>}
       </button>
-      {open && <span className="mt-1 block rounded border border-slate-edge bg-[#0c1019] px-1.5 py-1 text-[10px] leading-snug text-ash tab:text-[11px]">{children}</span>}
+      {open && <span className="mt-1 block rounded border border-slate-edge bg-[#1a1009] px-1.5 py-1 text-[10px] leading-snug text-ash tab:text-[11px]">{children}</span>}
     </span>
   );
 }

@@ -6,7 +6,7 @@ import { L } from '../i18n';
 const GROUPS: { title: string; color: string; keys: [string, string][] }[] = [
   {
     title: L('Sekce', "Sections"),
-    color: '#4fb3ff',
+    color: '#6fa8d6',
     keys: [
       ['1', `${SECTION.map.name}`],
       ['2', `${SECTION.workshop.name}`],
@@ -41,7 +41,7 @@ export function KeyHelp() {
   if (!show) return null;
   return (
     <Modal onClose={() => setShow(false)} z="z-[70]">
-      <div className="flex items-center border-b border-slate-edge bg-[#12151b] px-3 py-2">
+      <div className="flex items-center border-b border-slate-edge bg-[#22160c] px-3 py-2">
         <span className="flex-1 font-display text-brass">{L('⌨ Klávesové zkratky', "⌨ Keyboard shortcuts")}</span>
         <button type="button" className="grid h-8 w-8 place-items-center text-ash hover:text-parchment" onClick={() => setShow(false)} title={L("Zavřít (Esc)", "Close (Esc)")} aria-label={L("Zavřít", "Close")}>
           ✕
@@ -59,7 +59,7 @@ export function KeyHelp() {
                   <kbd className="min-w-[28px] rounded border border-b-2 px-1.5 py-0.5 text-center font-mono text-[10px] text-parchment" style={{ borderColor: `${g.color}88`, background: `${g.color}14` }}>
                     {k}
                   </kbd>
-                  <span className="text-parchment/85">{d}</span>
+                  <span className="text-parchment/95">{d}</span>
                 </li>
               ))}
             </ul>

@@ -240,7 +240,7 @@ const FIRST_F = ['Matylda', 'Dorota', 'Eliška', 'Jitka', 'Ludmila', 'Marta', 'A
 /** [masculine, feminine] surname forms. */
 const LAST: [string, string][] = [
   ['Kladivo', 'Kladivová'],
-  ['z Brodu', 'z Brodu'],
+  [L('z Brodu', 'of Ironford'), L('z Brodu', 'of Ironford')],
   ['Rezáč', 'Rezáčová'],
   ['Sirný', 'Sirná'],
   ['Tesla', 'Teslová'],
@@ -250,7 +250,7 @@ const LAST: [string, string][] = [
   ['Kovanda', 'Kovandová'],
   ['Pražák', 'Pražáková'],
   ['Holeček', 'Holečková'],
-  ['z Přístavu', 'z Přístavu'],
+  [L('z Přístavu', 'of the Harbour'), L('z Přístavu', 'of the Harbour')],
   ['Šmíd', 'Šmídová'],
   ['Severka', 'Severková'],
   ['Brousil', 'Brousilová'],

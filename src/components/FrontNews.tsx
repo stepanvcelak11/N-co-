@@ -11,7 +11,7 @@ const TONE: Record<string, string> = { good: STATUS.good, bad: STATUS.bad, warn:
 export function FrontNews({ game, compact }: { game: GameState; compact?: boolean }) {
   const lines = frontNews(game).slice(0, compact ? 4 : 6);
   return (
-    <div data-tut="news" className="rounded border border-[#4fb3ff]/40 bg-[#4fb3ff]/[0.06] p-1.5">
+    <div data-tut="news" className="rounded border border-[#6fa8d6]/40 bg-[#6fa8d6]/[0.06] p-1.5">
       <div className="mb-1 flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.15em] text-[#8cc4ef] tab:text-xs">
         <span aria-hidden>📰</span> {L(' Zpravodaj z fronty', " Front news")}
       </div>

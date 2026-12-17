@@ -6,12 +6,12 @@ import { L } from '../i18n';
 export type Mood = 'FURIOUS' | 'SUSPICIOUS' | 'DESPERATE' | 'TRIUMPHANT' | 'BROKE' | 'CORDIAL' | 'COLD';
 
 export const MOOD_INFO: Record<Mood, { name: string; color: string }> = {
-  FURIOUS: { name: L('Zuřivost', "Fury"), color: '#dc4a3b' },
+  FURIOUS: { name: L('Zuřivost', "Fury"), color: '#ee5f4c' },
   SUSPICIOUS: { name: L('Podezíravost', "Suspicion"), color: '#f08a24' },
   DESPERATE: { name: L('Zoufalství', "Desperation"), color: '#f08a24' },
   TRIUMPHANT: { name: L('Triumf', "Triumph"), color: '#e8b04a' },
   BROKE: { name: L('Bankrot', "Broke"), color: '#9ba4b8' },
-  CORDIAL: { name: L('Vřelost', "Warmth"), color: '#2ea67d' },
+  CORDIAL: { name: L('Vřelost', "Warmth"), color: '#34b98b' },
   COLD: { name: L('Chlad', "Cold"), color: '#9ba4b8' },
 };
 

@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        coal: '#0a0d13',
-        slate: { panel: '#151b28', edge: '#2f3b55', raised: '#1e2739' },
+        coal: '#120b06',
+        slate: { panel: '#2a1c10', edge: '#6b4e2c', raised: '#3a2817' },
         brass: '#e8b04a',
-        empire: '#dc4a3b',
-        alliance: '#2ea67d',
+        empire: '#ee5f4c',
+        alliance: '#34b98b',
         warn: '#f08a24',
         parchment: '#f2e8cf',
-        ash: '#9ba4b8',
+        ash: '#d2be96',
       },
       fontFamily: {
         sans: ['"BoI Icons"', '"Segoe UI"', 'system-ui', '-apple-system', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],

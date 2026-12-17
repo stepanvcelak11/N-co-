@@ -39,7 +39,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
       style={{ boxShadow: `inset 3px 0 0 ${c.express ? '#ffae3d' : fc}`, ...(c.accepted && !c.express ? { borderColor: `${fc}99`, background: `${fc}14` } : {}) }}
     >
       <div className="flex items-center gap-1.5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-edge bg-[#0c1019]">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-edge bg-[#1a1009]">
           <ItemIcon id={c.itemId} size={28} />
         </span>
         <div className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
           </div>
           <div className="mt-0.5 flex items-center gap-[2px]" title={L(`Dodáno ${c.delivered} z ${c.qty}`, `Delivered ${c.delivered} of ${c.qty}`)}>
             {Array.from({ length: c.qty }, (_, i) => (
-              <span key={i} className="h-2 flex-1 rounded-sm" style={{ background: i < c.delivered ? fc : i < c.delivered + have ? `${fc}66` : '#2f3b55' }} />
+              <span key={i} className="h-2 flex-1 rounded-sm" style={{ background: i < c.delivered ? fc : i < c.delivered + have ? `${fc}66` : '#6b4e2c' }} />
             ))}
             <span className="ml-1 font-mono text-[10px] text-ash">
               {c.delivered}/{c.qty}
@@ -144,12 +144,12 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
               title={`${lotName(l.itemId, l.quality)} — ${fmt(c.pricePerUnit * QUALITY_INFO[l.quality].priceMult * n)} ${GOLD}${risk > 0 ? L(` Riziko přejímky: ${Math.round(risk * 100)} % (zabavení, +podezření).`, ` Inspection risk: ${Math.round(risk * 100)} % (confiscation, +suspicion).`) : ''}`}
             >
               {L('Dodat', 'Deliver')} {n}× <LotTags quality={l.quality} sabotage={l.sabotage} />
-              {risk > 0 && <span className="ml-0.5 font-mono text-[9px] text-[#ffd2c9]">🔍{Math.round(risk * 100)}%</span>}
+              {risk > 0 && <span className="ml-0.5 font-mono text-[10px] text-[#ffd2c9]">🔍{Math.round(risk * 100)}%</span>}
             </Btn>
             </span>
           );
         })}
-        {!lots.length && <span className="self-center text-[10px] text-ash/70">{L('Ve skladu nic odpovídajícího.', "Nothing matching in stock.")}</span>}
+        {!lots.length && <span className="self-center text-[10px] text-ash">{L('Ve skladu nic odpovídajícího.', "Nothing matching in stock.")}</span>}
       </div>
     </li>
   );
@@ -170,7 +170,7 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
             <span className="font-display text-xs text-parchment tab:text-sm">{info.envoy}</span>
             <Tag color={MOOD_INFO[mood].color}>{MOOD_INFO[mood].name}</Tag>
           </div>
-          <p className="mt-0.5 text-[10px] italic leading-snug text-parchment/85 tab:text-[11px]">{envoyLine(game, f)}</p>
+          <p className="mt-0.5 text-[10px] italic leading-snug text-parchment/95 tab:text-[11px]">{envoyLine(game, f)}</p>
         </div>
       </div>
       <div className="mt-1.5 flex items-start justify-around">
@@ -179,7 +179,7 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
       </div>
       <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1">
         <Meter value={Math.max(0, fs.treasury)} max={15000} color="#e8b04a" label={L("Pokladna", "Treasury")} right={`${fmt(fs.treasury)} ${GOLD}`} />
-        <Meter value={fs.bondsHeld} max={8000} color="#9ba4b8" label={L("Vaše dluhopisy", "Your bonds")} right={`${fmt(fs.bondsHeld)}${fs.defaulted ? ' ⚠' : ''}`} />
+        <Meter value={fs.bondsHeld} max={8000} color="#d2be96" label={L("Vaše dluhopisy", "Your bonds")} right={`${fmt(fs.bondsHeld)}${fs.defaulted ? ' ⚠' : ''}`} />
       </div>
       {exposed && <p className="mt-1 rounded border border-empire/60 bg-empire/10 p-1 text-[10px] text-[#f0a69c]">{L(`Odhalen! Frakce s vámi neobchoduje do ${fs.exposedUntil}. dne.`, `Exposed! The faction won't trade with you until day ${fs.exposedUntil}.`)}</p>}
       <div className="mt-2 mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
@@ -205,11 +205,11 @@ function RivalBox({ game }: { game: GameState }) {
         <span className="text-base">🏭</span>
         <span className="font-display text-xs text-[#c9b5ec]">{r.name}</span>
         {r.cartel && <Tag color="#e8b04a">{L('kartel', "cartel")}</Tag>}
-        {shut && <Tag color="#2ea67d">{L(`stojí do ${r.sabotagedUntil}. d`, `idle until day ${r.sabotagedUntil}`)}</Tag>}
+        {shut && <Tag color="#34b98b">{L(`stojí do ${r.sabotagedUntil}. d`, `idle until day ${r.sabotagedUntil}`)}</Tag>}
         <span className="ml-auto text-[10px] text-ash">{DIFFICULTY[game.difficulty].name}</span>
       </div>
       <div className="mt-1">
-        <Meter value={rep} color={rep > 60 ? '#dc4a3b' : '#8f7bb8'} label={L("Pověst konkurence", "Competitor's reputation")} right={`${rep} %`} />
+        <Meter value={rep} color={rep > 60 ? '#ee5f4c' : '#8f7bb8'} label={L("Pověst konkurence", "Competitor's reputation")} right={`${rep} %`} />
       </div>
       <p className="mt-0.5 text-[10px] leading-snug text-ash">
         {shut
@@ -246,7 +246,7 @@ function IntelDesk({ game }: { game: GameState }) {
             {game.intel.map((i) => {
               const buyer = enemyOf(i.about);
               return (
-                <li key={i.id} className="rounded border border-slate-edge bg-[#12151b] p-1.5 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${CHART[buyer]}` }}>
+                <li key={i.id} className="rounded border border-slate-edge bg-[#22160c] p-1.5 text-[11px]" style={{ boxShadow: `inset 3px 0 0 ${CHART[buyer]}` }}>
                   <p className="italic text-parchment/90">„{i.text}“</p>
                   <div className="mt-1 flex items-center gap-1">
                     <Tag color={FACTION_INFO[i.about].color}>o {FACTION_INFO[i.about].short}</Tag>
@@ -273,7 +273,7 @@ function IntelDesk({ game }: { game: GameState }) {
                   🔍 {Math.round(game.factions[f].suspicion)} %
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#0a0c0f]">
+              <div className="h-2 overflow-hidden rounded-full bg-[#0f0905]">
                 <div className="h-full rounded-full" style={{ width: `${game.factions[f].suspicion}%`, background: suspColor(game.factions[f].suspicion) }} />
               </div>
               <Btn small className="w-full" disabled={game.gold < cost} onClick={() => run((s) => hireForger(s, f), 'paper')} title={L("Padělatel účetních knih: −20 podezření", "Ledger forger: −20 suspicion")}>

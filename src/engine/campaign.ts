@@ -100,8 +100,8 @@ export const NODES: NodeDef[] = [
 
 export const CAPITAL: Record<Faction, number> = { EMPIRE: 0, ALLIANCE: 6 };
 export const FACTION_INFO: Record<Faction, { name: string; short: string; envoy: string; color: string; adj: string }> = {
-  EMPIRE: { name: L('Severní impérium', "Northern Empire"), short: L('Impérium', "Empire"), envoy: L('Generál Vane', "General Vane"), color: '#dc4a3b', adj: L('imperiální', "imperial") },
-  ALLIANCE: { name: L('Svobodná aliance', "Free Alliance"), short: L('Aliance', "Alliance"), envoy: L('Komisařka Lyra', "Commissioner Lyra"), color: '#2ea67d', adj: L('alianční', "allied") },
+  EMPIRE: { name: L('Severní impérium', "Northern Empire"), short: L('Impérium', "Empire"), envoy: L('Generál Vane', "General Vane"), color: '#ee5f4c', adj: L('imperiální', "imperial") },
+  ALLIANCE: { name: L('Svobodná aliance', "Free Alliance"), short: L('Aliance', "Alliance"), envoy: L('Komisařka Lyra', "Commissioner Lyra"), color: '#34b98b', adj: L('alianční', "allied") },
 };
 
 export const BATTLE = {

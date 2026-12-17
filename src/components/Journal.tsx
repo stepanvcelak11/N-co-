@@ -118,7 +118,7 @@ export function JournalModal() {
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder={L("Např. zítra dodat kuše Alianci…", "E.g. deliver crossbows to the Alliance tomorrow…")}
                 maxLength={140}
-                className="min-h-[36px] min-w-0 flex-1 rounded border border-slate-edge bg-coal px-2 text-sm text-parchment placeholder:text-ash/60 focus:border-brass focus:outline-none"
+                className="min-h-[36px] min-w-0 flex-1 rounded border border-slate-edge bg-coal px-2 text-sm text-parchment placeholder:text-ash focus:border-brass focus:outline-none"
               />
               <Btn variant="brass" onClick={submit} disabled={!draft.trim()}>
                 {L('Přidat', "Add")}
@@ -181,7 +181,7 @@ export function JournalModal() {
                       </li>
                     ))}
                     {chron.map((c, i) => (
-                      <li key={`c${i}`} className={cx('flex items-start gap-1.5', c.tone === 'bad' ? 'text-[#f3c0b8]' : c.tone === 'good' ? 'text-[#a9e0cf]' : 'text-parchment/80')}>
+                      <li key={`c${i}`} className={cx('flex items-start gap-1.5', c.tone === 'bad' ? 'text-[#f3c0b8]' : c.tone === 'good' ? 'text-[#a9e0cf]' : 'text-parchment/95')}>
                         <span className="w-16 shrink-0" />
                         <span className="w-4 shrink-0 text-center" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
                           {KIND_STYLE[c.kind].icon}
@@ -212,7 +212,7 @@ export function JournalButton() {
           <span>📖</span>
           <span className="hidden text-xs desk:inline">{L('Zápisník', "Journal")}</span>
         </span>
-        {n > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-warn px-0.5 font-mono text-[9px] text-coal">{n}</span>}
+        {n > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-warn px-0.5 font-mono text-[10px] text-coal">{n}</span>}
       </button>
     </span>
   );

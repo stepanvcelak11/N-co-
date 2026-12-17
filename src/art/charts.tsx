@@ -93,7 +93,7 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
           })()}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[9px] text-ash">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-ash">
         <span className="flex items-center gap-1">
           <span className="inline-block h-2 w-3 rounded-sm" style={{ background: CHART_TROOPS[att] }} /> {L('vojsko', 'troops')}
         </span>
@@ -144,7 +144,7 @@ export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: Ledge
         <rect x={PAD} y="0" width={W - PAD} height={mid} fill="#3fd68f" opacity="0.04" />
         <rect x={PAD} y={mid} width={W - PAD} height={mid} fill="#ff5f4f" opacity="0.04" />
         <text x={PAD - 3} y="9" textAnchor="end" fontSize="10" fill="#3fd68f">+{short(max)}</text>
-        <text x={PAD - 3} y={mid + 3} textAnchor="end" fontSize="10" fill="#9ba4b8">0</text>
+        <text x={PAD - 3} y={mid + 3} textAnchor="end" fontSize="10" fill="#d2be96">0</text>
         <text x={PAD - 3} y={height - 2} textAnchor="end" fontSize="10" fill="#ff5f4f">−{short(max)}</text>
         {data.map((d, i) => {
           const x = PAD + (off + i) * bw + 1.5;
@@ -160,13 +160,13 @@ export function LedgerChart({ ledger, days = 14, height = 110 }: { ledger: Ledge
             </g>
           );
         })}
-        <line x1={PAD} x2={W} y1={mid} y2={mid} stroke="#9ba4b8" strokeWidth="1" />
+        <line x1={PAD} x2={W} y1={mid} y2={mid} stroke="#d2be96" strokeWidth="1" />
         {data.length > 1 && <polyline points={netPts} fill="none" stroke="#ffcc4d" strokeWidth="1.5" strokeLinejoin="round" pointerEvents="none" />}
         {data.map((d, i) => (
-          <circle key={d.day} cx={PAD + (off + i) * bw + bw / 2} cy={y(d.income - d.expenses)} r={hover === i ? 3 : 2} fill="#ffcc4d" stroke="#0a0d13" strokeWidth="0.8" pointerEvents="none" />
+          <circle key={d.day} cx={PAD + (off + i) * bw + bw / 2} cy={y(d.income - d.expenses)} r={hover === i ? 3 : 2} fill="#ffcc4d" stroke="#120b06" strokeWidth="0.8" pointerEvents="none" />
         ))}
       </svg>
-      <div className="flex justify-between text-[9px] text-ash">
+      <div className="flex justify-between text-[10px] text-ash">
         <span>{dayN(data[0].day)}</span>
         <span className="flex gap-2">
           <span className="flex items-center gap-1">
@@ -196,13 +196,13 @@ export function Dial({ value, color, label, size = 64, danger }: { value: number
   return (
     <div className="flex flex-col items-center" style={{ width: size }}>
       <svg viewBox="0 0 54 32" width={size} height={(size * 32) / 54} aria-label={`${label} ${Math.round(v)}`}>
-        <path d="M5 28a22 22 0 0144 0" fill="none" stroke="#2a2f3a" strokeWidth="5" strokeLinecap="round" />
+        <path d="M5 28a22 22 0 0144 0" fill="none" stroke="#4a3420" strokeWidth="5" strokeLinecap="round" />
         <path d="M5 28a22 22 0 0144 0" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} className="transition-[stroke-dasharray] duration-700" />
         <line x1="27" y1="28" x2={nx} y2={ny} stroke="#e8e2d4" strokeWidth="1.6" strokeLinecap="round" />
         <circle cx="27" cy="28" r="2.2" fill="#e8e2d4" />
       </svg>
       <div className={`-mt-0.5 font-mono text-[11px] leading-none ${danger ? 'animate-pulse text-[#f0a69c]' : 'text-parchment'}`}>{Math.round(v)}</div>
-      <div className="text-[9px] uppercase tracking-wide text-ash">{label}</div>
+      <div className="text-[10px] uppercase tracking-wide text-ash">{label}</div>
     </div>
   );
 }
@@ -215,7 +215,7 @@ export function Ring({ value, max, size = 44, color = '#e8b04a', children }: { v
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 44 44" width={size} height={size} className="absolute inset-0 -rotate-90">
-        <circle cx="22" cy="22" r={r} fill="none" stroke="#2a2f3a" strokeWidth="3.5" />
+        <circle cx="22" cy="22" r={r} fill="none" stroke="#4a3420" strokeWidth="3.5" />
         <circle cx="22" cy="22" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${p * c} ${c}`} className="transition-[stroke-dasharray] duration-500" />
       </svg>
       <div className="relative">{children}</div>
@@ -257,8 +257,8 @@ export function GoldJourney({ ledger, today, gold, height = 120 }: { ledger: Led
       </defs>
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
-          <line x1={PAD} x2={W - 8} y1={y(min + (max - min) * f)} y2={y(min + (max - min) * f)} stroke="#2f3b55" strokeDasharray="2 4" />
-          <text x={PAD - 4} y={y(min + (max - min) * f) + 3} textAnchor="end" fontSize="10" fill="#9ba4b8">
+          <line x1={PAD} x2={W - 8} y1={y(min + (max - min) * f)} y2={y(min + (max - min) * f)} stroke="#6b4e2c" strokeDasharray="2 4" />
+          <text x={PAD - 4} y={y(min + (max - min) * f) + 3} textAnchor="end" fontSize="10" fill="#d2be96">
             {fmt(min + (max - min) * f)}
           </text>
         </g>
@@ -270,8 +270,8 @@ export function GoldJourney({ ledger, today, gold, height = 120 }: { ledger: Led
         ★ {fmt(pts[peak].g)}
       </text>
       <circle cx={x(pts.length - 1)} cy={y(gold)} r="3.5" fill={up ? '#3fd68f' : '#ff5f4f'} />
-      <text x={PAD} y={H - 2} fontSize="10" fill="#9ba4b8">{dayN(pts[0].day + 1)}</text>
-      <text x={W - 8} y={H - 2} fontSize="10" fill="#9ba4b8" textAnchor="end">{dayN(pts[pts.length - 1].day)}</text>
+      <text x={PAD} y={H - 2} fontSize="10" fill="#d2be96">{dayN(pts[0].day + 1)}</text>
+      <text x={W - 8} y={H - 2} fontSize="10" fill="#d2be96" textAnchor="end">{dayN(pts[pts.length - 1].day)}</text>
     </svg>
   );
 }

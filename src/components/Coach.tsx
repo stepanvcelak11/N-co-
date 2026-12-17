@@ -98,7 +98,7 @@ export function Coach() {
       <button
         type="button"
         onClick={() => setMin(false)}
-        className="fixed bottom-2 left-2 z-[45] flex min-h-[40px] items-center gap-2 rounded-full border border-brass/70 bg-[#14171d] px-3 text-xs text-brass shadow-lg shadow-black"
+        className="fixed bottom-2 left-2 z-[45] flex min-h-[40px] items-center gap-2 rounded-full border border-brass/70 bg-[#24180d] px-3 text-xs text-brass shadow-lg shadow-black"
       >
         <span className="grid h-6 w-6 place-items-center rounded-full bg-brass font-display text-coal">H</span>
         {L('Průvodce', 'Guide')} · {step + 1}/{COACH.length} ▴
@@ -108,7 +108,7 @@ export function Coach() {
     <div
       ref={box}
       className={cx(
-        'fixed z-[45] w-[300px] rounded-lg tab:w-[360px] border border-brass/70 bg-[#14171d] shadow-2xl shadow-black',
+        'fixed z-[45] w-[300px] rounded-lg tab:w-[360px] border border-brass/70 bg-[#24180d] shadow-2xl shadow-black',
         top ? 'top-12' : 'bottom-2 tab:bottom-3',
         right ? 'right-2 tab:right-3' : 'left-2 tab:left-3',
       )}
@@ -118,7 +118,7 @@ export function Coach() {
           H
         </span>
         <div className="min-w-0 flex-1">
-          {cur.day && <div className="text-[9px] uppercase tracking-widest text-ash">{L(`Den ${cur.day} z 5 s průvodcem`, `Day ${cur.day} of 5 with the guide`)}</div>}
+          {cur.day && <div className="text-[10px] uppercase tracking-widest text-ash">{L(`Den ${cur.day} z 5 s průvodcem`, `Day ${cur.day} of 5 with the guide`)}</div>}
           <div className="truncate font-display text-[13px] text-brass tab:text-sm">{cur.title}</div>
           <div className="mt-0.5 flex gap-[2px]">
             {COACH.map((_, i) => (

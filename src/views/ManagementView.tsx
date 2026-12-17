@@ -69,7 +69,7 @@ function SiteLine({ game, r }: { game: GameState; r: Resource }) {
         {lvl > 0 && (
           <span className="ml-1 inline-flex gap-0.5 align-middle">
             {[1, 2, 3].map((l) => (
-              <span key={l} className="inline-block h-1.5 w-1.5 rotate-45" style={{ background: l <= lvl ? c : '#2f3b55' }} />
+              <span key={l} className="inline-block h-1.5 w-1.5 rotate-45" style={{ background: l <= lvl ? c : '#6b4e2c' }} />
             ))}
           </span>
         )}
@@ -136,7 +136,7 @@ function LabourerCard({ game }: { game: GameState }) {
           className="flex items-center gap-1 rounded border border-slate-edge px-1.5 py-1 hover:border-brass/50"
           title={L(`Vynechá surovinu, která je o víc než ${Math.round((CHEAP_LIMIT - 1) * 100)} % dražší než obvykle`, `Skips a material that is more than ${Math.round((CHEAP_LIMIT - 1) * 100)} % dearer than usual`)}
         >
-          <span className={cx('relative h-4 w-7 shrink-0 rounded-full transition-colors', l.cheapOnly ? 'bg-[#3fd68f]' : 'bg-[#3a3f4b]')}>
+          <span className={cx('relative h-4 w-7 shrink-0 rounded-full transition-colors', l.cheapOnly ? 'bg-[#3fd68f]' : 'bg-[#5a4128]')}>
             <span className={cx('absolute top-0.5 h-3 w-3 rounded-full bg-parchment transition-[left]', l.cheapOnly ? 'left-[14px]' : 'left-0.5')} />
           </span>
           {L('jen levně', "only cheap")}
@@ -147,7 +147,7 @@ function LabourerCard({ game }: { game: GameState }) {
       </div>
       <p className="text-ash">{L('Cíl skladu nastavíte u každé suroviny níže (🧺). Ráno dokoupí rozdíl.', 'Set the stock target for each material below (🧺). In the morning he buys the difference.')}</p>
       {last && (
-        <p className={cx('rounded bg-[#0c1019] px-1.5 py-1', last.bought.length ? 'text-parchment' : 'text-ash')}>
+        <p className={cx('rounded bg-[#1a1009] px-1.5 py-1', last.bought.length ? 'text-parchment' : 'text-ash')}>
           <span className="text-ash">{L('Den', 'Day')} {last.day}: </span>
           {last.bought.length ? last.bought.map((b) => `${RESOURCE_INFO[b.res].name} ×${b.qty}`).join(', ') + L(` za ${fmt(spent)} zl.`, ` for ${fmt(spent)} g.`) : L('nic nekupoval.', 'bought nothing.')}
           {last.skipped.length > 0 && <span style={{ color: STATUS.warn }}> Vynechal: {last.skipped.join(', ')}.</span>}
@@ -207,7 +207,7 @@ function Market({ game }: { game: GameState }) {
                       label={L(`Cíl ${info.name}`, `Target ${info.name}`)}
                       value={game.labourer.targets[r]}
                       onChange={(v) => run((s) => configureLabourer(s, { targets: { [r]: v } }))}
-                      color={game.labourer.targets[r] > 0 ? RESOURCE_COLOR[r] : '#9ba4b8'}
+                      color={game.labourer.targets[r] > 0 ? RESOURCE_COLOR[r] : '#d2be96'}
                     />
                   </span>
                 )}
@@ -342,7 +342,7 @@ function MasterSlots({ game }: { game: GameState }) {
               <>
                 <MasterAvatar m={m} size={30} />
                 <div className="w-full truncate text-[10px] text-parchment">{m.name.split(' ')[0]}</div>
-                <div className="h-1 w-full overflow-hidden rounded-full bg-[#0a0c0f]">
+                <div className="h-1 w-full overflow-hidden rounded-full bg-[#0f0905]">
                   <div className="h-full" style={{ width: `${m.loyalty}%`, background: loyaltyColor(m.loyalty) }} />
                 </div>
               </>
@@ -404,7 +404,7 @@ function Guards({ game }: { game: GameState }) {
         </div>
         <ul className="mt-1 space-y-0.5">
           {perks.map(([icon, text, on]) => (
-            <li key={icon} className="flex gap-1.5" style={{ color: on ? '#cfe3d6' : '#9ba4b8' }}>
+            <li key={icon} className="flex gap-1.5" style={{ color: on ? '#cfe3d6' : '#d2be96' }}>
               <span aria-hidden>{icon}</span>
               <span className="flex-1">{text}</span>
               <span style={{ color: on ? STATUS.good : STATUS.muted }}>{on ? '✓' : '—'}</span>
@@ -465,7 +465,7 @@ function GoalCard({ g }: { g: Goal }) {
           {done}/{g.conds.length}
         </Pill>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#0a0c0f]" title={L(`Nejslabší podmínka: ${Math.round(overall * 100)} %`, `Weakest condition: ${Math.round(overall * 100)} %`)}>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#0f0905]" title={L(`Nejslabší podmínka: ${Math.round(overall * 100)} %`, `Weakest condition: ${Math.round(overall * 100)} %`)}>
         <div className="h-full rounded-full" style={{ width: `${Math.max(2, overall * 100)}%`, background: g.color }} />
       </div>
       <ul className="mt-1 space-y-0.5">
@@ -478,11 +478,11 @@ function GoalCard({ g }: { g: Goal }) {
               <span className="min-w-0 flex-1 truncate" style={{ color: c.c ?? '#e9dfc7' }}>
                 {c.label}
               </span>
-              <span className="shrink-0 font-mono" style={{ color: c.ok ? STATUS.good : '#9ba4b8' }}>
+              <span className="shrink-0 font-mono" style={{ color: c.ok ? STATUS.good : '#d2be96' }}>
                 {c.text}
               </span>
             </div>
-            <div className="ml-4 mt-px h-1 overflow-hidden rounded-full bg-[#0a0c0f]">
+            <div className="ml-4 mt-px h-1 overflow-hidden rounded-full bg-[#0f0905]">
               <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, c.v)) * 100}%`, background: c.ok ? STATUS.good : (c.c ?? g.color) }} />
             </div>
           </li>
@@ -522,7 +522,7 @@ function DayBlock({ title, l }: { title: string; l?: GameState['todayLedger'] })
                   {look.icon}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-parchment/90">{i.label}</span>
-                <span className="hidden h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[#0a0c0f] sm:block">
+                <span className="hidden h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[#0f0905] sm:block">
                   <span className="block h-full rounded-full" style={{ width: `${(Math.abs(i.amount) / max) * 100}%`, background: pos ? '#3fd68f' : '#ff5f4f', marginLeft: pos ? 0 : 'auto' }} />
                 </span>
                 <span className={cx('w-14 shrink-0 text-right font-mono', pos ? 'text-[#8fd0b4]' : 'text-[#e99a90]')}>
@@ -582,7 +582,7 @@ function Ledger({ game }: { game: GameState }) {
     { k: L('Zlato', "Gold"), v: Math.max(0, game.gold), c: '#e8b04a' },
     { k: L('Dluhopisy', "Bonds"), v: bondValue(game), c: '#8f7bb8' },
     { k: L('Sklad', "Stock"), v: stockValue(game), c: '#1fc4ae' },
-    { k: L('Suroviny', "Materials"), v: materialsValue(game), c: '#9ba4b8' },
+    { k: L('Suroviny', "Materials"), v: materialsValue(game), c: '#d2be96' },
   ];
   const compSum = comp.reduce((a, x) => a + x.v, 0) || 1;
   return (
@@ -639,7 +639,7 @@ const KINDS: { value: ChronicleKind | 'ALL'; label: string; icon: string; color:
   { value: 'TRADE', label: L('Obchod', "Trade"), icon: '💰', color: '#ffcc4d' },
   { value: 'WORKSHOP', label: L('Dílna', "Workshop"), icon: '⚒', color: '#ff8f3a' },
   { value: 'INTRIGUE', label: L('Intriky', "Intrigue"), icon: '🕯', color: '#c08cff' },
-  { value: 'EVENT', label: L('Události', "Events"), icon: '📜', color: '#4fb3ff' },
+  { value: 'EVENT', label: L('Události', "Events"), icon: '📜', color: '#6fa8d6' },
 ];
 const TONE_COLOR = { good: '#3fd68f', bad: '#ff5f4f', warn: '#ffae3d', neutral: '' } as const;
 
@@ -664,7 +664,7 @@ function Chronicle({ game }: { game: GameState }) {
               key={k.value}
               onClick={() => setKind(k.value)}
               className="flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 text-[10px] font-semibold tab:text-[11px]"
-              style={on ? { borderColor: k.color, background: `${k.color}26`, color: k.color } : { borderColor: '#2f3b55', color: `${k.color}bb` }}
+              style={on ? { borderColor: k.color, background: `${k.color}26`, color: k.color } : { borderColor: '#6b4e2c', color: `${k.color}bb` }}
             >
               <span>{k.icon}</span>
               {k.label}

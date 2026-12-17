@@ -60,7 +60,7 @@ export function EventModal() {
           <div className="flex h-full items-end gap-3 px-3 pb-2">
             <Medallion size={52}>{ev.art}</Medallion>
             <div className="pb-0.5">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-parchment/70">{L('Událost', 'Event')} · {dayN(game.day)}</div>
+              <div className="text-[10px] uppercase tracking-[0.2em] text-parchment/95">{L('Událost', 'Event')} · {dayN(game.day)}</div>
               <h2 className="font-display text-base text-brass drop-shadow tab:text-lg">{ev.title}</h2>
             </div>
           </div>
@@ -156,7 +156,7 @@ export function DayReportModal() {
       <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto p-2 tab:grid-cols-2 tab:gap-3 tab:p-3">
         <div className="space-y-2">
           {/* battle tile */}
-          <div className="rounded-md border border-slate-edge bg-[#0c1019] p-2">
+          <div className="rounded-md border border-slate-edge bg-[#1a1009] p-2">
             <div className="mb-1 flex items-center gap-1.5 text-[11px] tab:text-xs">
               <span className="text-base" aria-hidden>
                 ⚔
@@ -183,7 +183,7 @@ export function DayReportModal() {
         <div className="space-y-2">
           {/* money tile */}
           {ledger && (ledger.income > 0 || ledger.expenses > 0) && (
-            <div className="rounded-md border border-slate-edge bg-[#0c1019] p-2">
+            <div className="rounded-md border border-slate-edge bg-[#1a1009] p-2">
               <div className="flex items-center gap-2">
                 <span className="text-base" aria-hidden>
                   💰
@@ -221,7 +221,7 @@ export function DayReportModal() {
           {chron.length > 0 && (
             <ul className="space-y-1 text-[11px] tab:text-xs">
               {chron.slice(-4).map((c, i) => {
-                const col = c.tone === 'bad' ? '#ff5f4f' : c.tone === 'good' ? '#3fd68f' : c.tone === 'warn' ? '#ffae3d' : '#4fb3ff';
+                const col = c.tone === 'bad' ? '#ff5f4f' : c.tone === 'good' ? '#3fd68f' : c.tone === 'warn' ? '#ffae3d' : '#6fa8d6';
                 return (
                   <li key={i} title={c.text} className="flex gap-1.5 rounded px-1.5 py-1 leading-snug text-parchment/90" style={{ background: `${col}14`, boxShadow: `inset 3px 0 0 ${col}` }}>
                     <span className="shrink-0" style={{ color: KIND_STYLE[c.kind].color }} aria-hidden>
@@ -281,9 +281,9 @@ export function TugOfWar({ from, to, attacker }: { from: number; to: number; att
   const right = pct(to) > pct(from);
   return (
     <div className="mb-2">
-      <div className="flex justify-between text-[9px] uppercase tracking-wide">
+      <div className="flex justify-between text-[10px] uppercase tracking-wide">
         <span style={{ color: E.color }}>◀ {E.short} · {role('EMPIRE')}</span>
-        <span className="font-mono" style={{ color: delta ? FACTION_INFO[gainer].color : '#9ba4b8' }}>
+        <span className="font-mono" style={{ color: delta ? FACTION_INFO[gainer].color : '#d2be96' }}>
           {delta === 0 ? L('■ beze změny', "■ no change") : `${right ? '▶' : '◀'} ${FACTION_INFO[gainer].short} ${Math.abs(delta)}`}
         </span>
         <span style={{ color: A.color }}>{A.short} · {role('ALLIANCE')} ▶</span>
@@ -322,7 +322,7 @@ export function ConfirmEndModal() {
   const items = dayChecklist(game);
   return (
     <Modal onClose={() => setOpen(false)} z="z-50">
-      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">{L('Mistrova kontrola před soumrakem', "The master's check before dusk")}</div>
+      <div className="border-b border-slate-edge bg-[#22160c] px-3 py-2 font-display text-brass">{L('Mistrova kontrola před soumrakem', "The master's check before dusk")}</div>
       <div className="min-h-0 overflow-y-auto p-3">
         <p className="mb-2 text-[11px] text-ash">{L('Účetní Hollis vám šeptá do ucha, než zhasnete výhně:', "Accountant Hollis whispers in your ear before you put out the forges:")}</p>
         <ul className="space-y-1">
@@ -374,8 +374,8 @@ const DIFF_COLOR: Record<string, string> = {
   // Hall entries keep the name in the language they were played in.
   Učeň: '#3fd68f',
   Apprentice: '#3fd68f',
-  Mistr: '#4fb3ff',
-  Master: '#4fb3ff',
+  Mistr: '#6fa8d6',
+  Master: '#6fa8d6',
   Cechmistr: '#ffae3d',
   Guildmaster: '#ffae3d',
   'Železná pěst': '#ff5f4f',
@@ -437,7 +437,7 @@ export function HallOfFame({ max = 8, summary = true }: { max?: number; summary?
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 pl-6">
                 <span className="w-12 shrink-0 font-mono text-ash">{L('den', 'day')} {h.day}</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#0a0c0f]" title={`${fmt(h.gold)} ${GOLD}`}>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#0f0905]" title={`${fmt(h.gold)} ${GOLD}`}>
                   <div className="h-full rounded-full bg-[#ffcc4d]" style={{ width: `${Math.max(2, (h.gold / best) * 100)}%` }} />
                 </div>
                 <span className="w-16 shrink-0 text-right font-mono text-[#ffcc4d]">{fmt(h.gold)}</span>
@@ -465,7 +465,7 @@ function EndingBody() {
   const st = game.stats;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
-      <div className="w-full max-w-3xl overflow-hidden rounded-md border border-slate-edge bg-slate-panel shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#dc4a3b'}` }}>
+      <div className="w-full max-w-3xl overflow-hidden wood rounded border-2 border-[#8a6a3a] shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#ee5f4c'}` }}>
         <TownScene weather={game.weather} mood={info.win ? 'dawn' : 'fire'} height={110} />
         <div className="p-4 pt-1 tab:p-6 tab:pt-1">
         <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? L('Vítězství', "Victory") : L('Konec', "End")} · {dayN(Math.min(game.day, game.maxDays))}</div>
@@ -592,7 +592,7 @@ function Toggle({ icon, label, on, onClick, title }: { icon: string; label: stri
     >
       <span aria-hidden>{icon}</span>
       <span className="flex-1 text-parchment">{label}</span>
-      <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on ? 'bg-[#3fd68f]' : 'bg-[#3a3f4b]')}>
+      <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on ? 'bg-[#3fd68f]' : 'bg-[#5a4128]')}>
         <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-parchment shadow transition-[left]', on ? 'left-[18px]' : 'left-0.5')} />
       </span>
     </button>
@@ -625,9 +625,9 @@ export function SettingsModal() {
   if (!show) return null;
   return (
     <Modal onClose={() => setShow(false)} z="z-50">
-      <div className="border-b border-slate-edge bg-[#12151b] px-3 py-2 font-display text-brass">{L('Pracovna · uložení a nastavení', "Study · saving and settings")}</div>
+      <div className="border-b border-slate-edge bg-[#22160c] px-3 py-2 font-display text-brass">{L('Pracovna · uložení a nastavení', "Study · saving and settings")}</div>
       <div className="space-y-3 overflow-y-auto p-3 text-xs">
-        <SetHead icon="💾" color="#4fb3ff">{L('Uložená hra', "Saved game")}</SetHead>
+        <SetHead icon="💾" color="#6fa8d6">{L('Uložená hra', "Saved game")}</SetHead>
         <p className="text-ash">{L('Hra se ukládá automaticky do prohlížeče po každé akci. Pro přenos mezi zařízeními exportujte pozici do souboru JSON.', "The game saves automatically in the browser after every action. To move between devices, export the position to a JSON file.")}</p>
         <div className="flex flex-wrap gap-2">
           <Btn variant="brass" onClick={() => downloadSave(exportSave(game), L(`balance-of-iron-den${game.day}.json`, `balance-of-iron-day${game.day}.json`))}>
@@ -797,7 +797,7 @@ export function Briefing() {
   };
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center p-2 tab:p-4">
-      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border bg-[#14171d]/95 shadow-2xl shadow-black" style={{ borderColor: `${sec.color}99`, boxShadow: `inset 0 3px 0 ${sec.color}` }}>
+      <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border bg-[#24180d]/95 shadow-2xl shadow-black" style={{ borderColor: `${sec.color}99`, boxShadow: `inset 0 3px 0 ${sec.color}` }}>
         {step === 0 && <TownScene weather="CLEAR" mood="night" height={70} />}
         <div className="p-3">
         <div className="flex items-center gap-2">
@@ -813,7 +813,7 @@ export function Briefing() {
           </div>
           <span className="flex shrink-0 gap-1" aria-label={L(`Krok ${step + 1} z ${BRIEFING.length}`, `Step ${step + 1} of ${BRIEFING.length}`)}>
             {BRIEFING.map((x, i) => (
-              <span key={i} className="h-1.5 w-4 rounded-full" style={{ background: i <= step ? SECTION[x.view].color : '#2f3b55', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} />
+              <span key={i} className="h-1.5 w-4 rounded-full" style={{ background: i <= step ? SECTION[x.view].color : '#6b4e2c', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} />
             ))}
           </span>
         </div>
@@ -823,7 +823,7 @@ export function Briefing() {
               <div className="font-display text-[12px] tab:text-sm" style={{ color: FACTION_INFO[game.scenario.favored].color }}>
                 {L('Situace', 'Situation')}: {game.scenario.title}
               </div>
-              <p className="text-[11px] leading-snug text-parchment/85 tab:text-xs">{game.scenario.text}</p>
+              <p className="text-[11px] leading-snug text-parchment/95 tab:text-xs">{game.scenario.text}</p>
               <p className="mt-0.5 text-[10px] text-brass">{L(`Když nebudete jednat, ${FACTION_INFO[game.scenario.favored].short} válku vyhraje. Posilujte slabšího.`, `If you don't act, ${FACTION_INFO[game.scenario.favored].short} will win the war. Strengthen the weaker side.`)}</p>
             </div>
           )}
@@ -852,12 +852,12 @@ export function Toasts() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(86vw,340px)] flex-col gap-1 tab:top-14" aria-live="polite">
       {toasts.slice(-2).map((t) => {
-        const c = t.tone === 'bad' ? '#ff5f4f' : t.tone === 'good' ? '#3fd68f' : '#4fb3ff';
+        const c = t.tone === 'bad' ? '#ff5f4f' : t.tone === 'good' ? '#3fd68f' : '#6fa8d6';
         return (
           <div
             key={t.id}
             className="flex animate-[toastIn_.18s_ease-out] items-start gap-1.5 rounded-md px-2 py-1 text-[11px] leading-snug text-parchment shadow-lg shadow-black/60 tab:text-xs"
-            style={{ background: '#14171dee', boxShadow: `inset 3px 0 0 ${c}, 0 0 0 1px ${c}66` }}
+            style={{ background: '#24180dee', boxShadow: `inset 3px 0 0 ${c}, 0 0 0 1px ${c}66` }}
           >
             <span className="shrink-0 font-bold" style={{ color: c }}>
               {t.tone === 'bad' ? '⚠' : t.tone === 'good' ? '✓' : '•'}

@@ -17,7 +17,7 @@ const RULES: [RegExp, string, string][] = [
   [/^(Mzdy|Wages)/, '👷', '#ff8f3a'],
   [/^Nákup:|Spekulativní nákup|Palivo|^Purchase:|Speculative purchase|Fuel/, '🛒', '#9fb4c8'],
   [/^(Nádeník|Labourer)/, '🧺', '#9fb4c8'],
-  [/^(Vývoj|Research)/, '🔬', '#4fb3ff'],
+  [/^(Vývoj|Research)/, '🔬', '#6fa8d6'],
   [/^(Výsada|Privilege)/, '👑', '#ffcc4d'],
   [/[Dd]luhopis|^Kupon|[Bb]onds?\b|coupon/, '📜', '#ffcc4d'],
   [/^Prodej|Spekulace|^Sale|Speculation/, '💰', '#ffcc4d'],
@@ -26,8 +26,8 @@ const RULES: [RegExp, string, string][] = [
   [/Zpravodajství|Informace|Dvojitý agent|Tajné jednání|Intelligence|Information|Double agent|Secret talks/, '🕯', '#c08cff'],
   [/Černý trh|Pašovan|Black market|Smuggled/, '🌑', '#c08cff'],
   [/Úplat|Mlčení|Udání|Padělatel|Podstrčen|Noční návštěva|[Bb]ribe|silence|Denunciation|forger|Planted|Night visit/, '🗝', '#ff5f4f'],
-  [/Úvěr|Splátka|loan|repayment/, '🏦', '#4fb3ff'],
-  [/Clo|daň|toll|tax/, '⚖', '#9ba4b8'],
+  [/Úvěr|Splátka|loan|repayment/, '🏦', '#6fa8d6'],
+  [/Clo|daň|toll|tax/, '⚖', '#d2be96'],
   [/Masti|lazaret|sirotky|Chléb|vdově|Mecenášství|slavnost|Hasičský|Pisálci|Salves|hospital|orphans|Bread|widow|Patronage|celebration|Firemen|Scribblers/, '🏘', '#2fd4bf'],
 ];
 

@@ -423,7 +423,27 @@ Obě starší mapy (`map.tsx` a `portraitMap.tsx`) jsou smazané. Nahradila je j
 - **Pruh nahoře** ukazuje operaci, přetahovanou s hranicemi dobytí a za každou stranu uzly, příjem a sílu. Na úzké mapě má tři řádky.
 - **Proti překryvům:** jména u kraje se posunou dovnitř. Jméno, které by zakryl žeton, se přesune nad medailon. Na telefonu má mapa pevnou hloubku a vejde se na obrazovku.
 
-## 22. Nápady do budoucna
+## 22. Celá aplikace jako válečný stůl, kontrast a překlad uložené hry (16. iterace)
+
+- **Jeden styl s mapou.** Studená modrošedá je pryč a celé UI vypadá jako velitelský stůl.
+  - Pozadí je tmavý dub s kresbou dřeva a teplým světlem lampy.
+  - Panely jsou dřevěné desky s dvojitým rámem. Záhlaví jsou tmavé dřevěné lišty se zlatým patkovým nadpisem a mosaznou linkou, stejně jako horní pruh mapy. Barva sekce zůstala jako proužek vlevo v záhlaví.
+  - Horní lišta, boční menu, pravý panel, okna a menu titulní obrazovky používají stejné povrchy: třídy `.wood`, `.wood-band` a `.paper` v `index.css`.
+  - Mapa má místo modré zlatou barvu sekce. Informační modrá je tlumenější.
+- **Kontrast:**
+  - vedlejší text (`ash`) je světlejší, kontrast asi 8:1;
+  - barvy frakcí v textu jsou sytější (Impérium #ee5f4c, Aliance #34b98b);
+  - zmizely průhledné odstíny textu pod 95 %;
+  - nejmenší písmo má 10 px;
+  - neaktivní tlačítka mají 55 % místo 40 %;
+  - horní pruh mapy na telefonu je vyšší a čitelnější.
+- **Přepnutí jazyka uprostřed hry.** Texty, které hra už zapsala (kronika, hlášení, zakázky, zprávy, síň slávy), dřív zůstávaly v původním jazyce.
+  - `L()` si teď pamatuje každou dvojici cs/en a dynamické dvojice ukládá. `setLang` před přenačtením přeloží uloženou hru i síň slávy.
+  - Shodují se celé věty, delší úseky uvnitř složených vět, krátká česká slova jen jako celá slova a šablony typu `{F} … {N}`.
+  - Holá ASCII slova jsou id a klíče, proto se nepřekládají.
+  - Doplněna anglická jména rodů („of Ironford“, „of the Harbour“).
+
+## 23. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

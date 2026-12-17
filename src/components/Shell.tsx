@@ -92,7 +92,7 @@ export function TopBar() {
     else nextDay();
   };
   return (
-    <header className="relative flex h-10 shrink-0 items-center gap-1.5 border-b border-slate-edge bg-[#0e1320] px-1.5 tab:h-12 tab:gap-3 tab:px-3">
+    <header className="relative flex h-10 shrink-0 items-center gap-1.5 wood-band px-1.5 tab:h-12 tab:gap-3 tab:px-3">
       <div className="flex items-baseline gap-1 font-display">
         <span className="hidden text-sm tracking-wide text-brass desk:inline">Balance of Iron</span>
         <span className="rounded border border-brass/40 bg-brass/10 px-1.5 py-0.5 font-mono text-[11px] text-brass tab:text-xs" title={L("Den kampaně", "Campaign day")}>
@@ -111,7 +111,7 @@ export function TopBar() {
             >
               <span aria-hidden>{m.icon}</span>
               <span className="hidden desk:inline">{m.name}</span>
-              {left > 0 && <span className="rounded-full bg-[#ffcc4d] px-1 font-mono text-[9px] text-coal" title={L('Nesplněné úkoly dne', 'Unfinished daily goals')}>{left}</span>}
+              {left > 0 && <span className="rounded-full bg-[#ffcc4d] px-1 font-mono text-[10px] text-coal" title={L('Nesplněné úkoly dne', 'Unfinished daily goals')}>{left}</span>}
             </button>
           );
         })()}
@@ -138,7 +138,7 @@ export function TopBar() {
             className="flex items-center gap-0.5 rounded-full py-px pl-0.5 pr-1.5 font-mono text-[11px] font-semibold tab:gap-1 tab:text-xs"
             style={{ background: `${RESOURCE_COLOR[r]}2a`, color: game.materials[r] < 3 ? '#ffae3d' : RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}66` }}
           >
-            <span className="grid place-items-center rounded-full" style={{ background: '#0a0d13aa' }}>
+            <span className="grid place-items-center rounded-full" style={{ background: '#120b06aa' }}>
               <ResourceIcon id={r} size={18} className="tab:h-5 tab:w-5" />
             </span>
             <span className="hidden font-sans text-[10px] font-normal opacity-80 desk:inline">{RESOURCE_INFO[r].name}</span>
@@ -192,7 +192,7 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label={L("Suroviny", "Materials")} className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,96vw)] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Suroviny", "Materials")} className="absolute left-1/2 top-full z-40 mt-1 w-[min(420px,96vw)] -translate-x-1/2 rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center text-[10px] uppercase tracking-wide text-ash">
           <span className="flex-1">{L('Surovina', "Material")}</span>
           <span className="w-16 text-right">{L('sklad', "stock")}</span>
@@ -222,7 +222,7 @@ function ResourcePopover({ onClose }: { onClose: () => void }) {
                     <Coin size={12} />
                     {game.prices[r]}
                   </span>
-                  <span className="block font-mono text-[10px]" style={{ color: ch > 0 ? '#ff5f4f' : ch < 0 ? '#3fd68f' : '#9ba4b8' }}>
+                  <span className="block font-mono text-[10px]" style={{ color: ch > 0 ? '#ff5f4f' : ch < 0 ? '#3fd68f' : '#d2be96' }}>
                     {ch > 0 ? '▲' : ch < 0 ? '▼' : '•'} {Math.abs(ch)} · {vs > 1.3 ? L('drahé', "dear") : vs < 0.9 ? L('levné', "cheap") : L('běžná', "normal")}
                   </span>
                 </span>
@@ -265,7 +265,7 @@ export function TensionMeter({ wide = false }: { wide?: boolean }) {
         className="flex w-full items-center gap-1 rounded px-0.5 py-0.5 hover:bg-slate-raised/60"
         title={L(`${t.text} Klepnutím zobrazíte graf vývoje.`, `${t.text} Tap to show the trend chart.`)}
       >
-        <span className="font-mono text-[9px] font-bold tab:text-[10px]" style={{ color: CHART.EMPIRE }}>
+        <span className="font-mono text-[10px] font-bold tab:text-[10px]" style={{ color: CHART.EMPIRE }}>
           <span className="hidden tab:inline">{L('Imp', 'Emp')} </span>
           {emp}%
         </span>
@@ -275,7 +275,7 @@ export function TensionMeter({ wide = false }: { wide?: boolean }) {
           <div className="absolute inset-y-0 left-1/2 w-px bg-coal/80" />
           <div className="absolute top-1/2 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-parchment shadow transition-[left] duration-700" style={{ left: `${emp}%` }} />
         </div>
-        <span className="font-mono text-[9px] font-bold tab:text-[10px]" style={{ color: CHART.ALLIANCE }}>
+        <span className="font-mono text-[10px] font-bold tab:text-[10px]" style={{ color: CHART.ALLIANCE }}>
           {100 - emp}%<span className="hidden tab:inline"> {L('Ali', 'All')}</span>
         </span>
       </button>
@@ -310,7 +310,7 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="fixed right-2 top-12 z-40 w-[min(400px,96vw)] rounded-lg border border-slate-edge bg-[#14171d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="fixed right-2 top-12 z-40 w-[min(400px,96vw)] rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center gap-2">
           <span className="font-display text-xs uppercase tracking-[0.15em] text-brass">{L('⚖ Rovnováha války', "⚖ War balance")}</span>
           <button type="button" className="ml-auto px-1 text-ash hover:text-parchment" onClick={onClose} aria-label={L("Zavřít", "Close")}>
@@ -349,8 +349,8 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
           </text>
           {[1, 0.5, 0, -0.5, -1].map((v) => (
             <g key={v}>
-              <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#e8b04a' : '#2f3b55'} strokeWidth={v === 0 ? 1 : 0.6} strokeDasharray={v === 0 ? '3 3' : undefined} />
-              <text x={P.l - 4} y={y(v) + 3} fontSize="8" fill="#9ba4b8" textAnchor="end">
+              <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#e8b04a' : '#6b4e2c'} strokeWidth={v === 0 ? 1 : 0.6} strokeDasharray={v === 0 ? '3 3' : undefined} />
+              <text x={P.l - 4} y={y(v) + 3} fontSize="8" fill="#d2be96" textAnchor="end">
                 {Math.round(50 + v * 50)}%
               </text>
             </g>
@@ -360,7 +360,7 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
           <polyline points={pts} fill="none" stroke="#f2e8cf" strokeWidth="1.6" strokeLinejoin="round" />
           {log.length > 0 && <circle cx={x(log[log.length - 1].day)} cy={y(log[log.length - 1].v)} r="3" fill="#f2e8cf" />}
           {ticks.map((d) => (
-            <text key={d} x={x(d)} y={H - 4} fontSize="8" fill="#9ba4b8" textAnchor="middle">
+            <text key={d} x={x(d)} y={H - 4} fontSize="8" fill="#d2be96" textAnchor="middle">
               {dayN(d)}
             </text>
           ))}
@@ -402,7 +402,7 @@ export function Rail() {
   const sellable = townOpen(game) ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
   const badge: Record<ViewId, { n: number | string; color: string; why: string } | null> = {
-    map: fight ? { n: '!', color: '#dc4a3b', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
+    map: fight ? { n: '!', color: '#ee5f4c', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
     workshop: idle ? { n: idle, color: '#f08a24', why: `${idle} ${plural(idle, ['dílna nic nedělá', 'dílny nic nedělají', 'dílen nic nedělá'], ['workshop is idle', 'workshops are idle'])}` } : null,
     diplomacy:
       offers + express
@@ -413,11 +413,11 @@ export function Rail() {
           }
         : null,
     town: sellable ? { n: sellable, color: '#2fd4bf', why: L(`${sellable} ks koupí město`, `town buys ${sellable} pcs`) } : null,
-    management: unhappy ? { n: unhappy, color: '#dc4a3b', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
+    management: unhappy ? { n: unhappy, color: '#ee5f4c', why: `${unhappy} ${plural(unhappy, ['mistr je nespokojený', 'mistři jsou nespokojení', 'mistrů je nespokojených'], ['master is unhappy', 'masters are unhappy'])}` } : null,
   };
   const highlight: Record<number, ViewId> = { 1: 'map', 2: 'workshop', 3: 'diplomacy', 4: 'management' };
   return (
-    <nav className="flex w-14 shrink-0 flex-col gap-1 border-r border-slate-edge bg-[#0e1320] p-1 tab:w-40 tab:p-2 desk:w-48">
+    <nav className="flex w-14 shrink-0 flex-col gap-1 wood border-r border-[#6b4e2c] p-1 tab:w-40 tab:p-2 desk:w-48">
       {NAV.map((n) => {
         const b = badge[n.id];
         const active = view === n.id;
@@ -432,7 +432,7 @@ export function Rail() {
             onClick={() => setView(n.id)}
             className={cx(
               'relative flex min-h-[44px] items-center justify-center gap-2 rounded border px-1 text-left transition-colors tab:justify-start tab:px-2',
-              active ? 'font-semibold' : 'border-transparent text-parchment/75 hover:bg-slate-raised hover:text-parchment',
+              active ? 'font-semibold' : 'border-transparent text-parchment/95 hover:bg-slate-raised hover:text-parchment',
               highlight[briefingStep] === n.id && 'ring-2 ring-brass animate-pulse',
             )}
             title={b ? `${n.label}: ${b.why}` : n.label}
@@ -443,12 +443,12 @@ export function Rail() {
             </span>
             <span className="hidden min-w-0 tab:block">
               <span className="block truncate text-[12px] leading-tight desk:text-[13px]">{n.label}</span>
-              <span className="block truncate text-[10px] leading-tight" style={{ color: b ? b.color : '#9ba4b8' }}>
+              <span className="block truncate text-[10px] leading-tight" style={{ color: b ? b.color : '#d2be96' }}>
                 {b ? b.why : n.sub}
               </span>
             </span>
             {b && (
-              <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full px-1 font-mono text-[9px] font-bold text-coal tab:static tab:ml-auto" style={{ background: b.color }}>
+              <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full px-1 font-mono text-[10px] font-bold text-coal tab:static tab:ml-auto" style={{ background: b.color }}>
                 {b.n}
               </span>
             )}
@@ -470,7 +470,7 @@ export function Dashboard() {
   const last = game.reports[game.reports.length - 1];
   const op = game.operation;
   return (
-    <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden border-l border-slate-edge bg-[#0c1019] p-2 desk:flex">
+    <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-hidden wood border-l border-[#6b4e2c] p-2 desk:flex">
       <Panel icon="⚙️" title={L("Výrobní fronta", "Production queue")} className="shrink-0">
         <ul className="space-y-1.5 text-xs">
           {WORKSHOPS.map((w) => {
@@ -540,7 +540,7 @@ export function Dashboard() {
         {last ? (
           <ul className="space-y-1 text-[11px] leading-snug">
             {last.lines.slice(0, 7).map((l, i) => (
-              <li key={i} className={cx(l.tone === 'sabotage' ? 'text-warn' : l.tone === 'bad' ? 'text-[#d48a80]' : l.tone === 'good' ? 'text-[#8fd0b4]' : 'text-parchment/85')}>
+              <li key={i} className={cx(l.tone === 'sabotage' ? 'text-warn' : l.tone === 'bad' ? 'text-[#d48a80]' : l.tone === 'good' ? 'text-[#8fd0b4]' : 'text-parchment/95')}>
                 {l.text}
               </li>
             ))}
@@ -571,12 +571,12 @@ export function OrientationGuard() {
       <svg viewBox="0 0 120 120" className="h-32 w-32" aria-hidden>
         <g className="origin-center animate-[rotateDevice_2.4s_ease-in-out_infinite]" style={{ transformOrigin: '60px 60px' }}>
           <rect x="38" y="18" width="44" height="84" rx="7" fill="none" stroke="#e8b04a" strokeWidth="3" />
-          <rect x="44" y="28" width="32" height="60" rx="2" fill="#161920" stroke="#2a2f3a" />
+          <rect x="44" y="28" width="32" height="60" rx="2" fill="#24180d" stroke="#4a3420" />
           <circle cx="60" cy="95" r="2.5" fill="#e8b04a" />
           <path d="M50 58h20M55 50h10M53 66h14" stroke="#7a8190" strokeWidth="2.5" />
         </g>
-        <path d="M100 40a44 44 0 01-8 52" fill="none" stroke="#2ea67d" strokeWidth="2.5" strokeDasharray="4 4" />
-        <path d="M88 88l4 5 5-4" fill="none" stroke="#2ea67d" strokeWidth="2.5" />
+        <path d="M100 40a44 44 0 01-8 52" fill="none" stroke="#34b98b" strokeWidth="2.5" strokeDasharray="4 4" />
+        <path d="M88 88l4 5 5-4" fill="none" stroke="#34b98b" strokeWidth="2.5" />
       </svg>
       <p className="max-w-xs font-display text-lg text-brass">{L('Otočte zařízení na šířku pro vstup do manufaktury', "Turn your device to landscape to enter the manufactory")}</p>
       <p className="text-xs text-ash">{L('Balance of Iron je navržena jako taktický pracovní stůl na šířku.', "Balance of Iron is designed as a landscape tactical workbench.")}</p>
@@ -590,7 +590,7 @@ function DeskTodo() {
   const open = useGame((s) => s.setShowJournal);
   const { todo } = overviewLines(game);
   const plan = (game.notes ?? []).filter((n) => !n.done);
-  const tone = { danger: '#ff5f4f', warn: '#ffae3d', good: '#3fd68f', info: '#4fb3ff' } as const;
+  const tone = { danger: '#ff5f4f', warn: '#ffae3d', good: '#3fd68f', info: '#6fa8d6' } as const;
   return (
     <Panel
       icon="📖"
@@ -614,7 +614,7 @@ function DeskTodo() {
             </li>
           ))}
           {plan.slice(0, 3).map((n) => (
-            <li key={`n${n.id}`} className="flex gap-1.5 px-1.5 text-parchment/80">
+            <li key={`n${n.id}`} className="flex gap-1.5 px-1.5 text-parchment/95">
               <span>☐</span>
               <span className="truncate">{n.text}</span>
             </li>

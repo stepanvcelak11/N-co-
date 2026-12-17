@@ -36,7 +36,7 @@ export function BetCard({ game }: { game: GameState }) {
         </InfoTip>
       </div>
       {bet ? (
-        <p className="mt-1 rounded bg-[#0c1019] px-1.5 py-1 text-parchment">
+        <p className="mt-1 rounded bg-[#1a1009] px-1.5 py-1 text-parchment">
           {L('Vsazeno', 'Bet placed')}: <b>{fmt(bet.stake)} {GOLD}</b> {L('na', 'on')}{' '}
           <b style={{ color: CHART[bet.side] }}>{FACTION_INFO[bet.side].short}</b> · {L('kurz', 'odds')} {bet.odds.toFixed(2)} → {L('výhra', 'pays')}{' '}
           <b className="text-[#ffcc4d]">{fmt(Math.round(bet.stake * bet.odds))} {GOLD}</b>
@@ -50,8 +50,8 @@ export function BetCard({ game }: { game: GameState }) {
                 key={v}
                 type="button"
                 onClick={() => setStake(v)}
-                className={cx('rounded-full px-2 py-0.5 font-mono', stake === v ? 'font-semibold text-coal' : 'text-parchment/80')}
-                style={stake === v ? { background: c } : { boxShadow: 'inset 0 0 0 1px #2f3b55' }}
+                className={cx('rounded-full px-2 py-0.5 font-mono', stake === v ? 'font-semibold text-coal' : 'text-parchment/95')}
+                style={stake === v ? { background: c } : { boxShadow: 'inset 0 0 0 1px #6b4e2c' }}
               >
                 {v}
               </button>

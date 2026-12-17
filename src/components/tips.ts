@@ -9,7 +9,7 @@ export interface Tip {
 
 export const TIPS: Tip[] = [
   { icon: '⚖', color: '#c08cff', text: L('Podepisujte zakázky hlavně slabší straně. Silnější brzy dobude další uzel a s ním i hlavní město.', "Sign orders mainly with the weaker side. The stronger one will soon take another node, and with it the capital.") },
-  { icon: '🌧', color: '#4fb3ff', text: L('Déšť ničí plátovou zbroj i řecký oheň. Před deštivou fází nabídněte raději pontony nebo píky.', "Rain ruins plate armour and Greek fire. Before a rainy phase offer pontoons or pikes instead.") },
+  { icon: '🌧', color: '#6fa8d6', text: L('Déšť ničí plátovou zbroj i řecký oheň. Před deštivou fází nabídněte raději pontony nebo píky.', "Rain ruins plate armour and Greek fire. Before a rainy phase offer pontoons or pikes instead.") },
   { icon: '⚡', color: '#ffae3d', text: L('Expresní poptávky z fronty platí +50 %, ale mají termín na zítřek. Vyplatí se, jen když už máte zboží skladem.', "Express requests from the front pay +50 %, but are due tomorrow. They only pay off if you already have the goods in stock.") },
   { icon: '☠', color: '#ff5f4f', text: L('Sabotáž se prodá za plnou cenu, dokud ji inspektor neodhalí. Křehké šarže se rozpadnou až v bitvě, a to vás neprozradí hned.', "Sabotage sells at full price until an inspector uncovers it. Brittle batches only fall apart in battle, and that won't give you away at once.") },
   { icon: '🔍', color: '#ffae3d', text: L('Při 100 % podezření vás strana veřejně obviní. Padělatel účetních knih je levnější než ztracená důvěra.', "At 100 % suspicion a side accuses you publicly. The ledger forger is cheaper than lost trust.") },
