@@ -560,6 +560,7 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - sedm ručně psaných frází se náhodně skládá do písní s pauzami;
 - v klidu přidá žalozpěv, při napětí války fanfáru, rychlejší tempo a hustší buben.
 - Na přání hráče vážnější a hladší: pomalejší tempo, tři nové chorálové fráze s dlouhými tóny (i s temným B), legatová flétna bez ostrého nádechu, klidná loutna (jen opěrné tóny), buben jen jako tlumený tep, teplejší bordun. Poskakující a fanfárové fráze jen při vysokém napětí.
+- Druhé doladění: to bylo až moc pomalé a hluboké „mručení“ (bordun niněry i basový tón výhně) vadilo. Tempo je teď uprostřed (osmina 0,255 s), bordun i tón výhně jsou pryč, vítr je tišší. Zůstaly flétna, loutna, tlumený buben a občasné údery kladiv.
 
 ## 30. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.

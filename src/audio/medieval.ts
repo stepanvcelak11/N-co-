@@ -1,5 +1,5 @@
-// Generative medieval music: a plucked lute (Karplus–Strong), a recorder, a hurdy-gurdy
-// drone and a frame drum playing slow, solemn tunes in D minor/dorian, 6/8.
+// Generative medieval music: a plucked lute (Karplus–Strong), a recorder and a frame drum
+// (no drone: players found the low hum unpleasant) playing slow, solemn tunes in D minor/dorian, 6/8.
 // No audio files; tunes are short hand-written phrases strung together at random.
 
 type Note = [midi: number, eighths: number]; // midi 0 = rest
@@ -190,32 +190,8 @@ export class Minstrel {
     n.stop(t + 0.1);
   }
 
-  private startDrone() {
-    const ctx = this.ctx;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + 4);
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = 420;
-    f.Q.value = 0.5;
-    f.connect(g);
-    this.send(g, 0.8);
-    const nodes: AudioNode[] = [f];
-    for (const [m, det] of [[38, -5], [45, 4], [50, 2]] as const) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = hz(m);
-      o.detune.value = det;
-      o.connect(f);
-      o.start();
-      nodes.push(o);
-    }
-    this.drone = { nodes, g };
-  }
-
   private eighth(): number {
-    return 0.31 - this.tension * 0.04;
+    return 0.255 - this.tension * 0.035;
   }
 
   private pickPhrases() {
@@ -261,7 +237,6 @@ export class Minstrel {
 
   start() {
     if (this.timer !== null) return;
-    this.startDrone();
     this.next = this.ctx.currentTime + 0.6;
     const tick = () => {
       const now = this.ctx.currentTime;

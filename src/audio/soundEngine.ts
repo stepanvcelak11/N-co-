@@ -173,7 +173,7 @@ class SoundEngine {
     filter.connect(gain);
     const nodes: AudioNode[] = [];
     // drone: open fifth in D, slightly detuned saws
-    for (const [f, det, g] of [[36.7, -6, 0.025], [36.7, 7, 0.025], [55, 3, 0.018], [73.4, -4, 0.008]] as const) {
+    for (const [f, det, g] of [] as [number, number, number][]) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
       o.frequency.value = f;
@@ -201,7 +201,7 @@ class SoundEngine {
     wf.frequency.value = 500;
     wf.Q.value = 0.7;
     const wg = ctx.createGain();
-    wg.gain.value = 0.02;
+    wg.gain.value = 0.008;
     const wl = ctx.createOscillator();
     wl.frequency.value = 0.08;
     const wlg = ctx.createGain();
