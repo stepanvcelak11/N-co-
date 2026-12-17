@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../events';
 import { createInitialState } from '../simulation';
-import { BALANCER_SHARK, HONEST, SHARK, playGame } from './bot';
+import { BALANCER_SHARK, HONEST, LANG_FINGERPRINT, SHARK, playGame } from './bot';
 
 // Komisařka Lyra (Aliance) is a woman: the verb after her name must be feminine.
 const MASC_AFTER_LYRA = /Lyra\b[^.!?„“]{0,30}?\b(zapsal|poslal|poděkoval|podepsal|obvinil|rozlomil|přikývl|nabídl|vzkázal|odmítl|řekl|slíbil|zuřil|varoval|pozval|přijal|zaplatil|nechal|dal|vzal)\b/;
@@ -45,5 +45,10 @@ describe('Czech texts', () => {
   it('never leaves a gender placeholder like (a) or undefined in text', () => {
     const bad = all.filter((t) => /\w\(a\)|undefined|NaN|\[object/.test(t));
     expect(bad).toEqual([]);
+  });
+
+  it('plays the same game as in English (language never touches the RNG)', () => {
+    const s = playGame(4242, SHARK, 30);
+    expect([s.rng, s.day, Math.round(s.gold)]).toEqual(LANG_FINGERPRINT);
   });
 });

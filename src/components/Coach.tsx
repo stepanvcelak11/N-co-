@@ -114,7 +114,7 @@ export function Coach() {
       )}
     >
       <div className="flex items-center gap-2 border-b border-slate-edge px-2.5 py-1.5">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brass font-display text-sm text-coal" title="Mistr Hollis">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brass font-display text-sm text-coal" title={L('Mistr Hollis', 'Master Hollis')}>
           H
         </span>
         <div className="min-w-0 flex-1">
@@ -133,7 +133,7 @@ export function Coach() {
       <p className="max-h-[32vh] overflow-y-auto px-2.5 py-2 text-[11px] leading-relaxed text-parchment/95 tab:text-[13px]">{cur.text(ctx)}</p>
       <div className="flex items-center gap-1.5 border-t border-slate-edge px-2 py-1.5">
         {cur.done ? (
-          <span className={cx('flex-1 text-[10px]', isDone ? 'text-[#7fd1c6]' : 'text-ash')}>{isDone ? '✓ Hotovo!' : L('◌ Čekám, až to uděláte…', "◌ Waiting for you to do it…")}</span>
+          <span className={cx('flex-1 text-[10px]', isDone ? 'text-[#7fd1c6]' : 'text-ash')}>{isDone ? L('✓ Hotovo!', '✓ Done!') : L('◌ Čekám, až to uděláte…', "◌ Waiting for you to do it…")}</span>
         ) : (
           <span className="flex-1" />
         )}

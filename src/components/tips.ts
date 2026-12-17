@@ -1,7 +1,8 @@
 // Short strategy tips shown on the title screen, one at a time.
+import { L } from '../i18n';
+
 export interface Tip {
   icon: string;
-import { L } from '../i18n';
   color: string;
   text: string;
 }

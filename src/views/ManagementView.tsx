@@ -78,7 +78,7 @@ function SiteLine({ game, r }: { game: GameState; r: Resource }) {
       {lvl > 0 && <span className="font-mono text-ash">−{lvl * def.upkeep} {GOLD}</span>}
       {lvl < SITE_MAX && (
         <Btn small variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next} title={L(`${lvl ? 'Rozšířit' : 'Postavit'} za ${next} zl.: +${def.out}/den, údržba +${def.upkeep} zl./den`, `${lvl ? 'Expand' : 'Build'} for ${next} g: +${def.out}/day, upkeep +${def.upkeep} g/day`)}>
-          {lvl ? '⇧' : '🏭 Postavit'} {fmt(next)}
+          {lvl ? '⇧' : L('🏭 Postavit', '🏭 Build')} {fmt(next)}
         </Btn>
       )}
     </div>
@@ -194,7 +194,7 @@ function Market({ game }: { game: GameState }) {
               </div>
               <div className="mt-1 flex items-center gap-1">
                 <span className="mr-auto flex items-center gap-1.5 text-[10px] text-ash" title={L("Zásoba ve skladu", "Stock in the warehouse")}>
-                  sklad
+                  {L('sklad', 'stock')}
                   <span className="relative h-2 w-14 overflow-hidden rounded-full tab:w-20" style={{ background: `${RESOURCE_COLOR[r]}22` }}>
                     <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (game.materials[r] / 30) * 100)}%`, background: game.materials[r] < 3 ? '#f0a33c' : RESOURCE_COLOR[r] }} />
                   </span>
@@ -310,7 +310,7 @@ function MasterRow({ m, hired, game }: { m: Master; hired: boolean; game: GameSt
                 disabled={slotTaken || closed || game.gold < m.dailyWage * 3}
                 title={closed ? L('Dílna je zavřená. Otevře ji první recept z Rýsovny (Manufaktura › Vývoj).', "The workshop is closed. Its first recipe from the drafting room opens it (Manufactory › Research).") : researching && !workshopOpen(game, m.specialty) ? L('Dílna se právě vyvíjí. Mistr zkrátí vývoj o den.', "The workshop is being researched right now. A master shortens research by a day.") : undefined}
               >
-                {slotTaken ? `${WORKSHOP_INFO[m.specialty].name} obsazena` : closed ? L(`🔒 ${WORKSHOP_INFO[m.specialty].name} zavřená`, `🔒 ${WORKSHOP_INFO[m.specialty].name} closed`) : L(`🤝 Najmout (nástupné ${m.dailyWage * 3})`, `🤝 Hire (signing fee ${m.dailyWage * 3})`)}
+                {slotTaken ? L(`${WORKSHOP_INFO[m.specialty].name} obsazena`, `${WORKSHOP_INFO[m.specialty].name} taken`) : closed ? L(`🔒 ${WORKSHOP_INFO[m.specialty].name} zavřená`, `🔒 ${WORKSHOP_INFO[m.specialty].name} closed`) : L(`🤝 Najmout (nástupné ${m.dailyWage * 3})`, `🤝 Hire (signing fee ${m.dailyWage * 3})`)}
               </Btn>
             );
           })()
@@ -332,7 +332,7 @@ function MasterSlots({ game }: { game: GameState }) {
             key={id}
             className={cx('flex flex-col items-center gap-0.5 rounded p-1 text-center', !m && 'border border-dashed')}
             style={m ? { background: `${wc}1a`, boxShadow: `inset 0 2px 0 ${wc}` } : { borderColor: `${wc}66` }}
-            title={m ? `${m.name} — ${WORKSHOP_INFO[id].name}` : `${WORKSHOP_INFO[id].name}: bez mistra`}
+            title={m ? `${m.name} — ${WORKSHOP_INFO[id].name}` : L(`${WORKSHOP_INFO[id].name}: bez mistra`, `${WORKSHOP_INFO[id].name}: no master`)}
           >
             <div className="flex items-center gap-1 text-[10px] font-semibold" style={{ color: wc }}>
               <WorkshopIcon id={id} size={12} />

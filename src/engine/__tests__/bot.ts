@@ -252,3 +252,6 @@ export const BALANCER_SHARK: BotStrategy = {
   // Sabotage only what goes to the side that is already winning.
   sabotage: (s, buyer) => (underdogs(s).length === 1 && !underdogs(s).includes(buyer) && s.factions[buyer].suspicion < 40 ? 'OFF_BALANCE' : 'NONE'),
 };
+
+/** rng, day and gold after playGame(4242, SHARK, 30): must match in Czech and in English. */
+export const LANG_FINGERPRINT = [1311549473, 31, 9029];

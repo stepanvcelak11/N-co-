@@ -122,7 +122,7 @@ export function MapView() {
       </div>
       <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto tab:gap-2 desk:contents">
         <Panel
-          title={`Operace: ${node.name}`}
+          title={`${L('Operace', 'Operation')}: ${node.name}`}
           right={<span className="font-mono text-[10px] text-ash">{L(`od ${op.startedDay}. dne`, `since day ${op.startedDay}`)}</span>}
           accent={FACTION_INFO[op.attacker].color}
           className="shrink-0 desk:col-start-2 desk:row-span-2 desk:row-start-2 desk:min-h-0 desk:overflow-y-auto"

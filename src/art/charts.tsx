@@ -26,7 +26,7 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
   const max = Math.max(report.powerAttacker, report.powerDefender, 1);
   const rows: { f: Faction; role: string; total: number }[] = [
     { f: att, role: L('útok', 'attack'), total: report.powerAttacker },
-    { f: def, role: 'obrana', total: report.powerDefender },
+    { f: def, role: L('obrana', 'defence'), total: report.powerDefender },
   ];
   const h = compact ? 18 : 24;
   return (
@@ -56,7 +56,7 @@ export function ForceBars({ report, compact = false }: { report: BattleReport; c
                   const fill = isTroops ? CHART_TROOPS[f] : CHART[f];
                   if (p.shattered && p.power <= 0)
                     return (
-                      <div key={key} className="relative grid h-full w-[18px] shrink-0 place-items-center rounded border border-dashed border-[#ff6a4d]/80" title={`${partLabel(p)} — rozpadlo se`} onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(null)}>
+                      <div key={key} className="relative grid h-full w-[18px] shrink-0 place-items-center rounded border border-dashed border-[#ff6a4d]/80" title={`${partLabel(p)} — ${L('rozpadlo se', 'fell apart')}`} onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(null)}>
                         {p.kind !== 'TROOPS' && <ItemIcon id={p.kind} size={14} broken />}
                       </div>
                     );

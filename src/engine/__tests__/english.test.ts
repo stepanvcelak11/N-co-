@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest';
+
+// Run the whole engine in English: every L('cs', 'en') returns the English text.
+vi.mock('../../i18n', async (orig) => {
+  const real = await orig<typeof import('../../i18n')>();
+  return {
+    ...real,
+    lang: 'en',
+    isEn: true,
+    L: (_cs: string, en: string) => en,
+    GOLD: 'g',
+    num: (n: number) => Math.round(n).toLocaleString('en-US'),
+    days: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`,
+    dayN: (n: number) => `day ${n}`,
+    plural: (n: number, _cs: [string, string, string], en: [string, string]) => (n === 1 ? en[0] : en[1]),
+  };
+});
+
+const { EVENTS } = await import('../events');
+const { CATALOG, RESOURCE_INFO, WORKSHOP_INFO } = await import('../catalog');
+const { NODES, FACTION_INFO } = await import('../campaign');
+const { createInitialState } = await import('../simulation');
+const { BALANCER_SHARK, HONEST, SHARK, playGame, LANG_FINGERPRINT } = await import('./bot');
+
+// People and places keep their Czech names; everything else must be English.
+const NAMES = /Hanuš|Kladiv\w*|Šklíb\w*|Tobiáš\w*|Váha|Nováková|Jaroš|Vlček|Izák|Sámo|Vojt\w*|Jarmil|Otmar|Hlas|Vorel\w*|Grimm\w*|Ulrich|Rorik\w*|Lyr\w*|Aurel/g;
+// Generated master names: "Eliška Šmídová", "Wendelin z Přístavu".
+const PERSON = /\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+ (?:z Přístavu|z Brodu|[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)/g;
+const CZ = /[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]|\b(zl|ks|den|dny|dní|nebo|není|jsou|také|loajalit\w*|stráž\w*|podezření|důvěr\w*|lze|bez|pro|jen)\b/;
+
+function corpus(): string[] {
+  const out: string[] = [];
+  for (const it of Object.values(CATALOG)) out.push(it.name, it.short);
+  for (const r of Object.values(RESOURCE_INFO)) out.push(r.name);
+  for (const w of Object.values(WORKSHOP_INFO)) out.push(w.name);
+  for (const n of NODES) out.push(n.name);
+  for (const f of Object.values(FACTION_INFO)) out.push(f.name, f.short, f.envoy);
+  for (let seed = 1; seed <= 8; seed++) {
+    const base = createInitialState(seed * 101);
+    for (const ev of EVENTS) {
+      out.push(ev.title, ev.text(base));
+      for (const opt of ev.options) {
+        out.push(opt.label, opt.hint);
+        try {
+          out.push(opt.apply(structuredClone(base)));
+        } catch {
+          /* not applicable here */
+        }
+      }
+    }
+  }
+  for (const [i, strat] of [HONEST, SHARK, BALANCER_SHARK].entries()) {
+    for (let seed = 1; seed <= 3; seed++) {
+      const s = playGame(seed * 31 + i, strat);
+      out.push(...s.chronicle.map((c) => c.text), ...s.contracts.map((c) => c.note));
+      if (s.endingText) out.push(s.endingText);
+      for (const l of s.ledger.flatMap((d) => d.items)) out.push(l.label);
+    }
+  }
+  return out.filter(Boolean);
+}
+
+describe('English texts', () => {
+  const all = corpus();
+
+  it('collects a meaningful corpus', () => {
+    expect(all.length).toBeGreaterThan(300);
+  });
+
+  it('leaves no Czech outside proper names', () => {
+    const bad = [...new Set(all.filter((t) => CZ.test(t.replace(PERSON, '').replace(NAMES, ''))))];
+    expect(bad).toEqual([]);
+  });
+
+  it('never leaves undefined or NaN in text', () => {
+    const bad = all.filter((t) => /undefined|NaN|\[object/.test(t));
+    expect(bad).toEqual([]);
+  });
+
+  it('plays the same game as in Czech (language never touches the RNG)', () => {
+    // Fingerprint of the same bot game run in Czech (see the matching test in simulation.test).
+    const s = playGame(4242, SHARK, 30);
+    expect([s.rng, s.day, Math.round(s.gold)]).toEqual(LANG_FINGERPRINT);
+  });
+});

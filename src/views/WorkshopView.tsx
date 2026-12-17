@@ -349,7 +349,7 @@ export function WorkshopView() {
                         <ItemIcon id={id} size={22} />
                       </span>
                       <span className="flex-1 truncate text-[11px]">{d.name}</span>
-                      <Pill kind={st === 'researching' ? 'info' : 'muted'}>{st === 'researching' ? L('🔬 ve vývoji', "🔬 researching") : st === 'available' ? '🔬 lze vyvinout' : L('🔒 zamčeno', "🔒 locked")}</Pill>
+                      <Pill kind={st === 'researching' ? 'info' : 'muted'}>{st === 'researching' ? L('🔬 ve vývoji', "🔬 researching") : st === 'available' ? L('🔬 lze vyvinout', '🔬 can be developed') : L('🔒 zamčeno', "🔒 locked")}</Pill>
                     </button>
                   );
                 }
@@ -418,7 +418,7 @@ export function WorkshopView() {
                   { value: 'NONE', label: L('✓ Žádná', "✓ None"), color: STATUS.good },
                   { value: 'BRITTLE_ALLOY', label: L('⚠ Křehká', "⚠ Brittle"), color: STATUS.warn },
                   { value: 'OFF_BALANCE', label: L('⚠ Těžiště', "⚠ Balance"), color: STATUS.warn },
-                  { value: 'BACKDOOR_FLAW', label: '☠ Slabina', color: STATUS.bad },
+                  { value: 'BACKDOOR_FLAW', label: L('☠ Slabina', '☠ Flaw'), color: STATUS.bad },
                 ]}
               />
               {sabotage !== 'NONE' && (

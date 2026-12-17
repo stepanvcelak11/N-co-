@@ -531,7 +531,7 @@ export function hireMaster(state: GameState, masterId: string): ActionResult {
       rs.daysLeft -= 1;
       rs.boosted = true;
     }
-    chron(d, 'WORKSHOP', L(`${m.name} ${m.female ? 'nastoupila' : 'nastoupil'} do dílny ${WORKSHOP_INFO[m.specialty].name}.`, `${m.name} has joined the ${WORKSHOP_INFO[m.specialty].name}.`), 'good');
+    chron(d, 'WORKSHOP', L(`${m.name} ${m.female ? 'nastoupila' : 'nastoupil'} do dílny ${WORKSHOP_INFO[m.specialty].name}.`, `${m.name} has joined the ${WORKSHOP_INFO[m.specialty].name} workshop.`), 'good');
     return L(`${m.name} ${m.female ? 'přijata' : 'přijat'}. Nástupné ${fee} zl.`, `${m.name} hired. Signing fee ${fee} g.`);
   });
 }

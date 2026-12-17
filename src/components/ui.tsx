@@ -157,7 +157,7 @@ export function DeadlinePill({ days }: { days: number }) {
   const kind: StatusKind = days <= 1 ? 'bad' : days <= 2 ? 'warn' : 'good';
   return (
     <Pill kind={kind} solid={days <= 1} title={L('Zbývající dny do termínu', 'Days left until the deadline')}>
-      ⏳ {days <= 0 ? 'dnes' : `${days} d`}
+      ⏳ {days <= 0 ? L('dnes', 'today') : `${days} d`}
     </Pill>
   );
 }

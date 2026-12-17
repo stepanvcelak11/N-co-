@@ -800,7 +800,7 @@ export function Briefing() {
               {b.title}
             </h3>
           </div>
-          <span className="flex shrink-0 gap-1" aria-label={`Krok ${step + 1} z ${BRIEFING.length}`}>
+          <span className="flex shrink-0 gap-1" aria-label={L(`Krok ${step + 1} z ${BRIEFING.length}`, `Step ${step + 1} of ${BRIEFING.length}`)}>
             {BRIEFING.map((x, i) => (
               <span key={i} className="h-1.5 w-4 rounded-full" style={{ background: i <= step ? SECTION[x.view].color : '#2e3442', opacity: i === step ? 1 : i < step ? 0.55 : 1 }} />
             ))}
