@@ -43,17 +43,31 @@ describe('strom dovedností', () => {
     s.gold = 5000;
     expect(slots(s)).toBe(1);
     s = chooseFocus(s, 'ARMS').state;
+    // the 2nd focus waits until three nodes are learned
+    expect(chooseFocus(s, 'BANKER').ok).toBe(false);
+    learn(s, 'ARMS_A1', 'ARMS_B1', 'ARMS_M');
     s = chooseFocus(s, 'BANKER').state;
+    expect(chooseFocus(s, 'MERCHANT').ok).toBe(false);
+    learn(s, 'ARMS_A2', 'BANKER_A1', 'BANKER_B1');
     s = chooseFocus(s, 'MERCHANT').state;
+    s.day = 40; // enough points
     expect(s.skills!.focus).toHaveLength(MAX_FOCUS);
     expect(s.skills!.known).toEqual(expect.arrayContaining(['ARMS_R', 'BANKER_R', 'MERCHANT_R']));
     expect(slots(s)).toBe(3);
     expect(chooseFocus(s, 'SABOTEUR').ok).toBe(false);
-    s = startSkill(s, 'ARMS_A1').state;
-    s = startSkill(s, 'BANKER_A1').state;
-    expect(s.skills!.training).toHaveLength(2);
-    // only two points at the start
-    expect(startSkill(s, 'MERCHANT_A1').ok).toBe(false);
+    s = startSkill(s, 'ARMS_A3').state;
+    s = startSkill(s, 'BANKER_A2').state;
+    s = startSkill(s, 'MERCHANT_A1').state;
+    expect(s.skills!.training).toHaveLength(3);
+    // every slot busy
+    expect(startSkill(s, 'MERCHANT_B1').ok).toBe(false);
+  });
+
+  it('každý naučený uzel zdraží další', () => {
+    const s = createInitialState(3);
+    const c = skillCost(s, 'ARMS_A1');
+    learn(s, 'INVENTOR_R', 'INVENTOR_A1');
+    expect(skillCost(s, 'ARMS_A1')).toBeGreaterThan(c);
   });
 
   it('zaměření zlevní a zrychlí uzly své cesty', () => {

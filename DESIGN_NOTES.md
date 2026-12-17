@@ -505,6 +505,9 @@ Hráč: „ať jde stavět více zaměření najednou“, „ať to vypadá jako
 - **Víc zaměření najednou:** až 3 (první zdarma, druhé 350 zl., třetí 700 zl.). Každé dá kořen hned, uzly své cesty −35 % a o den rychleji a **+1 učební místo** — učí se souběžně víc uzlů.
 - **Body dovedností:** 2 na startu, +1 každý druhý den → za 45 dní 24 bodů, tj. zhruba **třetina** ze 72 uzlů. Kořeny zaměření jsou zdarma. Každá válka je tak volba, ne sbírání všeho.
 - Účinky jsou teď součty klíčů (`mod()`), takže se uzly v jedné cestě sčítají (např. tři uzly snižující odhalení sabotáže). Nové účinky: delší fronta dílny, úspora surovin, šance na mistrovskou dávku, levnější suroviny, úrok z pokladny, dražší zprávy, delší termíny zakázek, výsada od nižší důvěry, levnější nájem a rozšíření dílen, výhodnější prodej surovin, pověst z poctivého prodeje…
+- **Oprava po hraní (iPhone):** tlačítka + / − / ⤢ po tažení stromu nereagovala (klepnutí spolkla ochrana proti „klik po tažení“) — opraveno.
+- **Specializace se musí zasloužit:** druhé zaměření se otevře až po 3 naučených uzlech, třetí po 6 (400 / 800 zl.). Každý naučený uzel zdraží další o 8 %, takže sbírat všechno je drahé a hloubka jedné cesty se vyplatí.
+- Vybraný uzel zvýrazní celou cestu k němu od dílny a detail napíše, kolik uzlů a bodů to ještě stojí.
 - Starší uložené hry se převedou (krok 1 → kořen, 2 → první uzel větve A, 3 → B, 4 → druhý uzel A; jedno zaměření → seznam).
 
 ## 27. Nápady do budoucna

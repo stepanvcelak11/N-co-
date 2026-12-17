@@ -322,10 +322,11 @@ describe('sabotáže', () => {
     s = chooseFocus(s, 'ARMS').state;
     expect(s.skills?.known).toContain('ARMS_R');
     const g = s.gold;
+    const cost = skillCost(s, 'ARMS_A1');
     const r = startSkill(s, 'ARMS_A1');
     expect(r.ok).toBe(true);
     s = r.state;
-    expect(s.gold).toBe(g - skillCost(s, 'ARMS_A1'));
+    expect(s.gold).toBe(g - cost);
     expect(startSkill(s, 'ARMS_A2').ok).toBe(false); // locked behind A1
     expect(startSkill(s, 'ARMS_B1').ok).toBe(false); // the only slot is busy
     expect(capacityOf(s, 'FORGE')).toBe(WORKSHOP_CAPACITY[1]);

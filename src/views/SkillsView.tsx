@@ -11,6 +11,7 @@ import {
   PATH_BY_ID,
   SKILLS,
   SKILL_BY_ID,
+  focusNeed,
   isFocus,
   nextFocusCost,
   pathSteps,
@@ -143,11 +144,11 @@ function PathLabel({ p, game }: { p: PathInfo; game: GameState }) {
             data-focus={p.id}
             className="rounded border-2 border-dashed px-2 py-0.5 text-[13px] font-semibold hover:brightness-125 disabled:opacity-40"
             style={{ borderColor: p.color, color: p.color, background: '#160d07cc' }}
-            disabled={game.gold < fc}
+            disabled={game.gold < fc || focusNeed(game) > 0}
             title={L('Zaměření: kořen zdarma, uzly −35 % a o den rychleji, +1 učební místo', 'Focus: free root, nodes −35 % and a day faster, +1 learning slot')}
             onClick={() => run((s) => chooseFocus(s, p.id), 'gong')}
           >
-            ★ {L('Zaměřit', 'Focus')} · {fc ? `${fmt(fc)} ${GOLD}` : L('zdarma', 'free')}
+            {focusNeed(game) > 0 ? `🔒 ★ ${L(`ještě ${focusNeed(game)} uzl.`, `${focusNeed(game)} more nodes`)}` : `★ ${L('Zaměřit', 'Focus')} · ${fc ? `${fmt(fc)} ${GOLD}` : L('zdarma', 'free')}`}
           </button>
         )
       )}
@@ -157,6 +158,14 @@ function PathLabel({ p, game }: { p: PathInfo; game: GameState }) {
 
 function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId | null; names: boolean; onPick: (id: SkillId) => void }) {
   const left = pointsLeft(game);
+  // the selected node and everything it needs, back to the workshop
+  const chain = new Set<SkillId>();
+  const walk = (id: SkillId) => {
+    if (chain.has(id)) return;
+    chain.add(id);
+    SKILL_BY_ID[id].requires.forEach(walk);
+  };
+  if (sel) walk(sel);
   return (
     <div className="absolute left-0 top-0" style={{ width: WORLD, height: WORLD }}>
       <svg viewBox={`0 0 ${WORLD} ${WORLD}`} width={WORLD} height={WORLD} className="absolute inset-0" aria-hidden>
@@ -193,7 +202,8 @@ function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId
           const a = polar(pathAngle(p.id), 46);
           const b = pos(`${p.id}_R` as SkillId);
           const on = skillState(game, `${p.id}_R` as SkillId) === 'known';
-          return <line key={p.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={on ? p.color : '#6b4e2c'} strokeWidth={on ? 6 : 3} strokeDasharray={on ? undefined : '6 6'} />;
+          const lit = chain.has(`${p.id}_R` as SkillId);
+          return <line key={p.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lit && !on ? '#fff6dd' : on ? p.color : '#6b4e2c'} strokeWidth={lit ? 7 : on ? 6 : 3} strokeDasharray={on || lit ? undefined : '6 6'} />;
         })}
         {SKILLS.flatMap((s) =>
           s.requires.map((r) => {
@@ -204,14 +214,16 @@ function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId
             const open = skillState(game, r) === 'known';
             const mx = (a.x + b.x) / 2 + (C0 - (a.x + b.x) / 2) * -0.04;
             const my = (a.y + b.y) / 2 + (C0 - (a.y + b.y) / 2) * -0.04;
+            const lit = chain.has(s.id) && chain.has(r);
             return (
               <path
                 key={`${r}-${s.id}`}
+                style={lit ? { filter: 'drop-shadow(0 0 6px #fff6dd)' } : undefined}
                 d={`M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`}
                 fill="none"
-                stroke={on ? color : open ? `${color}aa` : '#6b4e2c'}
-                strokeWidth={on ? 6 : 3}
-                strokeDasharray={on ? undefined : '7 6'}
+                stroke={lit && !on ? '#fff6dd' : on ? color : open ? `${color}aa` : '#6b4e2c'}
+                strokeWidth={lit ? 7 : on ? 6 : 3}
+                strokeDasharray={on || lit ? undefined : '7 6'}
                 strokeLinecap="round"
               />
             );
@@ -384,7 +396,12 @@ function ZoomPane({ game, sel, onPick, focusOn }: { game: GameState; sel: SkillI
       <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.s})`, willChange: 'transform' }}>
         <TreeWorld game={game} sel={sel} names={names} onPick={onPick} />
       </div>
-      <div className="absolute bottom-2 right-2 flex flex-col gap-1" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute bottom-2 right-2 flex flex-col gap-1" onPointerDown={(e) => {
+          e.stopPropagation();
+          moved.current = 0;
+        }}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
         {[
           ['+', () => btn(1.35), L('Přiblížit', 'Zoom in')],
           ['−', () => btn(1 / 1.35), L('Oddálit', 'Zoom out')],
@@ -404,7 +421,7 @@ function ZoomPane({ game, sel, onPick, focusOn }: { game: GameState; sel: SkillI
         ))}
       </div>
       <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-[#120b06]/80 px-1.5 py-0.5 font-mono text-[10px] text-ash">
-        {Math.round((v.s / fitScale.current) * 100)} % · {L('kolečko / prsty = zoom, tažení = posun', 'wheel / fingers = zoom, drag = pan')}
+        {Math.round((v.s / fitScale.current) * 100)} %<span className="hidden tab:inline"> · {L('kolečko / prsty = zoom, tažení = posun', 'wheel / fingers = zoom, drag = pan')}</span>
       </div>
     </div>
   );
@@ -416,7 +433,8 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
     return (
       <div className="flex h-full flex-col gap-2 text-[11px] leading-snug text-parchment/90 tab:text-xs">
         <div className="font-display text-sm text-brass">{L('Jak strom funguje', 'How the tree works')}</div>
-        <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot.`)} />
+        <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo. Druhé se otevře po 3 naučených uzlech, třetí po 6.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot. The 2nd opens after 3 learned nodes, the 3rd after 6.`)} />
+        <Rule icon="↗" text={L('Každý naučený uzel zdraží další o 8 % — specializace se vyplácí víc než sbírání všeho.', 'Every node you learn makes the next 8 % dearer — specialising pays more than collecting everything.')} />
         <Rule icon="●" text={L('Každý uzel stojí bod (vrchol 2). Nový bod přibude každý druhý den — za válku otevřete asi třetinu stromu.', 'Every node costs a point (capstone 2). A new point comes every other day — a war opens about a third of the tree.')} />
         <Rule icon="⑂" text={L('Každá cesta se větví jinak. Uzel se otevře, až umíte všechny uzly, ze kterých k němu vede čára.', 'Every path branches differently. A node opens once you know every node a line leads to it from.')} />
         <Rule icon="🔍" text={L('Kolečkem nebo dvěma prsty přibližujte, tažením posouvejte. Při přiblížení uvidíte jména uzlů.', 'Zoom with the wheel or two fingers, drag to pan. Zoomed in you see node names.')} />
@@ -457,6 +475,21 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
       <div className="text-ash">
         📍 {L('Kde se projeví', 'Where it shows')}: <span className="text-parchment">{sk.where}</span>
       </div>
+      {st === 'locked' && (() => {
+        const miss = new Set<SkillId>();
+        const walk = (x: SkillId) => {
+          if (miss.has(x) || skillState(game, x) === 'known' || skillState(game, x) === 'training') return;
+          miss.add(x);
+          SKILL_BY_ID[x].requires.forEach(walk);
+        };
+        walk(id);
+        const pts = [...miss].reduce((a, x) => a + (isFocus(game, SKILL_BY_ID[x].path) && SKILL_BY_ID[x].key === 'R' ? 0 : pointCost(x)), 0);
+        return (
+          <div className="rounded bg-[#fff6dd12] px-2 py-1 text-ash">
+            ⟶ {L(`Cesta sem (zvýrazněná): ${miss.size} uzlů, ${pts} bodů`, `Path here (highlighted): ${miss.size} nodes, ${pts} points`)}
+          </div>
+        );
+      })()}
       {sk.requires.length > 0 && (
         <div className="flex flex-wrap items-center gap-1 text-ash">
           {L('Potřebuje', 'Needs')}:
@@ -474,12 +507,13 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
         <button
           type="button"
           data-focus-detail={sk.path}
-          disabled={game.gold < (nextFocusCost(game) ?? 0)}
+          disabled={game.gold < (nextFocusCost(game) ?? 0) || focusNeed(game) > 0}
           onClick={() => run((s) => chooseFocus(s, sk.path), 'gong')}
           className="rounded border-2 border-dashed px-2 py-1 text-left font-semibold hover:brightness-125 disabled:opacity-40"
           style={{ borderColor: p.color, color: p.color }}
         >
-          ★ {L(`Zaměřit cestu ${p.name}`, `Focus the ${p.name} path`)} · {nextFocusCost(game) ? `${fmt(nextFocusCost(game)!)} ${GOLD}` : L('zdarma', 'free')}
+          {focusNeed(game) > 0 ? '🔒 ' : '★ '}
+          {L(`Zaměřit cestu ${p.name}`, `Focus the ${p.name} path`)} · {focusNeed(game) > 0 ? L(`otevře se po ${focusNeed(game)} dalších uzlech`, `opens after ${focusNeed(game)} more nodes`) : nextFocusCost(game) ? `${fmt(nextFocusCost(game)!)} ${GOLD}` : L('zdarma', 'free')}
           <span className="block text-[10px] font-normal text-ash">{L('kořen zdarma, uzly −35 % a o den rychleji, +1 učební místo', 'free root, nodes −35 % and a day faster, +1 learning slot')}</span>
         </button>
       )}

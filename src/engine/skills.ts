@@ -261,7 +261,11 @@ export const SKILL_BY_ID = Object.fromEntries(SKILLS.map((s) => [s.id, s])) as R
 export const SKILL_COST = [0, 120, 200, 300, 420, 650];
 export const SKILL_DAYS = [0, 1, 2, 2, 3, 4];
 /** Price of the 1st, 2nd and 3rd focus. */
-export const FOCUS_COST = [0, 350, 700];
+export const FOCUS_COST = [0, 400, 800];
+/** Nodes you must know (beyond focus roots) before the 2nd and 3rd focus open. */
+export const FOCUS_NEED = [0, 3, 6];
+/** Every node you already know makes the next one 8 % dearer. */
+export const COST_GROWTH = 0.08;
 export const MAX_FOCUS = 3;
 /** Skill points: a few at the start, one more every other day — about a third of the tree per war. */
 export const POINTS = { start: 2, every: 2 };
@@ -365,9 +369,17 @@ export function skillState(s: GameState, id: SkillId): SkillState {
   return SKILL_BY_ID[id].requires.every((r) => has(s, r)) ? 'available' : 'locked';
 }
 
+/** Learned nodes that count for growth and focus unlocks (focus roots are free gifts). */
+export function learnedCount(s: GameState): number {
+  const sk = s.skills;
+  if (!sk) return 0;
+  const free = new Set(sk.focus.map((p) => `${p}_R`));
+  return sk.known.filter((id) => !free.has(id)).length + sk.training.length;
+}
+
 export function skillCost(s: GameState, id: SkillId): number {
   const sk = SKILL_BY_ID[id];
-  const base = SKILL_COST[sk.tier] * (s.tutorial ? 0.6 : 1);
+  const base = SKILL_COST[sk.tier] * (s.tutorial ? 0.6 : 1) * (1 + COST_GROWTH * learnedCount(s));
   return Math.round((isFocus(s, sk.path) ? base * 0.65 : base) / 10) * 10;
 }
 
@@ -381,12 +393,21 @@ export function nextFocusCost(s: GameState): number | null {
   return n >= MAX_FOCUS ? null : FOCUS_COST[n];
 }
 
+/** How many more learned nodes the next focus needs (0 = it is open). */
+export function focusNeed(s: GameState): number {
+  const n = s.skills?.focus.length ?? 0;
+  if (n >= MAX_FOCUS) return 0;
+  return Math.max(0, FOCUS_NEED[n] - learnedCount(s));
+}
+
 /** Mutates: add a focus path. Its root is learned at once. */
 export function mutChooseFocus(s: GameState, p: PathId): string {
   const sk = (s.skills = s.skills ?? newSkills());
   if (sk.focus.includes(p)) throw new Error(L('Toto zaměření už máte.', 'You already have this focus.'));
   const cost = nextFocusCost(s);
   if (cost === null) throw new Error(L(`Víc než ${MAX_FOCUS} zaměření mít nelze.`, `You cannot have more than ${MAX_FOCUS} focuses.`));
+  const need = focusNeed(s);
+  if (need > 0) throw new Error(L(`Další zaměření se otevře, až se naučíte ještě ${need} ${need === 1 ? 'uzel' : need < 5 ? 'uzly' : 'uzlů'}.`, `Another focus opens after ${need} more learned ${need === 1 ? 'node' : 'nodes'}.`));
   if (s.gold < cost) throw new Error(L(`Další zaměření stojí ${cost} zl.`, `Another focus costs ${cost} g.`));
   if (cost) {
     s.gold -= cost;
