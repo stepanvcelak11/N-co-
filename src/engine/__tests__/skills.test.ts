@@ -111,10 +111,10 @@ describe('strom dovedností', () => {
     const cost = siteCost(s, 'iron');
     const up = sitesUpkeep(s);
     const bm = blackMarketQuote(s, lot);
-    learn(s, 'MERCHANT_A3', 'INDUSTRY_R', 'INDUSTRY_A1', 'INDUSTRY_B1', 'SMUGGLER_R');
+    learn(s, 'MERCHANT_A3', 'INDUSTRY_R', 'INDUSTRY_A1', 'INDUSTRY_A2', 'INDUSTRY_B1', 'SMUGGLER_R');
     expect(townBuys('siege_ram', s)).toBe(true);
     expect(townQuote(s, lot, false)).toBeGreaterThan(0);
-    expect(siteOutput(s, 'iron')).toBeGreaterThanOrEqual(out);
+    expect(siteOutput(s, 'iron')).toBe(out + 1);
     expect(siteStoreCap(s, 'iron')).toBeGreaterThan(SITE_STORE);
     expect(siteCost(s, 'iron')).toBeLessThan(cost);
     expect(sitesUpkeep(s)).toBeLessThan(up);

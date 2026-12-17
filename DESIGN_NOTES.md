@@ -578,7 +578,17 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - Cena = 110 % toho, co armáda zaplatí (včetně dovedností a expresu), a roste s horkostí černého trhu. Je to vždy ztráta, test to hlídá. Zachrání termín a důvěru, ale není to stroj na peníze. První verze stála 80 % a dala se z ní dělat čistá výroba zisku bez dílny.
 - Nejde to, pokud vás pašeráci nesnáší (po udání), při posledním vzdoru, u odhalené frakce a u nepodepsané zakázky.
 
-## 32. Nápady do budoucna
+
+## 32. Čitelnější suroviny ve výrobě + pevné bonusy dolů
+
+- **Dílna:** čipy materiálu v konfigurátoru mají popisky „potřeba N“ (světlé) a „máte N“ (zelené, při nedostatku červené). Když něco chybí, ukáže se červený štítek „chybí K“ a čip dostane červený okraj; jinak zelená ✓. Dřív stálo jen „n/má“ v podobných barvách a hráč to pletl.
+- **Strom dovedností:** procentní bonus dolů (siteMult +10 %) se u malých výnosů zaokrouhloval na nic a nebyl jasný. Nově:
+  - Bohatší žíly (R): +1 surovina denně u každého zdroje.
+  - Hlubší štoly (A2): sklad +50 % a údržba −10 %.
+  - Kombo Vlastní huť: jen −20 % surovin.
+  - Bilance průmyslu zůstává ~22,7k (dřív 22,3k).
+
+## 33. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

@@ -517,22 +517,43 @@ export function WorkshopView() {
               );
             })()}
             <div className="flex flex-wrap gap-1">
-              {(Object.entries(mats) as [Resource, number][]).map(([r, n]) => (
-                <span
-                  key={r}
-                  className="flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-semibold"
-                  style={game.materials[r] >= n ? { background: `${RESOURCE_COLOR[r]}1f`, color: RESOURCE_COLOR[r], boxShadow: `inset 0 0 0 1px ${RESOURCE_COLOR[r]}55` } : { background: '#ff5f4f26', color: '#f0a69c', boxShadow: 'inset 0 0 0 1px #ff5f4f' }}
-                  title={L(`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${game.materials[r]}`, `${RESOURCE_INFO[r].name}: need ${n}, in stock ${game.materials[r]}`)}
-                >
-                  <ResourceIcon id={r} size={20} />
-                  <span>{RESOURCE_INFO[r].name}</span>
-                  <span className="font-mono">
-                    {n}
-                    <span className="opacity-60">/{game.materials[r]}</span>
-                    {game.materials[r] < n && ' ✗'}
+              {(Object.entries(mats) as [Resource, number][]).map(([r, n]) => {
+                const have = game.materials[r];
+                const short = Math.max(0, n - have);
+                return (
+                  <span
+                    key={r}
+                    data-mat={r}
+                    className="flex items-center gap-1.5 rounded-md py-0.5 pl-0.5 pr-1.5 text-[11px]"
+                    style={{ background: short ? '#ff5f4f1c' : `${RESOURCE_COLOR[r]}14`, boxShadow: `inset 0 0 0 1px ${short ? '#ff5f4f' : `${RESOURCE_COLOR[r]}55`}` }}
+                    title={L(`${RESOURCE_INFO[r].name}: potřeba ${n}, skladem ${have}${short ? `, chybí ${short}` : ''}`, `${RESOURCE_INFO[r].name}: need ${n}, in stock ${have}${short ? `, ${short} missing` : ''}`)}
+                  >
+                    <ResourceIcon id={r} size={20} />
+                    <span className="font-semibold" style={{ color: RESOURCE_COLOR[r] }}>
+                      {RESOURCE_INFO[r].name}
+                    </span>
+                    <span className="flex items-baseline gap-0.5 text-parchment">
+                      <span className="text-[9px] uppercase tracking-wide text-ash">{L('potřeba', 'need')}</span>
+                      <b className="font-mono text-[12px]">{n}</b>
+                    </span>
+                    <span className="flex items-baseline gap-0.5">
+                      <span className="text-[9px] uppercase tracking-wide text-ash">{L('máte', 'have')}</span>
+                      <b className="font-mono text-[12px]" style={{ color: short ? '#ff8a7a' : '#5fe0a0' }}>
+                        {have}
+                      </b>
+                    </span>
+                    {short > 0 ? (
+                      <span className="rounded px-1 font-mono text-[10px] font-bold text-white" style={{ background: '#d8432f' }}>
+                        {L(`chybí ${short}`, `${short} short`)}
+                      </span>
+                    ) : (
+                      <span className="text-[11px]" style={{ color: '#5fe0a0' }} aria-hidden>
+                        ✓
+                      </span>
+                    )}
                   </span>
-                </span>
-              ))}
+                );
+              })}
             </div>
             <div data-tut="produce" className="flex gap-1.5">
               {missing.length > 0 && (
