@@ -600,7 +600,22 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - **Barvoslepý režim** (SVG filtr přes celou aplikaci, červená→oranžová, zelená→modrá). **3 pozice uložení** a **vrátit den** (max. 3×, ne v Železném režimu ani ve výzvě dne).
 - Bilance: HERO a PUPPETEER jsou vzácné (pár % běhů), BARON hlavně pro průmyslníka (10 úrovní dolů + 19k jmění).
 
-## 34. Nápady do budoucna
+## 34. Každá válka jen čtyři styly hry (27. iterace)
+- Hráč chtěl, aby nešlo v každé hře hrát všechno: hra má být specifičtější a volba zajímavější.
+- **Zbrojíř** (výroba a zakázky) je otevřený vždy, jeho kořen umíte od začátku.
+- K němu si otevřete **2 hlavní cesty** (2. za 300 zl., 3. za 700 zl. po 3 naučených uzlech) — ty se dají vylepšovat celé.
+- A **1 vedlejší cestu** (350 zl., až po 2. hlavní): dá jen styl hry a kořen, dál se nevylepšuje. Celkem 4 styly z 8, 3 z nich rostou.
+- Co která cesta odemyká (`PATH_UNLOCKS` v `skills.ts`, kontrola `requirePath` v akcích):
+  - Sabotér: sabotáž šarží, noční návštěva u Grimma, padělatel, důkazy, prodej zpráv.
+  - Pašerák: černý trh (nouzové pašování zakázek zůstává všem).
+  - Bankéř: dluhopisy a sázky (zděděné dluhopisy se dají prodat i bez něj).
+  - Diplomat: smlouvání na víc kol, protinabídky, úplatek Grimmovi; bez něj jedno kolo.
+  - Průmyslník: stavba dolů. Vynálezce: recepty 2. a 3. řady Rýsovny. Kupec: městský trh.
+- Zamčené věci ukazuje `PathLock` (🔒 + odkaz do Dovedností); denní cíle a rádce zamčené věci nenabízejí. Ve stromu je pruh „Vaše cesty“ se 4 místy.
+- Cvičná hra a starší uložené hry zůstávají bez zámků (`skills.gated`).
+- Bilance (boti se zámky, `GATED=0` vypne): poctivý 18,1k, balancer 16,2k, skilled-industry 25,3k (TYCOON 17, BARON 12), skilled-shadow 22,8k (SHADOW 23). Jmění vzrostlo hlavně proto, že boti bez Vynálezce neutrácejí za drahé recepty, které se jim nevyplácely.
+
+## 35. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

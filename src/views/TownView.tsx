@@ -15,17 +15,18 @@ import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon } from '../art/icons';
 import { Btn, Empty, InfoTip, Panel, Pill, cx, fmt } from '../components/ui';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
+import { PathLock, isLocked } from '../components/PathLock';
 import { BetCard } from '../components/BetCard';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { L, GOLD, days } from '../i18n';
 
 function TownMarketPanel({ game }: { game: GameState }) {
-  const open = townOpen(game);
+  const open = townOpen(game) && !isLocked(game, 'MERCHANT');
   const lots = game.stock.filter((l) => townBuys(l.itemId, game));
   const t = townState(game);
   return (
     <Panel icon="🏘" title={L('Městský trh', 'Town market')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
-      <TownCard game={game} />
+      {isLocked(game, 'MERCHANT') ? <PathLock path="MERCHANT" what={L('Městský trh je zamčený', 'The town market is locked')} /> : <TownCard game={game} />}
       <SkillPerks game={game} area="town" />
       {open && (
         <>
@@ -150,7 +151,9 @@ function SiteCard({ game, r }: { game: GameState; r: Resource }) {
           )}
         </span>
       </span>
-      {lvl < SITE_MAX ? (
+      {isLocked(game, 'INDUSTRY') ? (
+        <span className="text-[11px] text-ash">🔒</span>
+      ) : lvl < SITE_MAX ? (
         <Btn variant={lvl ? 'ghost' : 'alliance'} onClick={() => run((s) => buildSite(s, r), 'hammer')} disabled={game.gold < next} title={L(`+${def.out} ${RESOURCE_INFO[r].name.toLowerCase()} denně, údržba +${def.upkeep} ${GOLD}/den`, `+${def.out} ${RESOURCE_INFO[r].name.toLowerCase()} a day, upkeep +${def.upkeep} ${GOLD}/day`)}>
           <span className="flex flex-col items-center leading-tight">
             <span>{lvl ? L('⇧ Rozšířit', '⇧ Expand') : L('🏭 Postavit', '🏭 Build')}</span>
@@ -186,6 +189,7 @@ function SitesPanel({ game }: { game: GameState }) {
         )}
         </InfoTip>
       </div>
+      {isLocked(game, 'INDUSTRY') && <PathLock path="INDUSTRY" compact what={L('Stavba dolů je zamčená', 'Building sites is locked')} />}
       {owned.length > 0 && (
         <p className="rounded bg-[#1a1009] px-1.5 py-1 text-[10px] text-parchment">
           {L('Každé ráno', 'Every morning')}:{' '}

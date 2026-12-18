@@ -11,7 +11,7 @@ describe('balance report', () => {
       let known = 0;
       const N = 30;
       for (let seed = 1; seed <= N; seed++) {
-        const s = playGame(seed * 7919, strat);
+        const s = playGame(seed * 7919, strat, 60, undefined, 'MASTER', process.env.GATED !== '0');
         endings[s.ending ?? 'none'] = (endings[s.ending ?? 'none'] ?? 0) + 1;
         nw += netWorth(s);
         known += s.skills?.known.length ?? 0;

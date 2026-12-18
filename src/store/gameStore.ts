@@ -284,9 +284,9 @@ export const useGame = create<Store>()(
         if (opts?.daily) {
           const k = todayKey();
           const d = dailySetup(k);
-          game = createInitialState(d.seed, 'MASTER', { variety: true, pack: d.pack });
+          game = createInitialState(d.seed, 'MASTER', { variety: true, pack: d.pack, paths: true });
           game.flags.dailyDate = k;
-        } else game = createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial, variety: !tutorial, pack: opts?.pack });
+        } else game = createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial, variety: !tutorial, pack: opts?.pack, paths: !tutorial });
         game.flags.startedAt = Date.now();
         set({
           game,

@@ -10,6 +10,7 @@ import { mutCreateIntel } from './espionage';
 import { RIVAL } from './rival';
 import { workshopOpen } from './tech';
 import { TOWN, townState } from './town';
+import { pathOpen } from './skills';
 import type { Faction, GameState, ItemId } from './types';
 import { RESOURCES, WORKSHOPS } from './types';
 import { L } from '../i18n';
@@ -227,17 +228,17 @@ function makeGoals(s: GameState, mod: DayModId): DailyGoal[] {
   const winner = clearWinner(s);
   const pool: { g: Omit<DailyGoal, 'start'>; w: number }[] = [];
   pool.push({ g: { kind: 'DELIVER', target: 5 + Math.floor(roll(s.seed, s.day, 2) * 4), faction: weak, gold: 120 }, w: 5 });
-  const townOk = !s.lastStand && townState(s).rep >= TOWN.closedBelow;
+  const townOk = pathOpen(s, 'MERCHANT') && !s.lastStand && townState(s).rep >= TOWN.closedBelow;
   if (townOk) pool.push({ g: { kind: 'TOWN', target: mod === 'MARKET_DAY' ? 10 : 6, gold: mod === 'MARKET_DAY' ? 120 : 80 }, w: mod === 'MARKET_DAY' ? 12 : 1.5 });
-  if (!s.lastStand && s.day >= s.rival.sabotagedUntil && (mod === 'GRIMM_CONVOY' || rivalCooldownLeft(s) === 0) && s.rival.reputation >= 15)
+  if (pathOpen(s, 'SABOTEUR') && !s.lastStand && s.day >= s.rival.sabotagedUntil && (mod === 'GRIMM_CONVOY' || rivalCooldownLeft(s) === 0) && s.rival.reputation >= 15)
     pool.push({ g: { kind: 'HIT_RIVAL', target: 1, gold: 180 }, w: mod === 'GRIMM_CONVOY' ? 12 : 1 });
-  if (winner && s.factions[winner].suspicion < 60) pool.push({ g: { kind: 'SAB_WINNER', target: 3, faction: winner, gold: 130 }, w: mod === 'MOONLESS' ? 10 : 1.5 });
-  if (s.intel.length >= 2 || mod === 'DESERTER') pool.push({ g: { kind: 'SELL_INTEL', target: mod === 'DESERTER' ? 1 : 2, gold: 90 }, w: mod === 'DESERTER' ? 12 : 1.5 });
+  if (pathOpen(s, 'SABOTEUR') && winner && s.factions[winner].suspicion < 60) pool.push({ g: { kind: 'SAB_WINNER', target: 3, faction: winner, gold: 130 }, w: mod === 'MOONLESS' ? 10 : 1.5 });
+  if (pathOpen(s, 'SABOTEUR') && (s.intel.length >= 2 || mod === 'DESERTER')) pool.push({ g: { kind: 'SELL_INTEL', target: mod === 'DESERTER' ? 1 : 2, gold: 90 }, w: mod === 'DESERTER' ? 12 : 1.5 });
   const hot = (['EMPIRE', 'ALLIANCE'] as Faction[]).filter((f) => s.factions[f].suspicion >= 35).sort((a, b) => s.factions[b].suspicion - s.factions[a].suspicion)[0];
-  if (hot) pool.push({ g: { kind: 'PLANT', target: 1, faction: hot, gold: 90 }, w: 1.5 });
+  if (hot && pathOpen(s, 'SABOTEUR')) pool.push({ g: { kind: 'PLANT', target: 1, faction: hot, gold: 90 }, w: 1.5 });
   if (WORKSHOPS.filter((w) => workshopOpen(s, w)).length >= 3) pool.push({ g: { kind: 'BUSY', target: 1, gold: 70 }, w: 1 });
-  if (mod === 'MOONLESS' && !s.flags.smugglerEnemy && s.stock.length) pool.push({ g: { kind: 'BLACK_MARKET', target: 2, gold: 90 }, w: 4 });
-  if (s.factions[weak].trust >= 30) pool.push({ g: { kind: 'BONDS', target: 1, faction: weak, gold: 0, trust: 6 }, w: 0.8 });
+  if (pathOpen(s, 'SMUGGLER') && mod === 'MOONLESS' && !s.flags.smugglerEnemy && s.stock.length) pool.push({ g: { kind: 'BLACK_MARKET', target: 2, gold: 90 }, w: 4 });
+  if (pathOpen(s, 'BANKER') && s.factions[weak].trust >= 30) pool.push({ g: { kind: 'BONDS', target: 1, faction: weak, gold: 0, trust: 6 }, w: 0.8 });
 
   // The first days always teach the core: help the side that is losing.
   if (s.day <= 2) pool.splice(1);

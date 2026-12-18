@@ -7,6 +7,7 @@ import { WORKSHOPS } from './types';
 import { WORKSHOP_INFO } from './catalog';
 import { TECH, techState, workshopOpen } from './tech';
 import { townOpen, townQty } from './town';
+import { pathOpen } from './skills';
 import { L, days as dayWord } from '../i18n';
 
 export interface WarTension {
@@ -72,7 +73,9 @@ export function dayChecklist(s: GameState): CheckItem[] {
       text: L(`Podepsaná zakázka ${FACTION_INFO[c.faction].short} (${CATALOG[c.itemId].name}, chybí ${missing}) dnes propadne: důvěra −${penalty.toFixed(0)}${trust - penalty <= 0 ? ' → POPRAVA' : ''}.`, `The signed ${FACTION_INFO[c.faction].short} order (${CATALOG[c.itemId].name}, ${missing} missing) lapses today: trust −${penalty.toFixed(0)}${trust - penalty <= 0 ? ' → EXECUTION' : ''}.`),
     });
   }
-  if (s.gold < wages * 2 && townOpen(s) && s.stock.some((l) => townQty(s, l) > 0))
+  if (s.skills?.gated && s.skills.focus.length < 2 && s.day >= 2)
+    out.push({ level: 'warn', text: L('Zatím hrajete jen jako Zbrojíř. V Dovednostech si otevřete druhou cestu (300 zl.): bankéř, pašerák, sabotér, kupec…', 'So far you only play the Armourer. Open a second path in Skills (300 g): banker, smuggler, saboteur, merchant…') });
+  if (s.gold < wages * 2 && townOpen(s) && pathOpen(s, 'MERCHANT') && s.stock.some((l) => townQty(s, l) > 0))
     out.push({ level: 'warn', text: L('Pokladna je tenká — část zboží ze skladu koupí měšťané na městském trhu (sekce Město). Válku to nehne.', 'The treasury is thin — townsfolk will buy some of your stock at the town market (Town section). It does not move the war.') });
   const loan = s.pendingEffects.filter((e) => e.kind === 'loan_due' && e.day - s.day <= 3).sort((a, b) => a.day - b.day)[0];
   if (loan) {

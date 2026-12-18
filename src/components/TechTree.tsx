@@ -1,6 +1,7 @@
 // Rýsovna — the recipe tree. Rows are tiers, every node is a recipe coloured by
 // its workshop; requirement chips show what has to be developed first.
 import { CATALOG, STAGE_INFO, WORKSHOP_INFO } from '../engine/catalog';
+import { PathLock, isLocked } from './PathLock';
 import { startResearch } from '../engine/simulation';
 import { TECH, TECH_BY_ITEM, isKnown, researchCost, researchDays, techState, workshopOpen, type TechState } from '../engine/tech';
 import type { GameState, ItemId, OperationStage, WorkshopId } from '../engine/types';
@@ -94,7 +95,8 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
         </div>
       )}
       <div className="mt-auto pt-1">
-        {st === 'available' && (
+        {st === 'available' && node.tier >= 2 && isLocked(game, 'INVENTOR') && <PathLock path="INVENTOR" compact what={L('Pokročilý recept', 'Advanced recipe')} />}
+        {st === 'available' && !(node.tier >= 2 && isLocked(game, 'INVENTOR')) && (
           <Btn
             small
             variant="brass"

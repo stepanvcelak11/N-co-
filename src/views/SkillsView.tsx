@@ -4,10 +4,15 @@
 // paths at once; skill points grow with the days — a whole war opens about a third.
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Ring } from '../art/charts';
-import { chooseFocus, startSkill } from '../engine/simulation';
+import { chooseFocus, chooseSide, startSkill } from '../engine/simulation';
 import {
   MAX_FOCUS,
   PATHS,
+  PATH_UNLOCKS,
+  SIDE_COST,
+  canOpenSide,
+  isGated,
+  pathOpen,
   PATH_BY_ID,
   SKILLS,
   SKILL_BY_ID,
@@ -64,6 +69,8 @@ function blocker(game: GameState, id: SkillId): string {
   const st = skillState(game, id);
   if (st === 'known') return L('Už umíte', 'Already known');
   if (st === 'training') return L('Právě se učíte', 'Learning now');
+  if (st === 'locked' && isGated(game) && !isFocus(game, SKILL_BY_ID[id].path))
+    return game.skills?.side === SKILL_BY_ID[id].path ? L('Vedlejší cesta se dál nevylepšuje', 'A side path grows no further') : L('Cesta není otevřená', 'This path is not open');
   if (st === 'locked') return L('Nejdřív uzly, ze kterých vede čára', 'First the nodes its lines come from');
   if (pointsLeft(game) < pointCost(id)) return L('Chybí body (nový každý 2. den)', 'No points (a new one every 2nd day)');
   if ((game.skills?.training.length ?? 0) >= slots(game)) return L('Učební místa jsou plná', 'Learning slots are full');
@@ -96,6 +103,7 @@ function Node({ id, game, color, selected, names, onPick }: { id: SkillId; game:
         border: `3px ${st === 'available' ? 'dashed' : 'solid'} ${st === 'known' ? '#fff6dd' : st === 'training' ? STATUS.info : st === 'available' ? color : '#6b4e2c'}`,
         boxShadow: selected ? `0 0 0 5px #fff6dd, 0 0 26px ${color}` : st === 'known' ? `0 0 18px ${color}aa` : undefined,
         filter: st === 'locked' ? 'grayscale(1) brightness(0.75)' : undefined,
+        opacity: st !== 'known' && isGated(game) && !isFocus(game, sk.path) ? 0.35 : undefined,
       }}
       aria-label={`${sk.name} (${st})`}
     >
@@ -137,8 +145,10 @@ function PathLabel({ p, game }: { p: PathInfo; game: GameState }) {
       </div>
       {focus ? (
         <span className="rounded px-1.5 text-[12px] font-bold uppercase text-coal" style={{ background: p.color }}>
-          ★ {L('zaměření', 'focus')}
+          ★ {isGated(game) ? L('hlavní cesta', 'main path') : L('zaměření', 'focus')}
         </span>
+      ) : isGated(game) ? (
+        <OpenButtons p={p} game={game} small />
       ) : (
         fc !== null && (
           <button
@@ -154,6 +164,110 @@ function PathLabel({ p, game }: { p: PathInfo; game: GameState }) {
           </button>
         )
       )}
+    </div>
+  );
+}
+
+/** Gated war: open this path as a main (growing) path or as the side path. */
+function OpenButtons({ p, game, small }: { p: PathInfo; game: GameState; small?: boolean }) {
+  const run = useGame((s) => s.run);
+  const sk = game.skills;
+  if (!sk) return null;
+  if (sk.side === p.id)
+    return (
+      <span className="rounded border px-1.5 text-[12px] font-bold uppercase" style={{ borderColor: p.color, color: p.color, background: '#160d07cc' }}>
+        ◐ {L('vedlejší', 'side')}
+      </span>
+    );
+  const fc = nextFocusCost(game);
+  const need = focusNeed(game);
+  const side = canOpenSide(game);
+  if (fc === null && !side)
+    return (
+      <span className="rounded px-1.5 text-[12px] font-semibold text-ash" style={{ background: '#160d07cc' }}>
+        🔒 {L('zamčeno', 'locked')}
+      </span>
+    );
+  const cls = cx('rounded border-2 border-dashed font-semibold hover:brightness-125 disabled:opacity-40', small ? 'px-2 py-0.5 text-[13px]' : 'w-full px-2 py-1 text-left text-xs');
+  return (
+    <div className={cx('flex gap-1', small ? 'flex-wrap justify-center' : 'flex-col')}>
+      {fc !== null && (
+        <button
+          type="button"
+          data-focus={p.id}
+          className={cls}
+          style={{ borderColor: p.color, color: p.color, background: '#160d07cc' }}
+          disabled={game.gold < fc || need > 0}
+          title={L('Hlavní cesta: otevře styl hry, kořen zdarma, uzly −35 % a rychleji, +1 učební místo', 'Main path: opens the play style, free root, nodes −35 % and faster, +1 learning slot')}
+          onClick={() => run((s) => chooseFocus(s, p.id), 'gong')}
+        >
+          {need > 0 ? `🔒 ★ ${L(`ještě ${need} uzl.`, `${need} more nodes`)}` : `★ ${L('Otevřít', 'Open')} · ${fc ? `${fmt(fc)} ${GOLD}` : L('zdarma', 'free')}`}
+          {!small && <span className="block text-[10px] font-normal text-ash">{L('hlavní cesta: celá se dá vylepšovat', 'main path: grows all the way')}</span>}
+        </button>
+      )}
+      {side && (
+        <button
+          type="button"
+          data-side={p.id}
+          className={cls}
+          style={{ borderColor: `${p.color}99`, color: p.color, background: '#160d07cc' }}
+          disabled={game.gold < SIDE_COST}
+          title={L('Vedlejší cesta: jen styl hry a kořen, dál se nevylepšuje', 'Side path: only the play style and root, it grows no further')}
+          onClick={() => run((s) => chooseSide(s, p.id), 'gong')}
+        >
+          ◐ {L('Vedlejší', 'Side')} · {fmt(SIDE_COST)} {GOLD}
+          {!small && <span className="block text-[10px] font-normal text-ash">{L('jen styl hry a kořen, bez vylepšování', 'play style and root only, no upgrades')}</span>}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Gated war: the four path slots — Armourer, two main paths and one side path. */
+function PathSlots({ game, onJump }: { game: GameState; onJump: (p: PathId) => void }) {
+  const sk = game.skills;
+  if (!sk?.gated) return null;
+  const slotsArr: { p: PathId | null; label: string; kind: 'main' | 'side' }[] = [
+    { p: sk.focus[0] ?? 'ARMS', label: L('základ', 'base'), kind: 'main' },
+    { p: sk.focus[1] ?? null, label: L('2. cesta · zdarma', '2nd path · free'), kind: 'main' },
+    { p: sk.focus[2] ?? null, label: focusNeed(game) > 0 && sk.focus.length === 2 ? L(`3. cesta · po ${focusNeed(game)} uzl.`, `3rd path · ${focusNeed(game)} more nodes`) : L('3. cesta · 500 zl.', '3rd path · 500 g'), kind: 'main' },
+    { p: sk.side ?? null, label: sk.focus.length < 2 ? L('vedlejší · po 2. cestě', 'side · after 2nd path') : L(`vedlejší · ${SIDE_COST} zl.`, `side · ${SIDE_COST} g`), kind: 'side' },
+  ];
+  return (
+    <div data-path-slots className="flex shrink-0 flex-wrap items-stretch gap-1.5">
+      {slotsArr.map((sl, i) => {
+        const info = sl.p ? PATH_BY_ID[sl.p] : null;
+        return info ? (
+          <button
+            key={i}
+            type="button"
+            onClick={() => onJump(info.id)}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md border-2 px-2 py-1 text-left"
+            style={{ borderColor: sl.kind === 'side' ? `${info.color}88` : info.color, background: `${info.color}${sl.kind === 'side' ? '14' : '24'}`, borderStyle: sl.kind === 'side' ? 'dashed' : 'solid' }}
+          >
+            <span className="text-2xl" aria-hidden>
+              {info.icon}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block font-display text-[15px]" style={{ color: info.color }}>
+                {sl.kind === 'side' ? '◐' : '★'} {info.name}
+              </span>
+              <span className="block truncate text-[11px] text-parchment/80">{PATH_UNLOCKS[info.id]}</span>
+            </span>
+            <span className="ml-auto shrink-0 font-mono text-[12px] text-ash">{sl.kind === 'side' ? L('bez vylepšení', 'no upgrades') : `${pathSteps(game, info.id)}/9`}</span>
+          </button>
+        ) : (
+          <div key={i} className="flex min-w-0 flex-1 items-center gap-2 rounded-md border-2 border-dashed border-slate-edge px-2 py-1 text-ash">
+            <span className="text-2xl opacity-60" aria-hidden>
+              {sl.kind === 'side' ? '◐' : '🔒'}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[13px] font-semibold text-parchment/80">{sl.kind === 'side' ? L('Vedlejší cesta', 'Side path') : L('Volné místo pro cestu', 'Free path slot')}</span>
+              <span className="block text-[11px]">{sl.label}</span>
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -473,7 +587,16 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
             ✕
           </button>
         </div>
-        <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo. Druhé se otevře po 3 naučených uzlech, třetí po 6.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot. The 2nd opens after 3 learned nodes, the 3rd after 6.`)} />
+        {isGated(game) && (
+          <Rule
+            icon="🔒"
+            text={L(
+              `Každá válka je jiná: hrát smíte jen styly otevřených cest. Zbrojíř je otevřený vždy, k němu si otevřete 2 hlavní cesty (druhá zdarma, třetí za 500 zl. po 3 uzlech) a 1 vedlejší (${SIDE_COST} zl.) — z ní máte jen styl hry a kořen, nevylepšuje se.`,
+              `Every war is different: you may only play the styles of open paths. The Armourer is always open; add 2 main paths (the 2nd free, the 3rd for 500 g after 3 nodes) and 1 side path (${SIDE_COST} g) — it gives only its play style and root, it does not grow.`,
+            )}
+          />
+        )}
+        {!isGated(game) && <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo. Druhé se otevře po 3 naučených uzlech, třetí po 6.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot. The 2nd opens after 3 learned nodes, the 3rd after 6.`)} />}
         <Rule icon="↗" text={L('Každý naučený uzel zdraží další o 5 % — specializace se vyplácí víc než sbírání všeho.', 'Every node you learn makes the next 5 % dearer — specialising pays more than collecting everything.')} />
         <Rule icon="●" text={L('Každý uzel stojí bod (vrchol 2). Nový bod přibude každý druhý den — za válku otevřete asi třetinu stromu.', 'Every node costs a point (capstone 2). A new point comes every other day — a war opens about a third of the tree.')} />
         <Rule icon="⑂" text={L('Každá cesta se větví jinak. Uzel se otevře, až umíte všechny uzly, ze kterých k němu vede čára.', 'Every path branches differently. A node opens once you know every node a line leads to it from.')} />
@@ -543,7 +666,15 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
           })}
         </div>
       )}
-      {!isFocus(game, sk.path) && nextFocusCost(game) !== null && (
+      {isGated(game) && !isFocus(game, sk.path) && (
+        <div className="flex flex-col gap-1 rounded border px-2 py-1.5" style={{ borderColor: `${p.color}55`, background: '#160d07' }}>
+          <span className="text-ash">
+            {pathOpen(game, sk.path) ? '◐' : '🔒'} {L('Styl hry této cesty', "This path's play style")}: <span className="text-parchment">{PATH_UNLOCKS[sk.path]}</span>
+          </span>
+          <OpenButtons p={p} game={game} />
+        </div>
+      )}
+      {!isGated(game) && !isFocus(game, sk.path) && nextFocusCost(game) !== null && (
         <button
           type="button"
           data-focus-detail={sk.path}
@@ -744,6 +875,7 @@ export function SkillsView() {
           })}
         </span>
       </div>
+      <PathSlots game={game} onJump={jump} />
       <div className="flex min-h-0 flex-1 gap-2">
         <ZoomPane game={game} sel={sel} onPick={pick} focusOn={focusOn} />
         {(sel || help) && (

@@ -161,7 +161,7 @@ function WarTable() {
         <p className="mb-2 hidden max-w-[640px] text-[12px] leading-snug text-[#f3e3c3] drop-shadow-[0_1px_2px_#000] tab:block tab:text-sm">
           {L('Vaše manufaktura v Železném Brodě živí obě armády. Válka nikdy nezačíná vyrovnaně, a když padne jedno hlavní město, padne i vaše neutralita.', 'Your manufactory in Ironford feeds both armies. The war never starts even, and if a capital falls, your neutrality falls with it.')}
         </p>
-        <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d68a] drop-shadow-[0_1px_2px_#000]">{L('Osm cest, jak hrát', 'Eight ways to play')}</div>
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d68a] drop-shadow-[0_1px_2px_#000]">{L('Osm cest, jak hrát', 'Eight ways to play')} <span className="normal-case tracking-normal font-normal text-parchment/80">· {L('každá válka jen 4: Zbrojíř + 2 hlavní + 1 vedlejší', 'each war only 4: Armourer + 2 main + 1 side')}</span></div>
         <div className="grid grid-cols-8 gap-1.5 tab:gap-3">
           {PATHS.map((p) => (
             <div key={p.id} className="flex flex-col items-center gap-1 text-center" title={`${p.name} — ${p.style}`}>

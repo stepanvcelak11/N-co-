@@ -1,6 +1,6 @@
 // Balance of Iron — main simulation. All exported actions are pure: (state, args) → new state.
 import { deedCount, heroOf, mutOperationDeed, mutRecordWorth, mutTrackBattle, NEW_ENDINGS, totalSiteLevels } from './legacy';
-import { less, mod, mutChooseFocus, mutProgressSkill, mutStartSkill, normalizeSkills, type PathId, type SkillId } from './skills';
+import { less, mod, mutChooseFocus, mutChooseSide, mutProgressSkill, mutStartSkill, newSkills, normalizeSkills, pathOpen, requirePath, type PathId, type SkillId } from './skills';
 import { gmods, incomeMult } from './mods';
 import { mutMaybeReplaceGeneral, mutRollVariety, mutSettleSecret, mutTwistDay } from './variety';
 import {
@@ -130,7 +130,7 @@ function makeFaction(id: Faction): FactionState {
 
 export const TRIAL_DAYS = 15;
 
-export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean; variety?: boolean; pack?: StartPackId } = {}): GameState {
+export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean; variety?: boolean; pack?: StartPackId; paths?: boolean } = {}): GameState {
   if (opts.tutorial) difficulty = 'APPRENTICE';
   const startGold = DIFFICULTY[difficulty].startGold;
   const s: GameState = {
@@ -186,7 +186,7 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
   s.operation.attacker = chance(s, 0.5) ? 'EMPIRE' : 'ALLIANCE';
   s.weatherForecast = rollWeather(s, 2, s.weather);
   // Masters were retired: the play style now comes from the skill tree.
-  s.skills = normalizeSkills(null);
+  s.skills = opts.paths && !opts.tutorial ? newSkills(true) : normalizeSkills(null);
   for (const r of RESOURCES) {
     // seed a little price history so sparklines aren't empty
     for (let i = 0; i < 6; i++) s.priceHistory[r].push(Math.round(RESOURCE_INFO[r].basePrice * randRange(s, 0.92, 1.1)));
@@ -339,6 +339,7 @@ export function startResearch(state: GameState, itemId: ItemId): ActionResult {
     if (st === 'known') throw new Error(L('Tento recept už znáte.', "You already know this recipe."));
     if (st === 'banned') throw new Error(L('Tento recept v téhle válce nikdo neprodá.', 'Nobody sells this recipe in this war.'));
     if (d.tech.researching) throw new Error(L(`Rýsovna už pracuje na: ${CATALOG[d.tech.researching.item].name}.`, `The drafting room is already working on: ${CATALOG[d.tech.researching.item].name}.`));
+    if (TECH_BY_ITEM[itemId].tier >= 2) requirePath(d, 'INVENTOR');
     if (st === 'locked') {
       const miss = TECH_BY_ITEM[itemId].requires.filter((r) => !isKnown(d, r)).map((r) => CATALOG[r].short);
       throw new Error(L(`Nejprve vyviňte: ${miss.join(', ')}.`, `First develop: ${miss.join(', ')}.`));
@@ -371,6 +372,14 @@ export function startSkill(state: GameState, id: SkillId): ActionResult {
   return act(state, (d) => mutStartSkill(d, id));
 }
 
+export function chooseSide(state: GameState, p: PathId): ActionResult {
+  return act(state, (d) => {
+    const msg = mutChooseSide(d, p);
+    chron(d, 'WORKSHOP', msg, 'good');
+    return msg;
+  });
+}
+
 export function chooseFocus(state: GameState, p: PathId): ActionResult {
   return act(state, (d) => {
     const msg = mutChooseFocus(d, p);
@@ -381,6 +390,7 @@ export function chooseFocus(state: GameState, p: PathId): ActionResult {
 
 export function buildSite(state: GameState, res: Resource): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'INDUSTRY');
     const lvl = siteLevel(d, res);
     if (lvl >= SITE_MAX) throw new Error(L(`${SITES[res].name} je na maximu.`, `${SITES[res].name} is at its maximum.`));
     const cost = siteCost(d, res, lvl);
@@ -466,6 +476,7 @@ export function enqueueProduction(state: GameState, req: ProductionRequest): Act
     if (req.qty < 1 || req.qty > cap) throw new Error(L(`Dílna zvládne ${cap} ks na zakázku.`, `The workshop can handle ${cap} pcs per order.`));
     const qmax = queueMax(d);
     if (d.workshops[req.workshop].queue.length >= qmax) throw new Error(L(`Fronta dílny je plná (max. ${qmax} zakázky).`, `The workshop queue is full (max. ${qmax} orders).`));
+    if (req.sabotage !== 'NONE') requirePath(d, 'SABOTEUR');
     if (req.sabotage !== 'NONE' && !req.intendedFor) throw new Error(L('U sabotáže určete, pro koho je šarže určena.', "For sabotage, choose who the batch is for."));
     const mats = scaledMaterials(req.itemId, req.quality, req.sabotage, req.qty, d);
     for (const [r, n] of Object.entries(mats) as [Resource, number][]) {
@@ -787,6 +798,8 @@ export function haggleChance(s: GameState, contractId: number, tier: HaggleTier)
 
 /** Chance the envoy at least answers with a counter-offer (success included). */
 export function haggleCounterChance(s: GameState, contractId: number, tier: HaggleTier): number {
+  // without the Diplomat path the first round is the last: no counter-offers
+  if (!pathOpen(s, 'DIPLOMAT')) return haggleChance(s, contractId, tier);
   return Math.min(1, haggleChance(s, contractId, tier) + (tier === 'MODEST' ? 0 : HAGGLE_COUNTER_BAND));
 }
 
@@ -799,6 +812,7 @@ export function haggle(state: GameState, contractId: number, tier: HaggleTier = 
     const c = d.contracts.find((x) => x.id === contractId);
     if (!c) throw new Error(L('Zakázka nenalezena.', "Order not found."));
     if (c.haggled) throw new Error(L('O této zakázce už se smlouvalo.', "This order has already been haggled over."));
+    if ((c.haggleRound ?? 0) >= 1) requirePath(d, 'DIPLOMAT');
     const p = haggleChance(d, contractId, tier);
     const band = tier === 'MODEST' ? 0 : HAGGLE_COUNTER_BAND;
     const fs = d.factions[c.faction];
@@ -807,7 +821,7 @@ export function haggle(state: GameState, contractId: number, tier: HaggleTier = 
     const envoy = FACTION_INFO[c.faction].envoy;
     c.counter = undefined;
     c.haggleRound = (c.haggleRound ?? 0) + 1;
-    const last = c.haggleRound >= HAGGLE_ROUNDS;
+    const last = c.haggleRound >= (pathOpen(d, 'DIPLOMAT') ? HAGGLE_ROUNDS : 1);
     if (roll < p) {
       c.pricePerUnit = Math.round(c.pricePerUnit * (1 + h.bonus));
       if (last) {
@@ -842,6 +856,7 @@ export function acceptCounter(state: GameState, contractId: number): ActionResul
   return act(state, (d) => {
     const c = d.contracts.find((x) => x.id === contractId);
     if (!c || !c.counter) throw new Error(L('Žádná protinabídka.', 'No counter-offer.'));
+    requirePath(d, 'DIPLOMAT');
     c.pricePerUnit = c.counter;
     c.counter = undefined;
     c.haggled = true;
@@ -851,11 +866,15 @@ export function acceptCounter(state: GameState, contractId: number): ActionResul
 
 /** Pays the Grimms to stay out of your orders for a few days. */
 export function bribeRival(state: GameState): ActionResult {
-  return act(state, (d) => mutBribeRival(d));
+  return act(state, (d) => {
+    requirePath(d, 'DIPLOMAT');
+    return mutBribeRival(d);
+  });
 }
 
 export function sabotageRival(state: GameState): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'SABOTEUR');
     const msg = mutSabotageRival(d);
     chron(d, 'INTRIGUE', msg, /chytil|caught/.test(msg) ? 'bad' : 'warn');
     return msg;
@@ -865,6 +884,7 @@ export function sabotageRival(state: GameState): ActionResult {
 /** Městský trh: sell to the townsfolk (no effect on the war). `cheat` = lighter weight / passed-off goods. */
 export function sellToTown(state: GameState, lotId: number, cheat = false): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'MERCHANT');
     const r = mutSellToTown(d, lotId, cheat);
     chron(d, 'TRADE', r.text, r.caught ? 'bad' : r.cheat ? 'warn' : 'good');
     return r.text;
@@ -873,6 +893,7 @@ export function sellToTown(state: GameState, lotId: number, cheat = false): Acti
 
 export function sellToBlackMarket(state: GameState, lotId: number): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'SMUGGLER');
     const msg = mutBlackMarketSell(d, lotId);
     chron(d, 'TRADE', msg, 'warn');
     return msg;
@@ -881,6 +902,7 @@ export function sellToBlackMarket(state: GameState, lotId: number): ActionResult
 
 export function sellIntel(state: GameState, shardId: number): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'SABOTEUR');
     const msg = mutSellIntel(d, shardId);
     chron(d, 'INTRIGUE', L(`Prodáno zpravodajství. ${msg}`, `Intelligence sold. ${msg}`), 'warn');
     return msg;
@@ -889,6 +911,7 @@ export function sellIntel(state: GameState, shardId: number): ActionResult {
 
 export function hireForger(state: GameState, f: Faction): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'SABOTEUR');
     const msg = mutHireForger(d, f);
     chron(d, 'INTRIGUE', msg, 'neutral');
     return msg;
@@ -897,6 +920,7 @@ export function hireForger(state: GameState, f: Faction): ActionResult {
 
 export function plantEvidence(state: GameState, f: Faction): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'SABOTEUR');
     const msg = mutPlantEvidence(d, f);
     chron(d, 'INTRIGUE', msg, /chycen|caught/.test(msg) ? 'bad' : 'warn');
     return msg;
@@ -906,6 +930,7 @@ export function plantEvidence(state: GameState, f: Faction): ActionResult {
 export function buyBonds(state: GameState, f: Faction, amount = ECONOMY.bondTranche): ActionResult {
   return act(state, (d) => {
     const fs = d.factions[f];
+    requirePath(d, 'BANKER');
     if (isExposed(d, f)) throw new Error(L('Frakce s vámi neobchoduje.', "The faction won't trade with you."));
     if (fs.trust < 30) throw new Error(L('Pokladník vám nevěří (důvěra < 30).', "The treasurer doesn't trust you (trust < 30)."));
     if (d.gold < amount) throw new Error(L(`Potřebujete ${amount} zl.`, `You need ${amount} g.`));
@@ -1430,6 +1455,7 @@ export function canBet(s: GameState): boolean {
 /** Bet on which side gets the upper hand in today's battle. Odds are fixed when the bet is placed. */
 export function placeBet(state: GameState, side: Faction, stake: number): ActionResult {
   return act(state, (d) => {
+    requirePath(d, 'BANKER');
     if (d.operation.regroupDays > 0 || d.lastStand) throw new Error(L('Dnes se nebojuje, sázková kancelář je zavřená.', 'There is no battle today, the bookmaker is closed.'));
     if (d.bet && d.bet.day === d.day) throw new Error(L('Na dnešní bitvu už jste vsadili.', 'You have already bet on today\'s battle.'));
     if (!BETTING.stakes.includes(stake)) throw new Error(L('Neplatná sázka.', 'Invalid stake.'));

@@ -1,4 +1,5 @@
 import { isMod, rivalCooldownLeft, rivalSabotageCost } from '../engine/daily';
+import { PathLock, isLocked } from '../components/PathLock';
 import { SkillPerks } from '../components/SkillPerks';
 import { useState } from 'react';
 import { CATALOG, QUALITY_INFO, lotName } from '../engine/catalog';
@@ -111,7 +112,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
           </span>
         )}
         {!c.haggled && !haggling && (
-          <Btn small onClick={() => setHaggling(true)} title={L("Vyberte, jak tvrdě smlouvat. Až tři kola: úspěch zvedne cenu, těsný nezdar přinese protinabídku, velký nezdar smlouvání ukončí.", "Choose how hard to haggle. Up to three rounds: success raises the price, a near miss brings a counter-offer, a clear miss ends the talks.")}>
+          <Btn small onClick={() => setHaggling(true)} title={isLocked(game, 'DIPLOMAT') ? L('Jedno kolo smlouvání. Víc kol a protinabídky dává cesta Diplomata.', 'One round of haggling. More rounds and counter-offers come with the Diplomat path.') : L("Vyberte, jak tvrdě smlouvat. Až tři kola: úspěch zvedne cenu, těsný nezdar přinese protinabídku, velký nezdar smlouvání ukončí.", "Choose how hard to haggle. Up to three rounds: success raises the price, a near miss brings a counter-offer, a clear miss ends the talks.")}>
             {c.counter ? L('⚖ Tlačit dál…', '⚖ Push further…') : (c.haggleRound ?? 0) > 0 ? L('⚖ Smlouvat dál…', '⚖ Haggle more…') : L('⚖ Smlouvat…', "⚖ Haggle…")}
           </Btn>
         )}
@@ -288,12 +289,12 @@ function RivalBox({ game }: { game: GameState }) {
         <StatBar icon="⚒" label={L('Síla konkurence', "Rival's strength")} value={rep} color={rep > 60 ? '#ee5f4c' : '#8f7bb8'} tip={L('Pověst Grimmů. Roste s každou přebranou zakázkou.', "The Grimms' reputation. It grows with every order they take.")} />
       </div>
       <div className="mt-1.5 grid grid-cols-2 gap-1">
-      <Btn small className="w-full" disabled={bribed || bribeWait > 0 || game.gold < bribeCost} onClick={() => run(bribeRival, 'paper')} title={L(`Grimm ${RIVAL.bribeDays} dní nepřebere žádnou nabídku a neskupuje železo. Bez rizika, bez podezření, ale draze.`, `For ${RIVAL.bribeDays} days Grimm takes no offers and buys up no iron. No risk, no suspicion, but dear.`)}>
+      {isLocked(game, 'DIPLOMAT') ? <PathLock path="DIPLOMAT" compact what={L('Úplatek', 'Bribe')} /> : <Btn small className="w-full" disabled={bribed || bribeWait > 0 || game.gold < bribeCost} onClick={() => run(bribeRival, 'paper')} title={L(`Grimm ${RIVAL.bribeDays} dní nepřebere žádnou nabídku a neskupuje železo. Bez rizika, bez podezření, ale draze.`, `For ${RIVAL.bribeDays} days Grimm takes no offers and buys up no iron. No risk, no suspicion, but dear.`)}>
         {bribeWait > 0 ? L(`🤝 Dohoda za ${bribeWait} d`, `🤝 Deal in ${bribeWait} d`) : <CostLabel label={L('🤝 Zaplatit za klid', '🤝 Pay for peace')} cost={bribeCost} />}
-      </Btn>
-      <Btn small variant="warn" className="w-full" disabled={cooldown > 0 || game.gold < cost || shut} onClick={() => run(sabotageRival, 'hammer')} title={L(`${odds} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`, `${odds} % success (+10 % with a Discreet master). Failure: +8 suspicion with both.`)}>
+      </Btn>}
+      {isLocked(game, 'SABOTEUR') ? <PathLock path="SABOTEUR" compact what={L('Noční návštěva', 'Night visit')} /> : <Btn small variant="warn" className="w-full" disabled={cooldown > 0 || game.gold < cost || shut} onClick={() => run(sabotageRival, 'hammer')} title={L(`${odds} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`, `${odds} % success (+10 % with a Discreet master). Failure: +8 suspicion with both.`)}>
         {cooldown > 0 ? L(`🌙 Noční návštěva za ${cooldown} d`, `🌙 Night visit in ${cooldown} d`) : <CostLabel label={L(`🌙 Noční návštěva · ${odds} %`, `🌙 Night visit · ${odds} %`)} cost={cost} />}
-      </Btn>
+      </Btn>}
       </div>
       {convoy && !shut && <p className="mt-1 rounded bg-[#ff5f4f22] px-1.5 py-0.5 text-[10px] text-[#f3c0b8]">🛒 {L('Grimmův konvoj: dnes za poloviční cenu a s vyšší šancí.', "Grimm's convoy: half price today, with a better chance.")}</p>}
     </div>
@@ -327,7 +328,9 @@ function IntelDesk({ game }: { game: GameState }) {
             `When a side orders a strategic weapon, you hear about it. Sell the report to its enemy: the buyer gets +15 % in the next battle phase. ${Math.round(ESPIONAGE.intelSuspicionLeak * 100)} % risk it leaks (+${ESPIONAGE.intelLeakAmount} suspicion with the betrayed side).`,
           )}
         />
-        {game.intel.length === 0 ? (
+        {isLocked(game, 'SABOTEUR') ? (
+          <PathLock path="SABOTEUR" compact what={L('Prodej zpráv je zamčený', 'Selling intel is locked')} />
+        ) : game.intel.length === 0 ? (
           <Empty>{L('Zatím žádné. Přijdou, až některá strana objedná pontony, praky, beranidla, pláty nebo šifry.', 'None yet. They come when a side orders pontoons, catapults, rams, plate or ciphers.')}</Empty>
         ) : (
           <ul className="grid gap-1 sm:grid-cols-2">
@@ -382,10 +385,12 @@ function IntelDesk({ game }: { game: GameState }) {
                     <div className="mt-0.5 text-[10px] text-ash">🔍 {L('podezření', 'suspicion')}</div>
                   </div>
                 </div>
-                <div className="mt-1 grid grid-cols-2 gap-1">
+                {isLocked(game, 'SABOTEUR') ? (
+                  <div className="mt-1 text-center text-[10px] text-ash">🔒 {L('padělatel a důkazy: cesta Sabotéra', 'forger and evidence: Saboteur path')}</div>
+                ) : <div className="mt-1 grid grid-cols-2 gap-1">
                   <ActionTile icon="🖋" title={L('Padělatel', 'Forger')} effect={`−${ESPIONAGE.forgerReduction}`} cost={cost} disabled={game.gold < cost || v <= 0} onClick={() => run((s) => hireForger(s, f), 'paper')} />
                   <ActionTile icon="🗂" title={L('Důkazy', 'Evidence')} effect={`−${ESPIONAGE.plantReduction}`} risk={`${mod(game, 'plantSafe') ? 0 : Math.round(ESPIONAGE.plantBackfire * 100)} %`} cost={plantCost(game)} disabled={game.gold < plantCost(game) || v <= 0} onClick={() => run((s) => plantEvidence(s, f), 'paper')} />
-                </div>
+                </div>}
               </div>
             );
           })}
@@ -402,7 +407,8 @@ function IntelDesk({ game }: { game: GameState }) {
             `You lend a side ${fmt(ECONOMY.bondTranche)} g. It pays you ${ECONOMY.bondCoupon * 100} % interest every day and its treasury grows stronger. Selling back returns 90 %. You can only buy with trust of at least 30. If the side goes bankrupt, it repays only half.`,
           )}
         />
-        <div className="grid grid-cols-2 gap-1.5">
+        {isLocked(game, 'BANKER') && <PathLock path="BANKER" compact className="mb-1" what={L('Nákup dluhopisů je zamčený', 'Buying bonds is locked')} />}
+        {(!isLocked(game, 'BANKER') || game.factions.EMPIRE.bondsHeld + game.factions.ALLIANCE.bondsHeld > 0) && <div className="grid grid-cols-2 gap-1.5">
           {(['EMPIRE', 'ALLIANCE'] as Faction[]).map((f) => {
             const held = game.factions[f].bondsHeld;
             const papers = Math.min(6, Math.ceil(held / ECONOMY.bondTranche));
@@ -431,7 +437,7 @@ function IntelDesk({ game }: { game: GameState }) {
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1">
-                  <Btn small variant="alliance" disabled={game.gold < ECONOMY.bondTranche || lowTrust} onClick={() => run((s) => buyBonds(s, f), 'coins')} title={lowTrust ? L('Potřebujete důvěru aspoň 30.', 'You need trust of at least 30.') : undefined}>
+                  <Btn small variant="alliance" disabled={game.gold < ECONOMY.bondTranche || lowTrust || isLocked(game, 'BANKER')} onClick={() => run((s) => buyBonds(s, f), 'coins')} title={lowTrust ? L('Potřebujete důvěru aspoň 30.', 'You need trust of at least 30.') : undefined}>
                     + {fmt(ECONOMY.bondTranche)}
                   </Btn>
                   <Btn small disabled={held <= 0} onClick={() => run((s) => redeemBonds(s, f), 'coins')} title={L('Odprodat za 90 %', 'Sell back for 90 %')}>
@@ -442,7 +448,7 @@ function IntelDesk({ game }: { game: GameState }) {
               </div>
             );
           })}
-        </div>
+        </div>}
       </div>
     </Panel>
   );

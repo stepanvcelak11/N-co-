@@ -18,6 +18,7 @@ import { TRAIT_INFO, todaysStage } from '../engine/economy';
 import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, prodDays, productionPlan, sellToBlackMarket, upgradeWorkshop, queueMax, upgradeCostOf } from '../engine/simulation';
 import { townBuys, townOpen } from '../engine/town';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
+import { PathLock, isLocked } from '../components/PathLock';
 import { blackMarketQuote } from '../engine/rival';
 import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
@@ -422,7 +423,7 @@ export function WorkshopView() {
             </div>
             <div data-tut="sabotage">
               <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">{L('Skrytá sabotáž', "Hidden sabotage")}</div>
-              <Seg
+              {isLocked(game, 'SABOTEUR') ? <PathLock path="SABOTEUR" compact what={L('Sabotáž je zamčená', 'Sabotage is locked')} /> : <Seg
                 value={sabotage}
                 onChange={setSabotage}
                 options={[
@@ -431,7 +432,7 @@ export function WorkshopView() {
                   { value: 'OFF_BALANCE', label: L('⚠ Těžiště', "⚠ Balance"), color: STATUS.warn },
                   { value: 'BACKDOOR_FLAW', label: L('☠ Slabina', '☠ Flaw'), color: STATUS.bad },
                 ]}
-              />
+              />}
               {sabotage !== 'NONE' && (
                 <div className="mt-1 space-y-1 rounded border border-warn/40 bg-warn/5 p-1.5 text-[10px] tab:text-[11px]">
                   <p className="text-[#f0c393]">{SABOTAGE_INFO[sabotage].desc}</p>
@@ -579,7 +580,7 @@ function StockList({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const [fence, setFence] = useState<number | null>(null);
   const [pick, setPick] = useState<number | null>(null);
-  const bmClosed = !!game.flags.smugglerEnemy || !!game.lastStand;
+  const bmClosed = !!game.flags.smugglerEnemy || !!game.lastStand || isLocked(game, 'SMUGGLER');
   const open = townOpen(game);
   if (!game.stock.length)
     return (

@@ -46,6 +46,8 @@ export interface BotStrategy {
   paths?: PathId[];
   /** Build and expand own material sites. */
   sites?: boolean;
+  /** Paths to open (gated wars) without learning their nodes. */
+  open?: PathId[];
 }
 
 /** Which side(s) a balancing player should supply today. */
@@ -78,6 +80,7 @@ export const HONEST: BotStrategy = {
 export const SHARK: BotStrategy = {
   ...HONEST,
   name: 'shark',
+  open: ['SABOTEUR'],
   intel: true,
   forger: true,
   sabotage: (s, buyer) => {
@@ -203,13 +206,14 @@ export function botTurn(state: GameState, baseStrat: BotStrategy): GameState {
       if (r.ok) s = r.state;
     }
   }
+  const want = [...(strat.open ?? []), ...(strat.paths ?? [])];
+  for (const p of want) {
+    if (isFocus(s, p)) continue;
+    const r = chooseFocus(s, p);
+    if (r.ok && s.gold - r.state.gold < s.gold * 0.4) s = r.state;
+    break;
+  }
   if (strat.paths) {
-    for (const p of strat.paths) {
-      if (isFocus(s, p)) continue;
-      const r = chooseFocus(s, p);
-      if (r.ok && s.gold - r.state.gold < s.gold * 0.4) s = r.state;
-      break;
-    }
     const wanted = SKILLS.filter((k) => strat.paths!.includes(k.path) && skillState(s, k.id) === 'available')
       .sort((a, b) => strat.paths!.indexOf(a.path) - strat.paths!.indexOf(b.path) || a.tier - b.tier);
     for (const k of wanted) {
@@ -266,19 +270,20 @@ export function botTurn(state: GameState, baseStrat: BotStrategy): GameState {
   return r.state;
 }
 
-export function playGame(seed: number, strat: BotStrategy, maxDays = 60, init?: (s: GameState) => GameState, difficulty: DifficultyId = 'MASTER'): GameState {
-  let s = createInitialState(seed, difficulty);
+export function playGame(seed: number, strat: BotStrategy, maxDays = 60, init?: (s: GameState) => GameState, difficulty: DifficultyId = 'MASTER', paths = false): GameState {
+  let s = createInitialState(seed, difficulty, { paths });
   if (init) s = init(s);
   for (let i = 0; i < maxDays && !s.ending; i++) s = botTurn(s, strat);
   return s;
 }
 
-export const BANKER: BotStrategy = { ...SHARK, name: 'banker-masterwork', quality: 'MASTERWORK', bonds: true };
+export const BANKER: BotStrategy = { ...SHARK, name: 'banker-masterwork', quality: 'MASTERWORK', bonds: true, open: ['BANKER', 'SABOTEUR'] };
 
 export const BALANCER: BotStrategy = { ...HONEST, name: 'balancer', balancer: true };
 export const BALANCER_SHARK: BotStrategy = {
   ...SHARK,
   name: 'balancer-shark',
+  open: ['SABOTEUR', 'BANKER'],
   balancer: true,
   bonds: true,
   // Sabotage only what goes to the side that is already winning.
@@ -287,7 +292,7 @@ export const BALANCER_SHARK: BotStrategy = {
 
 export const SKILLED_ARMS: BotStrategy = { ...BALANCER, name: 'skilled-arms', paths: ['ARMS', 'INDUSTRY', 'MERCHANT'], sites: true };
 export const SKILLED_DIPLO: BotStrategy = { ...BALANCER, name: 'skilled-diplo', paths: ['DIPLOMAT', 'BANKER', 'ARMS'] };
-export const SKILLED_SHADOW: BotStrategy = { ...BALANCER_SHARK, name: 'skilled-shadow', paths: ['SABOTEUR', 'ARMS', 'SMUGGLER'] };
+export const SKILLED_SHADOW: BotStrategy = { ...BALANCER_SHARK, name: 'skilled-shadow', paths: ['SABOTEUR', 'ARMS', 'BANKER'] };
 export const SKILLED_INDUSTRY: BotStrategy = { ...BALANCER, name: 'skilled-industry', paths: ['INDUSTRY', 'ARMS', 'BANKER'], sites: true };
 
 /** rng, day and gold after playGame(4242, SHARK, 30): must match in Czech and in English. */

@@ -288,7 +288,7 @@ export function pointsForWar(s: Pick<GameState, 'maxDays'>): number {
 export function pointsSpent(s: GameState): number {
   const sk = s.skills;
   if (!sk) return 0;
-  const free = new Set(sk.focus.map((p) => `${p}_R`));
+  const free = new Set([...sk.focus, ...(sk.side ? [sk.side] : [])].map((p) => `${p}_R`));
   return [...sk.known, ...sk.training.map((t) => t.id)].reduce((a, id) => a + (free.has(id) ? 0 : pointCost(id)), 0);
 }
 
@@ -300,10 +300,80 @@ export interface SkillsState {
   focus: PathId[];
   known: SkillId[];
   training: { id: SkillId; daysLeft: number; daysTotal: number }[];
+  /** Paths lock their play style: only the Armourer and the paths you open can be played. */
+  gated?: boolean;
+  /** The fourth, side path: its play style and root only, it does not grow. */
+  side?: PathId | null;
 }
 
-export function newSkills(): SkillsState {
-  return { focus: [], known: [], training: [] };
+export function newSkills(gated = false): SkillsState {
+  return gated ? { focus: ['ARMS'], known: ['ARMS_R'], training: [], gated: true, side: null } : { focus: [], known: [], training: [] };
+}
+
+// ---------------------------------------------------------------- open paths
+// In a normal war every play style is locked except the Armourer's forge. You open
+// two more paths that grow (focus), and one side path that only lends its trade.
+
+/** Gated war: price of the 2nd and 3rd path, and learned nodes each needs. */
+export const OPEN_COST = [0, 300, 700];
+export const OPEN_NEED = [0, 0, 3];
+export const SIDE_COST = 350;
+
+export function isGated(s: Pick<GameState, 'skills'>): boolean {
+  return !!s.skills?.gated;
+}
+
+/** Can the player use this path's play style at all? */
+export function pathOpen(s: Pick<GameState, 'skills'>, p: PathId): boolean {
+  const sk = s.skills;
+  return !sk?.gated || sk.focus.includes(p) || sk.side === p;
+}
+
+/** What each path's play style lets you do once it is open. */
+export const PATH_UNLOCKS: Record<PathId, string> = {
+  ARMS: L('Výroba zbraní a zakázky armád', 'Making weapons and army contracts'),
+  SABOTEUR: L('Sabotáž šarží, noční návštěva u Grimma, padělatelé, důkazy a prodej zpráv', 'Sabotaged batches, night visits to Grimm, forgers, evidence and selling intel'),
+  SMUGGLER: L('Prodej na černém trhu', 'Selling on the black market'),
+  BANKER: L('Válečné dluhopisy a sázky na bitvy', 'War bonds and bets on battles'),
+  DIPLOMAT: L('Smlouvání na víc kol, protinabídky a úplatek pro Grimma', 'Multi-round haggling, counter-offers and bribing Grimm'),
+  INDUSTRY: L('Stavba vlastních dolů a pecí', 'Building your own mines and kilns'),
+  INVENTOR: L('Vývoj pokročilých receptů (2. a 3. řada Rýsovny)', 'Researching advanced recipes (2nd and 3rd row of the drafting room)'),
+  MERCHANT: L('Prodej městu (i se šizením)', 'Selling to the town (cheating too)'),
+};
+
+export function pathLockedMsg(p: PathId): string {
+  const info = PATH_BY_ID[p];
+  return L(`Tohle patří k cestě ${info.name}. Otevřete ji v Dovednostech.`, `This belongs to the ${info.name} path. Open it in Skills.`);
+}
+
+/** Throws when the path's play style is locked. */
+export function requirePath(s: Pick<GameState, 'skills'>, p: PathId): void {
+  if (!pathOpen(s, p)) throw new Error(pathLockedMsg(p));
+}
+
+/** Gated: can a side path be opened now? */
+export function canOpenSide(s: GameState): boolean {
+  const sk = s.skills;
+  return !!sk?.gated && !sk.side && sk.focus.length >= 2;
+}
+
+/** Mutates: open the side path (play style and root, no further growth). */
+export function mutChooseSide(s: GameState, p: PathId): string {
+  const sk = s.skills;
+  if (!sk?.gated) throw new Error(L('Vedlejší cesta tu není.', 'There is no side path here.'));
+  if (sk.side) throw new Error(L('Vedlejší cestu už máte.', 'You already have a side path.'));
+  if (sk.focus.includes(p)) throw new Error(L('Tuhle cestu už máte otevřenou.', 'This path is already open.'));
+  if (sk.focus.length < 2) throw new Error(L('Nejdřív si otevřete druhou hlavní cestu.', 'Open your second main path first.'));
+  if (s.gold < SIDE_COST) throw new Error(L(`Vedlejší cesta stojí ${SIDE_COST} zl.`, `A side path costs ${SIDE_COST} g.`));
+  s.gold -= SIDE_COST;
+  s.todayLedger.expenses += SIDE_COST;
+  s.todayLedger.items.push({ label: L('Vedlejší cesta', 'Side path'), amount: -SIDE_COST });
+  sk.side = p;
+  const root = `${p}_R` as SkillId;
+  if (!sk.known.includes(root)) sk.known = [...sk.known, root];
+  sk.training = sk.training.filter((t) => t.id !== root);
+  const info = PATH_BY_ID[p];
+  return L(`Vedlejší cesta: ${info.name}. Smíte: ${PATH_UNLOCKS[p].toLowerCase()}. Umíte ${SKILL_BY_ID[root].name}, dál se ale nevylepšuje.`, `Side path: ${info.name}. You may now: ${PATH_UNLOCKS[p].toLowerCase()}. You know ${SKILL_BY_ID[root].name}, but it grows no further.`);
 }
 
 const OLD: Record<string, NodeKey> = { '1': 'R', '2': 'A1', '3': 'B1', '4': 'A2' };
@@ -321,7 +391,13 @@ export function normalizeSkills(raw: unknown): SkillsState {
   for (let i = 0; i < known.length; i++) for (const q of SKILL_BY_ID[known[i]].requires) if (!known.includes(q)) known.push(q);
   const tr = Array.isArray(r.training) ? (r.training as SkillsState['training']) : r.training ? [r.training as SkillsState['training'][number]] : [];
   const training = tr.map((t) => ({ ...t, id: conv(t.id) })).filter((t): t is SkillsState['training'][number] => !!t.id && !known.includes(t.id));
-  return { focus: focus.filter((p) => p in PATH_BY_ID).slice(0, MAX_FOCUS), known, training };
+  const out: SkillsState = { focus: focus.filter((p) => p in PATH_BY_ID).slice(0, MAX_FOCUS), known, training };
+  const g = raw as { gated?: boolean; side?: PathId | null } | null;
+  if (g?.gated) {
+    out.gated = true;
+    out.side = g.side && g.side in PATH_BY_ID ? g.side : null;
+  }
+  return out;
 }
 
 export function has(s: GameState, id: SkillId): boolean {
@@ -433,6 +509,7 @@ export type SkillState = 'known' | 'training' | 'available' | 'locked';
 export function skillState(s: GameState, id: SkillId): SkillState {
   if (has(s, id)) return 'known';
   if (s.skills?.training.some((t) => t.id === id)) return 'training';
+  if (s.skills?.gated && !s.skills.focus.includes(SKILL_BY_ID[id].path)) return 'locked';
   return SKILL_BY_ID[id].requires.every((r) => has(s, r)) ? 'available' : 'locked';
 }
 
@@ -440,7 +517,7 @@ export function skillState(s: GameState, id: SkillId): SkillState {
 export function learnedCount(s: GameState): number {
   const sk = s.skills;
   if (!sk) return 0;
-  const free = new Set(sk.focus.map((p) => `${p}_R`));
+  const free = new Set([...sk.focus, ...(sk.side ? [sk.side] : [])].map((p) => `${p}_R`));
   return sk.known.filter((id) => !free.has(id)).length + sk.training.length;
 }
 
@@ -457,20 +534,21 @@ export function skillDays(s: GameState, id: SkillId): number {
 
 export function nextFocusCost(s: GameState): number | null {
   const n = s.skills?.focus.length ?? 0;
-  return n >= MAX_FOCUS ? null : FOCUS_COST[n];
+  return n >= MAX_FOCUS ? null : (s.skills?.gated ? OPEN_COST : FOCUS_COST)[n];
 }
 
 /** How many more learned nodes the next focus needs (0 = it is open). */
 export function focusNeed(s: GameState): number {
   const n = s.skills?.focus.length ?? 0;
   if (n >= MAX_FOCUS) return 0;
-  return Math.max(0, FOCUS_NEED[n] - learnedCount(s));
+  return Math.max(0, (s.skills?.gated ? OPEN_NEED : FOCUS_NEED)[n] - learnedCount(s));
 }
 
 /** Mutates: add a focus path. Its root is learned at once. */
 export function mutChooseFocus(s: GameState, p: PathId): string {
   const sk = (s.skills = s.skills ?? newSkills());
   if (sk.focus.includes(p)) throw new Error(L('Toto zaměření už máte.', 'You already have this focus.'));
+  if (sk.side === p) throw new Error(L('Tohle je vaše vedlejší cesta; hlavní z ní už nebude.', 'This is your side path; it cannot become a main one.'));
   const cost = nextFocusCost(s);
   if (cost === null) throw new Error(L(`Víc než ${MAX_FOCUS} zaměření mít nelze.`, `You cannot have more than ${MAX_FOCUS} focuses.`));
   const need = focusNeed(s);
@@ -500,6 +578,10 @@ export function mutStartSkill(s: GameState, id: SkillId): string {
   const st = skillState(s, id);
   if (st === 'known') throw new Error(L('Tohle už umíte.', 'You already know this.'));
   if (st === 'training') throw new Error(L('Tohle se už učíte.', 'You are already learning this.'));
+  if (st === 'locked' && s.skills?.gated && !s.skills.focus.includes(SKILL_BY_ID[id].path)) {
+    const p = SKILL_BY_ID[id].path;
+    throw new Error(s.skills.side === p ? L('Vedlejší cesta se dál nevylepšuje.', 'A side path grows no further.') : pathLockedMsg(p));
+  }
   if (st === 'locked') {
     const miss = SKILL_BY_ID[id].requires.filter((r) => !has(s, r)).map((r) => SKILL_BY_ID[r].name);
     throw new Error(L(`Nejdřív: ${miss.join(', ')}.`, `First: ${miss.join(', ')}.`));

@@ -6,10 +6,12 @@ import { useGame } from '../store/gameStore';
 import { Btn, InfoTip, fmt } from './ui';
 import { STATUS } from '../theme';
 import { L } from '../i18n';
+import { PathLock, isLocked } from './PathLock';
 
 /** Honest / cheat buttons for one stock lot the town buys. */
 export function TownSellButtons({ game, lot: l }: { game: GameState; lot: Lot }) {
   const run = useGame((s) => s.run);
+  if (isLocked(game, 'MERCHANT')) return null;
   return (
               <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
                 {townQty(game, l) > 0 ? (
@@ -41,6 +43,11 @@ export function TownSellButtons({ game, lot: l }: { game: GameState; lot: Lot })
 
 /** Městský trh: reputation, what the town still buys today and what it wants. */
 export function TownCard({ game }: { game: GameState }) {
+  if (isLocked(game, 'MERCHANT')) return <PathLock path="MERCHANT" compact what={L('Městský trh je zamčený', 'The town market is locked')} />;
+  return <TownCardOpen game={game} />;
+}
+
+function TownCardOpen({ game }: { game: GameState }) {
   const t = townState(game);
   const open = townOpen(game);
   const c = t.rep >= 60 ? STATUS.good : t.rep >= 35 ? STATUS.warn : STATUS.bad;
