@@ -588,7 +588,19 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
   - Kombo Vlastní huť: jen −20 % surovin.
   - Bilance průmyslu zůstává ~22,7k (dřív 22,3k).
 
-## 33. Nápady do budoucna
+## 33. Dvanáct kroků k 10/10 (26. iterace)
+- **Ohlasy z fronty** (`engine/legacy.ts`): když hráčovo zboží tvoří ≥ 45 % síly vítězné armády, přijde dopis od generála (důvěra, odměna). Odhalená tajná operace = hanebný čin a frakce drží zášť 6 dní (smlouvy ×0,88). Činy jsou ve Zpravodaji a v deníku.
+- **Grimm má tvář**: portrét s náladou, citát, skupuje železo (tlak na cenu) a dá se uplatit („Zaplatit za klid“ – 5 dní nic nedělá).
+- **Nové konce** HERO (Kovář vítězství), PUPPETEER (Loutkář), BARON (Železný baron); záložka deníku „Cesty ke konci“ ukazuje postup ke všem cílům; na konci se vypráví kronika války.
+- **Noční scéna** po „Ukončit den“: hvězdy, měsíc, výheň, načítání příjmů/výdajů (kliknutím přeskočit, 1,7 s).
+- **Krize války** jednou za hru (den 17–25, podle seedu): obléhání, stávka tovaryšů, nebo mor v dolech – tři těžké volby bez správné odpovědi.
+- **Vícekolové smlouvání**: až 3 kola, každé kolo −12 % šance; těsné nezdary přinesou protinabídku („Plácnout si“).
+- **Výzva dne**: stejný seed a balíček pro všechny, obtížnost Mistr, série dnů. **18 úspěchů** na konci hry a v Síni slávy. **Graf jmění** proti nejlepší hře.
+- **Náhled zítřka** (najetí na „Ukončit den“ a v potvrzení): mzdy, hotové zakázky, propadlé smlouvy, bitva, krize.
+- **Barvoslepý režim** (SVG filtr přes celou aplikaci, červená→oranžová, zelená→modrá). **3 pozice uložení** a **vrátit den** (max. 3×, ne v Železném režimu ani ve výzvě dne).
+- Bilance: HERO a PUPPETEER jsou vzácné (pár % běhů), BARON hlavně pro průmyslníka (10 úrovní dolů + 19k jmění).
+
+## 34. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

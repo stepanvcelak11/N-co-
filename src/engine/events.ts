@@ -7,6 +7,7 @@ import { generateMaster } from './economy';
 import { mutCreateIntel } from './espionage';
 import type { Faction, GameState, Resource } from './types';
 import { RESOURCES } from './types';
+import { crisisDay, crisisKind, legacy } from './legacy';
 import { L } from '../i18n';
 
 export interface EventOption {
@@ -25,6 +26,8 @@ export interface GameEvent {
   weight: (s: GameState) => number;
   cooldown: number;
   once?: boolean;
+  /** The war's one great crisis: shown with a red banner. */
+  crisis?: boolean;
   options: EventOption[];
 }
 
@@ -534,7 +537,9 @@ export function getEvent(id: string): GameEvent | undefined {
 /** Picks an event for today (or null). Mutates rng. */
 export function rollEvent(s: GameState): string | null {
   if (s.day < 2 || s.lastStand || s.ending) return null;
-  // Chains have priority
+  // The war's crisis comes first, then chains.
+  const crisis = EVENTS.find((e) => e.crisis && !s.eventHistory[e.id] && e.condition(s));
+  if (crisis) return crisis.id;
   const forced = EVENTS.filter((e) => e.weight(s) >= 8 && e.condition(s) && !(e.once && s.eventHistory[e.id]));
   if (forced.length) return forced[0].id;
   if (!chance(s, 0.42)) return null;
@@ -743,6 +748,184 @@ EVENTS.push(
         },
       },
       { label: L('Válka nečeká', "The war doesn't wait"), hint: L('Mistři −3 loajality', "Masters −3 loyalty"), apply: (s) => { for (const m of s.masters) m.loyalty = Math.max(0, m.loyalty - 3); return L('Výhně hoří i o svátku.', "The forges burn even on the holiday."); } },
+    ],
+  },
+);
+
+// ---------------------------------------------------------------- the crisis
+// One per war (legacy.crisisDay): a hard choice where every option has a real price.
+const isCrisis = (k: 'SIEGE' | 'STRIKE' | 'PLAGUE') => (s: GameState) => s.day === crisisDay(s) && crisisKind(s) === k && !s.lastStand;
+const townRep = (s: GameState, v: number) => {
+  if (s.town) s.town.rep = Math.max(0, Math.min(100, s.town.rep + v));
+};
+const giveAway = (s: GameState, n: number): number => {
+  const lots = [...s.stock].sort((a, b) => CATALOG[b.itemId].baseSellPrice * b.qty - CATALOG[a.itemId].baseSellPrice * a.qty).slice(0, n);
+  s.stock = s.stock.filter((l) => !lots.includes(l));
+  return lots.reduce((a, l) => a + l.qty, 0);
+};
+const crisisDeed = (s: GameState, text: string) => legacy(s).deeds.push({ day: s.day, f: null, kind: 'TOWN', text });
+
+EVENTS.push(
+  {
+    id: 'crisis_siege',
+    title: L('Krize: Obležení Brodu', 'Crisis: Ironford Besieged'),
+    art: '🏰',
+    cooldown: 99,
+    once: true,
+    crisis: true,
+    condition: isCrisis('SIEGE'),
+    weight: () => 9,
+    text: (s) => {
+      const st = strongSide(s);
+      return L(
+        `Za úsvitu stojí před branami oddíl žoldnéřů, kteří utekli od ${FACTION_INFO[st].adj} armády. Chtějí výkupné, jinak město vypálí. Městská rada se dívá na vás: máte zbraně i zlato.`,
+        `At dawn a band of mercenaries who deserted the ${FACTION_INFO[st].adj} army stands before the gates. They want a ransom or they will burn the town. The council looks at you: you have both weapons and gold.`,
+      );
+    },
+    options: [
+      {
+        label: L('Vyzbrojit domobranu zadarmo', 'Arm the militia for free'),
+        hint: L('−2 největší šarže ze skladu, pověst ve městě +25, +2 stráže zdarma', '−2 largest batches from stock, town reputation +25, +2 guards for free'),
+        available: (s) => s.stock.length > 0,
+        apply: (s) => {
+          const n = giveAway(s, 2);
+          townRep(s, 25);
+          s.guards += 2;
+          s.flags.crisisChoice = 1;
+          crisisDeed(s, L(`Vyzbrojili jste domobranu (${n} ks zbraní) a Brod ubránil své brány.`, `You armed the militia (${n} pcs of weapons) and Ironford held its gates.`));
+          return L(`Tovaryši, pekaři a rybáři s vašimi zbraněmi na hradbách. Žoldnéři to zkusili jednou a odtáhli. Brod na vás nezapomene. (−${n} ks ze skladu)`, `Journeymen, bakers and fishermen on the walls with your weapons. The mercenaries tried once and left. Ironford will not forget you. (−${n} pcs from stock)`);
+        },
+      },
+      {
+        label: L('Zaplatit výkupné (15 % pokladny)', 'Pay the ransom (15 % of the treasury)'),
+        hint: L('−15 % pokladny (aspoň 300 zl.), nic dalšího se nestane', '−15 % of the treasury (at least 300 g), nothing else happens'),
+        available: (s) => s.gold >= 300,
+        apply: (s) => {
+          const c = Math.max(300, Math.round(s.gold * 0.15));
+          pay(s, c, L('Výkupné žoldnéřům', 'Ransom to the mercenaries'));
+          s.flags.crisisChoice = 2;
+          return L(`Žoldnéři si odnesli ${c} zl. a odtáhli. Rada vám poděkovala, ale v hospodě se říká, že jste koupili klid jen pro sebe.`, `The mercenaries took ${c} g and left. The council thanked you, but in the tavern they say you bought peace only for yourself.`);
+        },
+      },
+      {
+        label: L('Zavřít brány a čekat', 'Shut the gates and wait'),
+        hint: L('Trh a město 3 dny zavřené, vlastní zdroje 3 dny stojí, pověst −10', 'Market and town closed for 3 days, own sites stop for 3 days, reputation −10'),
+        apply: (s) => {
+          s.marketBlockedUntil = Math.max(s.marketBlockedUntil, s.day + 3);
+          s.flags.sitesHaltUntil = Math.max(s.flags.sitesHaltUntil ?? 0, s.day + 3);
+          if (s.town) s.town.demand = 0;
+          townRep(s, -10);
+          s.flags.crisisChoice = 3;
+          return L('Brány zůstaly zavřené tři dny. Žoldnéři vypálili mlýny za hradbami a odtáhli hledat snazší kořist.', 'The gates stayed shut for three days. The mercenaries burned the mills outside the walls and left for easier prey.');
+        },
+      },
+    ],
+  },
+  {
+    id: 'crisis_strike',
+    title: L('Krize: Generální stávka cechů', 'Crisis: The Guilds Strike'),
+    art: '✊',
+    cooldown: 99,
+    once: true,
+    crisis: true,
+    condition: isCrisis('STRIKE'),
+    weight: () => 9,
+    text: () =>
+      L(
+        'Všechny cechy Brodu zastavily práci. Tovaryši z vaší dílny sedí na kovadlinách s ostatními. „Chléb zdražil o polovinu, mzdy ani o groš. Dokud se to nezmění, nehne se tu ani kladivo.“',
+        'Every guild in Ironford has stopped work. The journeymen from your workshop sit on the anvils with the rest. "Bread is up by half, wages not a penny. Until that changes, not a hammer moves here."',
+      ),
+    options: [
+      {
+        label: L('Přidat všem (mzdy natrvalo +20 %)', 'Raise everyone’s pay (wages +20 % for good)'),
+        hint: L('Mzdy +20 % do konce války, pověst ve městě +10', 'Wages +20 % until the end of the war, town reputation +10'),
+        apply: (s) => {
+          s.flags.wageBump = (s.flags.wageBump ?? 0) + 0.2;
+          townRep(s, 10);
+          s.flags.crisisChoice = 4;
+          return L('Výhně znovu hoří. Ostatní mistři vám nadávají, že jste zkazili trh — tovaryši vám připíjejí.', 'The forges burn again. The other masters curse you for spoiling the market — the journeymen drink to you.');
+        },
+      },
+      {
+        label: L('Zlomit stávku', 'Break the strike'),
+        hint: L('Všechny dílny 2 dny stojí, pověst −20, silnější strana: důvěra +4', 'All workshops stop for 2 days, reputation −20, stronger side: trust +4'),
+        apply: (s) => {
+          for (const w of Object.values(s.workshops)) w.blockedUntil = Math.max(w.blockedUntil, s.day + 2);
+          townRep(s, -20);
+          addTrust(s, strongSide(s), 4);
+          s.flags.crisisChoice = 5;
+          return L('Najatí rváči vyklidili dílny. Dva dny trvá, než najdete nové ruce. Generál oceňuje „pořádek“, město vám to nezapomene.', 'Hired thugs cleared the workshops. It takes two days to find new hands. The general appreciates the "order"; the town will not forget.');
+        },
+      },
+      {
+        label: L('Postavit se za tovaryše', 'Stand with the journeymen'),
+        hint: L('Dílny 1 den stojí, mzdy +10 %, pověst +20, podezření obou stran +4', 'Workshops stop for 1 day, wages +10 %, reputation +20, suspicion of both sides +4'),
+        apply: (s) => {
+          for (const w of Object.values(s.workshops)) w.blockedUntil = Math.max(w.blockedUntil, s.day + 1);
+          s.flags.wageBump = (s.flags.wageBump ?? 0) + 0.1;
+          townRep(s, 20);
+          addSusp(s, 'EMPIRE', 4);
+          addSusp(s, 'ALLIANCE', 4);
+          s.flags.crisisChoice = 6;
+          crisisDeed(s, L('Postavili jste se za stávkující tovaryše proti radě i armádám.', 'You stood with the striking journeymen against the council and the armies.'));
+          return L('Vystoupili jste na náměstí po boku tovaryšů. Rada ustoupila do večera. Vyslanci si zapsali, že zbrojíř dělá politiku.', 'You stepped onto the square beside the journeymen. The council gave in by evening. The envoys noted that the armourer meddles in politics.');
+        },
+      },
+    ],
+  },
+  {
+    id: 'crisis_plague',
+    title: L('Krize: Mor v dolech', 'Crisis: Plague in the Pits'),
+    art: '☠',
+    cooldown: 99,
+    once: true,
+    crisis: true,
+    condition: isCrisis('PLAGUE'),
+    weight: () => 9,
+    text: () =>
+      L(
+        'V šachtách a milířích kolem Brodu se objevila horečka s černými skvrnami. Horníci utíkají. Ranhojič žádá peníze na karanténu, cechmistr chce šachty prostě zavřít.',
+        'A fever with black spots has appeared in the shafts and kilns around Ironford. The miners are fleeing. The physician asks for money for a quarantine; the guildmaster wants to simply close the shafts.',
+      ),
+    options: [
+      {
+        label: L('Zaplatit ranhojiče (−500 zl.)', 'Pay the physicians (−500 g)'),
+        hint: L('Vlastní zdroje stojí jen 1 den, Ceny surovin +4 na pár dní', 'Own sites stop for only 1 day, Material prices +4 for a few days'),
+        available: (s) => s.gold >= 500,
+        apply: (s) => {
+          pay(s, 500, L('Karanténa v dolech', 'Quarantine in the pits'));
+          s.flags.sitesHaltUntil = Math.max(s.flags.sitesHaltUntil ?? 0, s.day + 1);
+          for (const r of RESOURCES) s.flags[`pressure_${r}`] = (s.flags[`pressure_${r}`] ?? 0) + 4;
+          s.flags.crisisChoice = 7;
+          crisisDeed(s, L('Zaplatili jste karanténu v dolech a mor se nerozšířil do města.', 'You paid for the quarantine in the pits and the plague never reached the town.'));
+          return L('Ranhojiči v kožených maskách uzavřeli dvě šachty. Ostatní jedou dál. Mor se do města nedostal.', 'Physicians in leather masks sealed two shafts. The rest keep working. The plague never reached the town.');
+        },
+      },
+      {
+        label: L('Hnát horníky dál', 'Drive the miners on'),
+        hint: L('Zdroje jedou dál, pověst ve městě −20, 50 %: nejlepší zdroj −1 úroveň', 'Sites keep running, town reputation −20, 50 %: best site −1 level'),
+        apply: (s) => {
+          townRep(s, -20);
+          s.flags.crisisChoice = 8;
+          const owned = RESOURCES.filter((r) => (s.sites?.[r] ?? 0) > 0).sort((a, b) => (s.sites?.[b] ?? 0) - (s.sites?.[a] ?? 0));
+          if (owned.length && chance(s, 0.5)) {
+            const r = owned[0];
+            s.sites![r] = (s.sites![r] ?? 1) - 1;
+            return L(`Horníci kopali dál, dokud se nezačali hroutit. ${RESOURCE_INFO[r].name}: štola zavalena, úroveň −1. Město mluví o vrahovi z U Kovadliny.`, `The miners dug on until they began to collapse. ${RESOURCE_INFO[r].name}: shaft caved in, level −1. The town speaks of the murderer from the Anvil.`);
+          }
+          return L('Horníci kopali dál a měli štěstí. Město to ale vidělo.', 'The miners dug on and were lucky. But the town saw it.');
+        },
+      },
+      {
+        label: L('Zavřít šachty', 'Close the shafts'),
+        hint: L('Vlastní zdroje 6 dní stojí, Ceny surovin +10 (prodejte zásoby)', 'Own sites stop for 6 days, Material prices +10 (sell your stock)'),
+        apply: (s) => {
+          s.flags.sitesHaltUntil = Math.max(s.flags.sitesHaltUntil ?? 0, s.day + 6);
+          for (const r of RESOURCES) s.flags[`pressure_${r}`] = (s.flags[`pressure_${r}`] ?? 0) + 10;
+          s.flags.crisisChoice = 9;
+          return L('Šachty jsou zatlučené prkny. Celý kraj je bez železa a uhlí — kdo má zásoby, ten teď určuje ceny.', 'The shafts are boarded up. The whole region is without iron and coal — whoever has stock now sets the prices.');
+        },
+      },
     ],
   },
 );

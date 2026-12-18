@@ -324,3 +324,25 @@ main {
 .hero-ember { animation: ember 5.5s linear infinite; transform-box: fill-box; }
 @keyframes heroSmoke { 0%, 100% { transform: translate(0, 0); opacity: 0.9; } 50% { transform: translate(8px, -6px); opacity: 0.6; } }
 .hero-smoke { animation: heroSmoke 7s ease-in-out infinite; }
+
+/* Colour-blind palette: one colour matrix over the whole app (see App.tsx). */
+html.cb #root {
+  filter: url(#boi-cb);
+}
+
+/* The night between two days. */
+@keyframes nightStar {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+.night-star { animation: nightStar 2.4s ease-in-out infinite; }
+@keyframes nightWindow {
+  0%, 100% { opacity: 0.85; }
+  40% { opacity: 0.35; }
+}
+.night-window { animation: nightWindow 3.1s ease-in-out infinite; }
+@keyframes nightForge {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+.night-forge { animation: nightForge 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }

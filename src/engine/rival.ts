@@ -23,7 +23,53 @@ export const RIVAL = {
   /** Extra daily trust erosion (both factions) at reputation 100. */
   trustDrainAt100: 0.7,
   cartelPriceBonus: 0.08,
+  /** From this reputation the Grimms start buying up iron. */
+  hoardFrom: 45,
+  hoardChance: 0.15,
+  hoardPressure: 6,
+  bribeBase: 250,
+  bribePerRep: 8,
+  bribeDays: 5,
+  bribeCooldown: 8,
 };
+
+export function rivalBribeCost(s: GameState): number {
+  return Math.round((RIVAL.bribeBase + s.rival.reputation * RIVAL.bribePerRep) / 10) * 10;
+}
+export function rivalBribed(s: GameState): boolean {
+  return (s.rival.bribedUntil ?? 0) > s.day;
+}
+export function rivalBribeWait(s: GameState): number {
+  const last = s.flags.rivalBribeDay;
+  if (last === undefined) return 0;
+  return Math.max(0, last + RIVAL.bribeCooldown - s.day);
+}
+
+/** Pays old Grimm to leave your offers alone for a few days. No risk, no suspicion, but dear. */
+export function mutBribeRival(s: GameState): string {
+  if (rivalBribed(s)) throw new Error(L('Grimm už je zaplacený.', 'Grimm is already paid.'));
+  const wait = rivalBribeWait(s);
+  if (wait > 0) throw new Error(L(`Grimm s vámi teď nemluví — zkuste to za ${wait} d.`, `Grimm won't talk to you now — try again in ${wait} d.`));
+  const cost = rivalBribeCost(s);
+  if (s.gold < cost) throw new Error(L(`Potřebujete ${cost} zl.`, `You need ${cost} g.`));
+  s.gold -= cost;
+  s.todayLedger.expenses += cost;
+  s.todayLedger.items.push({ label: L('Dohoda s Grimmem', 'Deal with Grimm'), amount: -cost });
+  s.rival.bribedUntil = s.day + RIVAL.bribeDays;
+  s.flags.rivalBribeDay = s.day;
+  return L(`Starý Grimm spočítal mince dvakrát. „${RIVAL.bribeDays} dní se vašich zakázek nedotknu. Pak uvidíme.“`, `Old Grimm counted the coins twice. "For ${RIVAL.bribeDays} days I won't touch your orders. Then we'll see."`);
+}
+
+/** Old Grimm's word of the day: his mood follows his strength and what you did to him. */
+export function rivalLine(s: GameState): { mood: 'smug' | 'angry' | 'sleepy' | 'calm'; text: string } {
+  const r = s.rival;
+  if (r.sabotagedUntil > s.day) return { mood: 'angry', text: L('„Písek v ložiskách? Já si vzpomenu, kdo to byl.“', '"Sand in the bearings? I will remember who it was."') };
+  if (rivalBribed(s)) return { mood: 'sleepy', text: L('„Placeno je. Dnes si jdu sednout do hospody.“', '"Paid for. Today I go sit in the tavern."') };
+  if (r.reputation >= 70) return { mood: 'smug', text: L('„Generálové už znají cestu k mé bráně. K vaší brzy zapomenou.“', '"The generals know the way to my gate now. They will soon forget yours."') };
+  if (r.reputation >= RIVAL.hoardFrom) return { mood: 'smug', text: L('„Železo? Skoupil jsem, co šlo. Kupte si ode mě — za dvojnásobek.“', '"Iron? I bought up what I could. Buy from me — at double."') };
+  if (r.reputation < 15) return { mood: 'angry', text: L('„Ještě nejsem hotový, Kovadlino.“', '"I am not finished yet, Anvil."') };
+  return { mood: 'calm', text: L('„Každá nepodepsaná zakázka je moje zakázka.“', '"Every unsigned order is my order."') };
+}
 
 export const BLACK_MARKET = {
   ratio: 0.6,
@@ -50,7 +96,11 @@ export function mutRivalDay(s: GameState): string[] {
   const out: string[] = [];
   const r = s.rival;
   r.reputation = Math.max(0, r.reputation - RIVAL.repDecay);
-  if (s.day < r.sabotagedUntil || s.lastStand) return out;
+  if (s.day < r.sabotagedUntil || s.lastStand || rivalBribed(s)) return out;
+  if (r.reputation >= RIVAL.hoardFrom && chance(s, RIVAL.hoardChance)) {
+    s.flags.pressure_iron = (s.flags.pressure_iron ?? 0) + RIVAL.hoardPressure;
+    out.push(L(`${r.name} skoupila železo na trhu. Cena železa jde nahoru.`, `${r.name} bought up the iron on the market. The price of iron goes up.`));
+  }
   const offers = s.contracts.filter((c) => !c.accepted && !c.express && c.issuedDay < s.day && c.delivered === 0);
   if (!offers.length) return out;
   const p = RIVAL.snatchChance * diff(s).rivalAggression * (1 + r.reputation / 100) * (r.cartel ? 0.5 : 1);

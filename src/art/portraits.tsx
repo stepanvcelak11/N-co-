@@ -138,3 +138,40 @@ export function MasterAvatar({ m, size = 40 }: { m: Pick<Master, 'name' | 'femal
     </svg>
   );
 }
+
+/** Old Grimm of the rival foundry: bald, soot, a grey beard and a leather apron. Mood follows his fortunes. */
+export function GrimmPortrait({ mood, size = 48, idle }: { mood: 'smug' | 'angry' | 'sleepy' | 'calm'; size?: number; idle?: boolean }) {
+  const brows = mood === 'angry' ? ['M16 20l7 2.5', 'M31 22.5l7-2.5'] : mood === 'smug' ? ['M16 20q3.5-2 7 0', 'M31 19l7 1'] : ['M16 20.5h7', 'M31 20.5h7'];
+  const mouth = mood === 'smug' ? 'M22 34q5 3 10-1' : mood === 'angry' ? 'M22 35q5-3 10 0' : mood === 'sleepy' ? 'M24 34.5q3 1.5 6 0' : 'M22.5 34.5h9';
+  const eye = mood === 'sleepy' ? 0.15 : mood === 'angry' ? 0.55 : 0.75;
+  return (
+    <svg viewBox="0 0 54 54" width={size} height={size} className={idle ? 'shrink-0 rounded-md grayscale' : 'shrink-0 rounded-md'} aria-hidden>
+      <defs>
+        <radialGradient id="grimmbg" cx="50%" cy="30%" r="75%">
+          <stop offset="0" stopColor="#ff7a2a" stopOpacity={idle ? 0.1 : 0.45} />
+          <stop offset="1" stopColor="#1d1426" />
+        </radialGradient>
+      </defs>
+      <rect width="54" height="54" rx="6" fill="url(#grimmbg)" />
+      <path d="M4 54c2-10 10-15 23-15s21 5 23 15z" fill="#3a2a22" />
+      <path d="M17 42l3 12M37 42l-3 12" stroke="#6b4a30" strokeWidth="2.5" />
+      <path d="M22 36h10v5H22z" fill="#c58c63" />
+      <ellipse cx="27" cy="24" rx="11.5" ry="13" fill="#c58c63" />
+      <path d="M16 21c-1-3 0-5 2-6M38 21c1-3 0-5-2-6" stroke="#9a9a98" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <path d="M16.5 28c1 10 5 15 10.5 15s9.5-5 10.5-15c-3 4-6 5-10.5 5s-7.5-1-10.5-5z" fill="#a9a6a0" />
+      <path d="M21 31q6 2.5 12 0" stroke="#8a8783" strokeWidth="2" fill="none" />
+      <ellipse cx="27" cy="27" rx="2.2" ry="1.6" fill="#a86f4c" />
+      <g fill="#1d1a17">
+        <ellipse cx="21" cy="24" rx="1.8" ry={1.8 * eye} />
+        <ellipse cx="33" cy="24" rx="1.8" ry={1.8 * eye} />
+      </g>
+      <path d={brows[0]} stroke="#7a7774" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d={brows[1]} stroke="#7a7774" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d={mouth} stroke="#4a2a22" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <path d="M30 14l2 3M24 13l-1 3M35 30l2 1" stroke="#2a221c" strokeWidth="1" opacity="0.6" />
+      {mood === 'angry' && <path d="M44 8l3 4-4 1 3 4" stroke="#ff6a4d" strokeWidth="1.5" fill="none" />}
+      {mood === 'sleepy' && <text x="40" y="14" fontSize="8" fill="#9fe0bf">z</text>}
+      <rect x="0.5" y="0.5" width="53" height="53" rx="6" fill="none" stroke="#8f7bb8" />
+    </svg>
+  );
+}

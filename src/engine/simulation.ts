@@ -1,4 +1,5 @@
 // Balance of Iron — main simulation. All exported actions are pure: (state, args) → new state.
+import { deedCount, heroOf, mutOperationDeed, mutRecordWorth, mutTrackBattle, NEW_ENDINGS, totalSiteLevels } from './legacy';
 import { less, mod, mutChooseFocus, mutProgressSkill, mutStartSkill, normalizeSkills, type PathId, type SkillId } from './skills';
 import { gmods, incomeMult } from './mods';
 import { mutMaybeReplaceGeneral, mutRollVariety, mutSettleSecret, mutTwistDay } from './variety';
@@ -40,7 +41,7 @@ import { mutApplyScenario } from './scenarios';
 import { mutSellToTown, mutTownDay } from './town';
 import { isMod, mutDailyResolve, mutDailyStart } from './daily';
 import { DIFFICULTY, diff } from './difficulty';
-import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
+import { INSPECTION, RIVAL, initialRival, inspectorName, mutBlackMarketSell, mutBribeRival, mutRivalDay, mutSabotageRival, rivalTrustDrain, rollInspection } from './rival';
 import { chance, randRange } from './rng';
 import { warTension } from './advisor';
 import { mutPayPrivilege } from './privilege';
@@ -199,6 +200,7 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
   chron(s, 'WORKSHOP', L('Zdědili jste manufakturu U Kovadliny v Železném Brodě. Mistr Hanuš drží kovárnu.', "You have inherited the Anvil manufactory in Ironford. Master Hanuš runs the forge."), 'neutral');
   for (const l of varietyLines) chron(s, 'WAR', l, 'neutral');
   mutDailyStart(s);
+  s.legacy = { deeds: [], worth: [Math.round(netWorth(s))] };
   return s;
 }
 
@@ -284,7 +286,7 @@ export function totalBonds(s: GameState): number {
 }
 
 export function dailyWages(s: GameState): number {
-  return Math.round(((s.masters.reduce((a, m) => a + m.dailyWage, 0) + ECONOMY.crewWage) * diff(s).wageMult + ECONOMY.workshopRent) * less(s, 'wages', 0.5)) + s.guards * ECONOMY.guardWage + (s.labourer?.hired ? LABOURER_WAGE : 0) + sitesUpkeep(s);
+  return Math.round(((s.masters.reduce((a, m) => a + m.dailyWage, 0) + ECONOMY.crewWage) * diff(s).wageMult * (1 + (s.flags.wageBump ?? 0)) + ECONOMY.workshopRent) * less(s, 'wages', 0.5)) + s.guards * ECONOMY.guardWage + (s.labourer?.hired ? LABOURER_WAGE : 0) + sitesUpkeep(s);
 }
 
 export function factionIncome(s: GameState, f: Faction): number {
@@ -678,6 +680,7 @@ export function smuggleDeliver(state: GameState, contractId: number): ActionResu
     fs.trust = trustBefore + (fs.trust - trustBefore) / 2;
     if (!mod(d, 'bmSusp')) fs.suspicion = Math.min(100, fs.suspicion + SMUGGLE.suspicion);
     const out = L(`Pašeráci dodali ${q.qty}× za ${q.cost} zl. ${msg}`, `The smugglers supplied ${q.qty}× for ${q.cost} g. ${msg}`);
+    d.flags.smuggled = (d.flags.smuggled ?? 0) + 1;
     chron(d, 'TRADE', out, 'neutral');
     return out;
   });
@@ -767,35 +770,88 @@ export const HAGGLE: Record<HaggleTier, { name: string; bonus: number; base: num
   GREEDY: { name: L('Chamtivě (+35 %)', "Greedily (+35 %)"), bonus: 0.35, base: 0.02, trustLoss: 10, cancel: 0.45 },
 };
 
+export const HAGGLE_ROUNDS = 3;
+/** Each further round makes the envoy less patient. */
+export const HAGGLE_ROUND_PENALTY = 0.12;
+/** Share of the roll above the success chance where the envoy makes a counter-offer instead of refusing. */
+export const HAGGLE_COUNTER_BAND = 0.35;
+
 export function haggleChance(s: GameState, contractId: number, tier: HaggleTier): number {
   const c = s.contracts.find((x) => x.id === contractId);
   if (!c) return 0;
   const fs = s.factions[c.faction];
   const desperate = (s.operation.attacker === c.faction ? s.operation.progress : -s.operation.progress) < -20 ? 0.1 : 0;
-  return Math.max(0.02, Math.min(0.95, HAGGLE[tier].base + mod(s, 'haggle') + fs.trust / 180 - (c.express ? 0.1 : 0) - fs.suspicion / 400 + desperate));
+  const round = (c.haggleRound ?? 0) * HAGGLE_ROUND_PENALTY;
+  return Math.max(0.02, Math.min(0.95, HAGGLE[tier].base + mod(s, 'haggle') + fs.trust / 180 - (c.express ? 0.1 : 0) - fs.suspicion / 400 + desperate - round));
 }
 
+/** Chance the envoy at least answers with a counter-offer (success included). */
+export function haggleCounterChance(s: GameState, contractId: number, tier: HaggleTier): number {
+  return Math.min(1, haggleChance(s, contractId, tier) + (tier === 'MODEST' ? 0 : HAGGLE_COUNTER_BAND));
+}
+
+/**
+ * One round of haggling. Up to three rounds: success raises the price and you may push again;
+ * a near miss brings a counter-offer you can accept (acceptCounter) or push past; a miss ends talks.
+ */
 export function haggle(state: GameState, contractId: number, tier: HaggleTier = 'FIRM'): ActionResult {
   return act(state, (d) => {
     const c = d.contracts.find((x) => x.id === contractId);
     if (!c) throw new Error(L('Zakázka nenalezena.', "Order not found."));
     if (c.haggled) throw new Error(L('O této zakázce už se smlouvalo.', "This order has already been haggled over."));
     const p = haggleChance(d, contractId, tier);
-    c.haggled = true;
+    const band = tier === 'MODEST' ? 0 : HAGGLE_COUNTER_BAND;
     const fs = d.factions[c.faction];
     const h = HAGGLE[tier];
-    if (chance(d, p)) {
+    const roll = randRange(d, 0, 1);
+    const envoy = FACTION_INFO[c.faction].envoy;
+    c.counter = undefined;
+    c.haggleRound = (c.haggleRound ?? 0) + 1;
+    const last = c.haggleRound >= HAGGLE_ROUNDS;
+    if (roll < p) {
       c.pricePerUnit = Math.round(c.pricePerUnit * (1 + h.bonus));
-      return L(`${FACTION_INFO[c.faction].envoy} neochotně přikývne. Cena +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} zl./ks).`, `${FACTION_INFO[c.faction].envoy} reluctantly nods. Price +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} g/pc).`);
+      if (last) {
+        c.haggled = true;
+        d.flags.haggleTriple = (d.flags.haggleTriple ?? 0) + 1;
+      }
+      return L(
+        `${envoy} neochotně přikývne. Cena +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} zl./ks).${last ? '' : ' Můžete tlačit dál, ale trpělivost dochází.'}`,
+        `${envoy} reluctantly nods. Price +${Math.round(h.bonus * 100)} % (${c.pricePerUnit} g/pc).${last ? '' : ' You may push further, but patience is running out.'}`,
+      );
     }
+    if (roll < p + band && !last) {
+      c.counter = Math.round(c.pricePerUnit * (1 + h.bonus / 2));
+      return L(
+        `${envoy} se zamračí: „Tolik ne. Dám vám ${c.counter} zl./ks a ani groš navíc.“ Přijměte, nebo riskujte další kolo.`,
+        `${envoy} frowns: "Not that much. I'll give you ${c.counter} g/pc and not a penny more." Accept, or risk another round.`,
+      );
+    }
+    c.haggled = true;
     fs.trust = Math.max(0, fs.trust - h.trustLoss);
     checkImmediateLoss(d);
     if (chance(d, h.cancel)) {
       d.contracts = d.contracts.filter((x) => x.id !== c.id);
       return L(`„Chamtivost je hřích, obchodníku.“ Zakázka stažena a důvěra −${h.trustLoss}.`, `"Greed is a sin, merchant." Order withdrawn and trust −${h.trustLoss}.`);
     }
-    return L(`Smlouvání selhalo. Důvěra −${h.trustLoss}.`, `Haggling failed. Trust −${h.trustLoss}.`);
+    return L(`${envoy} bouchne do stolu: „Dost!“ Smlouvání skončilo, cena zůstává. Důvěra −${h.trustLoss}.`, `${envoy} slams the table: "Enough!" Haggling is over, the price stays. Trust −${h.trustLoss}.`);
   });
+}
+
+/** Takes the envoy's counter-offer and closes the haggling. */
+export function acceptCounter(state: GameState, contractId: number): ActionResult {
+  return act(state, (d) => {
+    const c = d.contracts.find((x) => x.id === contractId);
+    if (!c || !c.counter) throw new Error(L('Žádná protinabídka.', 'No counter-offer.'));
+    c.pricePerUnit = c.counter;
+    c.counter = undefined;
+    c.haggled = true;
+    return L(`Plácnuto: ${c.pricePerUnit} zl./ks.`, `Deal: ${c.pricePerUnit} g/pc.`);
+  });
+}
+
+/** Pays the Grimms to stay out of your orders for a few days. */
+export function bribeRival(state: GameState): ActionResult {
+  return act(state, (d) => mutBribeRival(d));
 }
 
 export function sabotageRival(state: GameState): ActionResult {
@@ -950,6 +1006,21 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
     win: true,
     text: L('Patnáct dní ve Železném Brodě je za vámi. Znáte výheň, vyslance, frontu i stín, který vrhá sabotáž. Opravdová válka trvá 45 dní a nikdo vás v ní nepovede za ruku.', "Fifteen days in Ironford are behind you. You know the forge, the envoys, the front and the shadow cast by sabotage. The real war lasts 45 days and no one will hold your hand in it."),
   },
+  HERO: {
+    title: L('Kovář vítězství', "Smith of Victory"),
+    win: true,
+    text: L('Na zdi kasáren visí vaše jméno vyryté do štítu. Generálové píší, že bez zbraní z U Kovadliny by tu válku nevydrželi. Jste neutrální — ale všichni vědí, komu jste pomohli.', "Your name hangs engraved on a shield in the barracks. The generals write that without weapons from the Anvil they would not have lasted this war. You are neutral — but everyone knows whom you helped."),
+  },
+  PUPPETEER: {
+    title: L('Loutkář', "Puppeteer"),
+    win: true,
+    text: L('Bitvy se vyhrávaly a prohrávaly podle toho, čí čepele jste nechali prasknout. Kronikáři píší o hrdinství a smůle. O vás nenapíše nikdo — a přesně tak to má být.', "Battles were won and lost by whose blades you let break. The chroniclers write of heroism and bad luck. Nobody will write about you — and that is exactly how it should be."),
+  },
+  BARON: {
+    title: L('Železný baron', "Iron Baron"),
+    win: true,
+    text: L('Doly, milíře, pila i koželužna nesou vaši pečeť. Ať vyhraje kdokoli, bude od vás kupovat železo ještě dvacet let.', "Mines, kilns, the sawmill and the tannery bear your seal. Whoever wins will be buying iron from you for twenty years."),
+  },
   SURVIVOR: {
     title: L('Šedý obchodník', "Grey Merchant"),
     win: false,
@@ -992,7 +1063,12 @@ export function checkEndings(s: GameState): void {
       setEnding(s, 'TRIAL_DONE', L(`Za ${s.maxDays} dní jste vydělali ${Math.round(netWorth(s) - DIFFICULTY[s.difficulty].startGold).toLocaleString('cs-CZ')} zl. čistého. Teď víte, jak to chodí.`, `In ${s.maxDays} days you earned ${num(netWorth(s) - DIFFICULTY[s.difficulty].startGold)} g net. Now you know how it works.`));
       return;
     }
-    if (netWorth(s) >= VICTORY.tycoonNetWorth) setEnding(s, 'TYCOON', L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`));
+    const nw = L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`);
+    const hero = heroOf(s);
+    if (netWorth(s) >= VICTORY.tycoonNetWorth) setEnding(s, 'TYCOON', nw);
+    else if (hero && deedCount(s, 'HERO', hero) >= NEW_ENDINGS.heroDeeds && deedCount(s, 'HERO', enemyOf(hero)) <= NEW_ENDINGS.heroOther && s.factions[hero].trust >= NEW_ENDINGS.heroTrust) setEnding(s, 'HERO', L(`Za ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} rozhodnutých bitev. ${nw}`, `For the ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} decided battles. ${nw}`));
+    else if (deedCount(s, 'SECRET') >= NEW_ENDINGS.puppetDeeds && Math.max(E.suspicion, A.suspicion) < NEW_ENDINGS.puppetSuspicion) setEnding(s, 'PUPPETEER', L(`${deedCount(s, 'SECRET')} bitev rozhodnutých ve stínu. ${nw}`, `${deedCount(s, 'SECRET')} battles decided in the shadows. ${nw}`));
+    else if (totalSiteLevels(s) >= NEW_ENDINGS.baronLevels && netWorth(s) >= NEW_ENDINGS.baronWorth) setEnding(s, 'BARON', L(`${totalSiteLevels(s)} úrovní vlastních zdrojů. ${nw}`, `${totalSiteLevels(s)} levels of own sites. ${nw}`));
     else setEnding(s, 'SURVIVOR', L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`));
   }
 }
@@ -1197,6 +1273,7 @@ export function endDay(state: GameState): ActionResult {
         chron(s, 'WAR', L(`${FACTION_INFO[op.attacker].name} zahajuje operaci: ${nodes(s)[op.nodeId].name} (${op.stages.length} dny).`, `${FACTION_INFO[op.attacker].name} launches an operation: ${nodes(s)[op.nodeId].name} (${op.stages.length} days).`), 'neutral');
     } else {
       const report = mutResolveBattleDay(s);
+      mutTrackBattle(s, report);
       const shattered = report.lines.filter((l) => l.tone === 'sabotage' && (l.text.includes('stopy síry') || l.text.includes('Traces of sulfur')));
       if (shattered.length) {
         s.flags.lastShatterDay = s.day;
@@ -1214,6 +1291,7 @@ export function endDay(state: GameState): ActionResult {
         const sacked =
           outcome === 'CAPTURED' ? mutMaybeReplaceGeneral(s, enemyOf(report.attacker), 0.3) : outcome === 'REPELLED' ? mutMaybeReplaceGeneral(s, report.attacker, 0.2) : null;
         if (sacked) chron(s, 'WAR', sacked, 'warn');
+        for (const dd of mutOperationDeed(s, report, outcome)) chron(s, 'WAR', dd.text, dd.tone);
       }
       s.reports.push(report);
       if (s.reports.length > 30) s.reports.shift();
@@ -1271,7 +1349,8 @@ export function endDay(state: GameState): ActionResult {
   }
   if (s.gold < 0 && !s.ending) setEnding(s, 'ABYSS_BANKRUPT', L(`Dluh: ${Math.abs(Math.round(s.gold))} zl.`, `Debt: ${Math.abs(Math.round(s.gold))} g.`));
   checkEndings(s);
-  if (s.ending && ['TYCOON', 'SURVIVOR', 'PEACE', 'SHADOW', 'LAST_STAND_SURVIVED'].includes(s.ending)) {
+  mutRecordWorth(s, netWorth(s));
+  if (s.ending && ['TYCOON', 'SURVIVOR', 'PEACE', 'SHADOW', 'LAST_STAND_SURVIVED', 'HERO', 'PUPPETEER', 'BARON'].includes(s.ending)) {
     const sg = mutSettleSecret(s);
     if (sg) chron(s, 'FINANCE', sg, s.secretGoal?.done ? 'good' : 'neutral');
   }

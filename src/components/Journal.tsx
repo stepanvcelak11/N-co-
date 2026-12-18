@@ -1,3 +1,4 @@
+import { DeedList, EndingPaths } from './Legacy';
 import { useState } from 'react';
 import { dayChecklist, warTension } from '../engine/advisor';
 import { overviewLines, strength, type Line } from '../engine/overview';
@@ -10,7 +11,7 @@ import { ledgerLook } from './ledgerIcon';
 import { KIND_STYLE } from '../theme';
 import { L } from '../i18n';
 
-type Tab = 'overview' | 'plan' | 'done';
+type Tab = 'overview' | 'plan' | 'done' | 'paths';
 
 const NOTE_IDEAS = (g: GameState): string[] => {
   const weak: Faction = strength(g, 'EMPIRE') < strength(g, 'ALLIANCE') ? 'EMPIRE' : 'ALLIANCE';
@@ -78,6 +79,7 @@ export function JournalModal() {
             { value: 'overview', label: `${L('Na stole', 'On the table')}${todo.length ? ` (${todo.length})` : ''}` },
             { value: 'plan', label: <span data-tut="journal-plan">{`${L('Můj plán', 'My plan')}${notes.filter((n) => !n.done).length ? ` (${notes.filter((n) => !n.done).length})` : ''}`}</span> },
             { value: 'done', label: L('Co se stalo', "What happened") },
+            { value: 'paths', label: <span data-journal-paths>{L('⚑ Cesty ke konci', '⚑ Paths to the end')}</span> },
           ]}
         />
       </div>
@@ -99,6 +101,18 @@ export function JournalModal() {
                   <Lines lines={notes.filter((n) => !n.done).map((n) => ({ icon: '☐', text: n.text }))} empty="" />
                 </>
               )}
+            </section>
+          </div>
+        )}
+        {tab === 'paths' && (
+          <div className="grid gap-3 tab:grid-cols-2">
+            <section>
+              <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">{L('Jak může válka skončit', 'How the war can end')}</h3>
+              <EndingPaths game={game} />
+            </section>
+            <section>
+              <h3 className="mb-1 text-[10px] uppercase tracking-widest text-ash">{L('Ohlasy z fronty', 'Word from the front')}</h3>
+              <DeedList game={game} />
             </section>
           </div>
         )}

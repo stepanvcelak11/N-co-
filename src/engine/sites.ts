@@ -63,6 +63,7 @@ export function siteOutput(s: GameState, r: Resource, lvl = siteLevel(s, r)): nu
 
 /** Is the site stopped today by fighting next to it? */
 export function siteHalted(s: GameState, r: Resource): boolean {
+  if ((s.flags.sitesHaltUntil ?? 0) > s.day) return true;
   if (mod(s, 'siteNoHalt')) return false;
   const op = s.operation;
   return op.regroupDays === 0 && SITES[r].haltNodes.includes(nodes(s)[op.nodeId].terrain);
@@ -82,7 +83,7 @@ export function mutSitesProduce(s: GameState): string | null {
     const lvl = siteLevel(s, r);
     if (!lvl) continue;
     if (siteHalted(s, r)) {
-      halted.push(L(`${SITES[r].name} (poblíž se bojuje)`, `${SITES[r].name} (fighting nearby)`));
+      halted.push((s.flags.sitesHaltUntil ?? 0) > s.day ? L(`${SITES[r].name} (mor v dolech)`, `${SITES[r].name} (plague in the pits)`) : L(`${SITES[r].name} (poblíž se bojuje)`, `${SITES[r].name} (fighting nearby)`));
       continue;
     }
     const room = Math.max(0, siteStoreCap(s, r) - s.materials[r]);

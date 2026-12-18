@@ -1,3 +1,4 @@
+import { grudgeMult } from './legacy';
 // Market prices, faction purchasing AI (contracts), masters pool.
 import { CATALOG, RESOURCE_INFO, WORKSHOP_CAPACITY, contextMultiplier } from './catalog';
 import { STARTING_TECH, knownItems } from './tech';
@@ -165,7 +166,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
       const def = CATALOG[itemId];
       const gm = gmods(state, f);
       const genMult = gm.price * (STARTING_TECH.includes(itemId) ? 1 : gm.newTech);
-      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod * privilegePriceMult(state, f) * genMult);
+      const price = Math.round(def.baseSellPrice * randRange(state, 0.95, 1.18) * desperation * capitalThreat * priceMod * privilegePriceMult(state, f) * genMult * grudgeMult(state, f));
       let qty = randInt(state, 2, def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 4 : rich ? 7 : 5) + (def.productionDays <= 2 ? gm.qty : 0);
       while (qty > 1 && spent + qty * price > budget) qty--;
       if (spent + qty * price > budget) break;
@@ -202,7 +203,7 @@ export function mutGenerateContracts(state: GameState): Contract[] {
         .sort((a, b) => b.u - a.u);
       const itemId = candidates[0].id;
       const def = CATALOG[itemId];
-      const price = Math.round(def.baseSellPrice * 1.5 * desperation * priceMod * gmods(state, f).price);
+      const price = Math.round(def.baseSellPrice * 1.5 * desperation * priceMod * gmods(state, f).price * grudgeMult(state, f));
       const qty = randInt(state, 1, 3);
       // Express orders are paid from the war chest itself — urgency beats prudence.
       if (fs.treasury - ECONOMY.expressReserve - openValue(state, f) - spent >= qty * price) {

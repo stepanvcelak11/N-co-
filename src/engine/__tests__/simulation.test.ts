@@ -600,7 +600,7 @@ describe('konkurenční slévárna Grimmů', () => {
       s.contracts = [offer(1, false), offer(2, true)];
       const lines = mutRivalDay(s);
       expect(s.contracts.some((c) => c.id === 2)).toBe(true); // signed never taken
-      if (lines.length) {
+      if (lines.length && s.rival.contractsTaken) {
         took++;
         expect(s.contracts.some((c) => c.id === 1)).toBe(false);
         expect(s.arsenal.some((a) => !a.fromPlayer && a.owner === 'EMPIRE' && a.itemId === 'halberds')).toBe(true);

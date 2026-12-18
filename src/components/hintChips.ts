@@ -10,6 +10,9 @@ export interface HintChip {
 const TOPICS: [RegExp, string, boolean | null][] = [
   // [pattern, icon, "more is better" (null = affects the war, not you)]
   [/podezření|suspicion/i, '🔍', false],
+  [/mzd|wage/i, '💰', false],
+  [/pověst|reputation/i, '🏘', true],
+  [/šarž|batch/i, '📦', true],
   [/hybnost|morálk|vojsk|momentum|morale|troops/i, '⚔', null],
   [/důvěr|trust/i, '🤝', true],
   [/loajalit|loyalty/i, '👷', true],
@@ -34,7 +37,7 @@ export function hintChips(hint: string, label = ''): HintChip[] {
       const icon = topic?.[1] ?? '•';
       if (/\d+\s*%:|riziko|Riskantní|ztráta|\brisk|Risky|\bloss|\blose\b/.test(text)) return { text, icon: '🎲', kind: 'warn' as const };
       if (/Bez následků|Nic neshoří|Výroba běží|zachráněna|No consequences|Nothing burns|Production continues|saved/.test(text)) return { text, icon: '✓', kind: 'good' as const };
-      if (/Shoří|zdrží|stojí|přísnější|Ceny surovin \+|burns|delayed|stops|stricter|Material prices \+/.test(text)) return { text, icon: topic?.[1] ?? '⚠', kind: 'bad' as const };
+      if (/Shoří|zdrží|stojí|zavřen|přísnější|Ceny surovin \+|burns|delayed|stops|closed|stricter|Material prices \+/.test(text)) return { text, icon: topic?.[1] ?? '⚠', kind: 'bad' as const };
       // The sign that belongs to the topic: first signed number after the topic word, else a leading sign.
       const at = topic ? text.search(topic[0]) : 0;
       const m = text.slice(at).match(/([+−-])\s?\d/) ?? text.match(/([+−-])\s?\d/) ?? text.match(/^([+−-])/);

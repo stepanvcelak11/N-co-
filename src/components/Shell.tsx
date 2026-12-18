@@ -1,3 +1,4 @@
+import { DayPreview } from './Legacy';
 import { JournalButton } from './Journal';
 import { SKILLS, pointCost, pointsLeft, skillCost, skillState, slots } from '../engine/skills';
 import { RESOURCE_COLOR, SECTION, WORKSHOP_COLOR } from '../theme';
@@ -173,7 +174,7 @@ export function TopBar() {
       <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={L("Nastavení a uložení", "Settings and saving")} aria-label={L("Nastavení a uložení", "Settings and saving")}>
         <NavIcon id="gear" />
       </button>
-      <span data-tut="end-day" className="inline-flex">
+      <span data-tut="end-day" className="group relative inline-flex">
       <button
         type="button"
         onClick={requestEnd}
@@ -184,6 +185,12 @@ export function TopBar() {
         <span className="tab:hidden">{L('Den', "Day")}</span>
         <span aria-hidden className="text-[11px] tab:text-sm">▶</span>
       </button>
+      {!game.ending && (
+        <div data-end-preview className="pointer-events-none absolute right-0 top-full z-40 mt-1.5 hidden w-80 rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black [@media(hover:hover)]:group-hover:block">
+          <div className="mb-1 text-[10px] uppercase tracking-widest text-ash">{L('Co přinese noc', 'What the night brings')}</div>
+          <DayPreview game={game} compact />
+        </div>
+      )}
       </span>
     </header>
   );

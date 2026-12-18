@@ -291,4 +291,4 @@ export const SKILLED_SHADOW: BotStrategy = { ...BALANCER_SHARK, name: 'skilled-s
 export const SKILLED_INDUSTRY: BotStrategy = { ...BALANCER, name: 'skilled-industry', paths: ['INDUSTRY', 'ARMS', 'BANKER'], sites: true };
 
 /** rng, day and gold after playGame(4242, SHARK, 30): must match in Czech and in English. */
-export const LANG_FINGERPRINT = [1341854673, 31, 16557];
+export const LANG_FINGERPRINT = [-1689441283, 31, 13996];

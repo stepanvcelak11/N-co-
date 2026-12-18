@@ -151,6 +151,10 @@ export interface Contract {
   haggled: boolean;
   /** Signed by the player: only signed contracts are penalised when they lapse. */
   accepted: boolean;
+  /** Haggling rounds already played (0–3). */
+  haggleRound?: number;
+  /** Envoy's counter-offer per piece, waiting for the player's answer. */
+  counter?: number;
   /** Minimum quality demanded (inspectors check on delivery). */
   minQuality?: Quality;
   note: string;
@@ -261,7 +265,10 @@ export type EndingId =
   | 'LAST_STAND_SURVIVED'
   | 'LAST_STAND_FALLEN'
   | 'SURVIVOR'
-  | 'TRIAL_DONE';
+  | 'TRIAL_DONE'
+  | 'HERO'
+  | 'PUPPETEER'
+  | 'BARON';
 
 export type ChronicleKind = 'WAR' | 'TRADE' | 'WORKSHOP' | 'INTRIGUE' | 'EVENT' | 'FINANCE';
 
@@ -369,6 +376,8 @@ export interface GameState {
   /** Guided trial game: shorter campaign, coach overlay. */
   tutorial?: boolean;
   rival: RivalState;
+  /** Deeds at the front, net worth per day (legacy.ts). */
+  legacy?: import('./legacy').LegacyState;
   stats: {
     sabotagedDelivered: number;
     batchesDelivered: number;
@@ -430,6 +439,8 @@ export interface RivalState {
   sabotagedUntil: number;
   cartel: boolean;
   contractsTaken: number;
+  /** Paid to keep quiet until this day. */
+  bribedUntil?: number;
 }
 
 export type ActionResult = { state: GameState; ok: boolean; message: string };

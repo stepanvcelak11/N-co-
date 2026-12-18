@@ -7,15 +7,15 @@ import { ECONOMY } from '../engine/economy';
 import { MOOD_INFO, envoyLine, envoyMood } from '../engine/envoys';
 import { ESPIONAGE, forgerCost, plantCost } from '../engine/espionage';
 import { mod } from '../engine/skills';
-import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, haggle, haggleChance, HAGGLE, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel, smuggleDeliver, smuggleQuote, SMUGGLE } from '../engine/simulation';
-import { inspectionRisk, RIVAL, rivalTrustDrain } from '../engine/rival';
+import { acceptContract, buyBonds, capacityOf, productionPlan, deliver, acceptCounter, haggle, haggleChance, haggleCounterChance, HAGGLE, HAGGLE_ROUNDS, bribeRival, hireForger, isExposed, plantEvidence, redeemBonds, sabotageRival, sellIntel, smuggleDeliver, smuggleQuote, SMUGGLE } from '../engine/simulation';
+import { inspectionRisk, RIVAL, rivalBribeCost, rivalBribed, rivalBribeWait, rivalLine, rivalTrustDrain } from '../engine/rival';
 import type { Contract, Faction, GameState, HaggleTier, WorkshopId } from '../engine/types';
 import { WORKSHOPS } from '../engine/types';
 import { useGame } from '../store/gameStore';
-import { EnvoyPortrait } from '../art/portraits';
+import { EnvoyPortrait, GrimmPortrait } from '../art/portraits';
 import { CHART, Ring } from '../art/charts';
 import { ItemIcon, Coin } from '../art/icons';
-import { Btn, DeadlinePill, Empty, InfoTip, Panel, Pill, Seg, Tag, cx, fmt } from '../components/ui';
+import { Btn, DeadlinePill, Empty, InfoTip, Panel, Pill, Seg, Tag, fmt } from '../components/ui';
 import { LotTags } from './WorkshopView';
 import { L, GOLD } from '../i18n';
 
@@ -92,15 +92,34 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
             </Btn>
           </span>
         )}
+        {!c.haggled && (c.haggleRound ?? 0) > 0 && (
+          <span className="flex items-center gap-0.5 text-[10px] text-ash" title={L('Kola smlouvání: každé další je riskantnější', 'Haggling rounds: each further one is riskier')}>
+            {Array.from({ length: HAGGLE_ROUNDS }, (_, i) => (
+              <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < (c.haggleRound ?? 0) ? '#e8b04a' : '#4a3520' }} />
+            ))}
+          </span>
+        )}
+        {c.counter && (
+          <span data-counter className="flex w-full flex-wrap items-center gap-1 rounded border border-[#e8b04a]/60 bg-[#e8b04a]/10 px-1.5 py-1 text-[11px] text-parchment">
+            <span>
+              🤝 {FACTION_INFO[c.faction].envoy}: <b className="font-mono text-brass">{fmt(c.counter)}</b> {L('zl./ks', 'g/pc')}
+              <span className="text-ash"> ({L('teď', 'now')} {fmt(c.pricePerUnit)})</span>
+            </span>
+            <Btn small variant="brass" onClick={() => run((s) => acceptCounter(s, c.id), 'paper')}>
+              {L('✓ Plácnout si', '✓ Shake on it')}
+            </Btn>
+          </span>
+        )}
         {!c.haggled && !haggling && (
-          <Btn small onClick={() => setHaggling(true)} title={L("Vyberte, jak tvrdě smlouvat.", "Choose how hard to haggle.")}>
-            {L('⚖ Smlouvat…', "⚖ Haggle…")}
+          <Btn small onClick={() => setHaggling(true)} title={L("Vyberte, jak tvrdě smlouvat. Až tři kola: úspěch zvedne cenu, těsný nezdar přinese protinabídku, velký nezdar smlouvání ukončí.", "Choose how hard to haggle. Up to three rounds: success raises the price, a near miss brings a counter-offer, a clear miss ends the talks.")}>
+            {c.counter ? L('⚖ Tlačit dál…', '⚖ Push further…') : (c.haggleRound ?? 0) > 0 ? L('⚖ Smlouvat dál…', '⚖ Haggle more…') : L('⚖ Smlouvat…', "⚖ Haggle…")}
           </Btn>
         )}
         {!c.haggled &&
           haggling &&
           (Object.keys(HAGGLE) as HaggleTier[]).map((t) => {
             const p = haggleChance(game, c.id, t);
+            const pc = haggleCounterChance(game, c.id, t);
             return (
               <Btn
                 key={t}
@@ -111,11 +130,11 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
                   run((s) => haggle(s, c.id, t), 'paper');
                 }}
                 title={L(
-                  `Neúspěch: −${HAGGLE[t].trustLoss} důvěry${HAGGLE[t].cancel ? `, ${Math.round(HAGGLE[t].cancel * 100)} % že vyslanec nabídku stáhne` : ''}.`,
-                  `Failure: −${HAGGLE[t].trustLoss} trust${HAGGLE[t].cancel ? `, ${Math.round(HAGGLE[t].cancel * 100)} % that the envoy withdraws the offer` : ''}.`,
+                  `${Math.round(p * 100)} % přikývne${pc > p ? `, ${Math.round((pc - p) * 100)} % protinabídka` : ''}, jinak konec smlouvání: −${HAGGLE[t].trustLoss} důvěry${HAGGLE[t].cancel ? `, ${Math.round(HAGGLE[t].cancel * 100)} % že vyslanec nabídku stáhne` : ''}.`,
+                  `${Math.round(p * 100)} % nods${pc > p ? `, ${Math.round((pc - p) * 100)} % counter-offer` : ''}, otherwise talks end: −${HAGGLE[t].trustLoss} trust${HAGGLE[t].cancel ? `, ${Math.round(HAGGLE[t].cancel * 100)} % that the envoy withdraws the offer` : ''}.`,
                 )}
               >
-                {HAGGLE[t].name} · {Math.round(p * 100)} %
+                {HAGGLE[t].name} · {Math.round(p * 100)} %{pc > p && <span className="text-ash"> (+{Math.round((pc - p) * 100)} % 🤝)</span>}
               </Btn>
             );
           })}
@@ -231,14 +250,14 @@ function RivalBox({ game }: { game: GameState }) {
   const shut = r.sabotagedUntil > game.day;
   const rep = Math.round(r.reputation);
   const odds = Math.round((RIVAL.sabotageSuccess + (convoy ? 0.15 : 0)) * 100);
+  const line = rivalLine(game);
+  const bribed = rivalBribed(game);
+  const bribeCost = rivalBribeCost(game);
+  const bribeWait = rivalBribeWait(game);
   return (
     <div data-tut="intel" className="rounded border border-[#8f7bb8]/60 bg-[#1a1009] p-1.5" style={{ boxShadow: 'inset 4px 0 0 #8f7bb8' }}>
       <div className="flex items-center gap-2">
-        <span className={cx('relative grid h-12 w-12 shrink-0 place-items-center rounded-full text-2xl', shut ? 'grayscale' : '')} style={{ background: 'radial-gradient(circle at 35% 30%, #8f7bb855, #120b06)', boxShadow: 'inset 0 0 0 2px #8f7bb8aa' }} aria-hidden>
-          🏭
-          {!shut && <span className="absolute -top-1 right-0 animate-pulse text-xs opacity-80">💨</span>}
-          {shut && <span className="absolute -top-1 right-0 text-[10px] text-[#9fe0bf]">zZ</span>}
-        </span>
+        <GrimmPortrait mood={line.mood} size={52} idle={shut || bribed} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <span className="truncate font-display text-[13px] text-[#d9c8f5]">{r.name}</span>
@@ -263,12 +282,19 @@ function RivalBox({ game }: { game: GameState }) {
           </div>
         </div>
       </div>
+      <p data-grimm-line className="mt-1 rounded bg-[#8f7bb8]/10 px-1.5 py-0.5 font-display text-[11px] italic leading-snug text-[#d9c8f5]">{line.text}</p>
+      {bribed && <p className="mt-1 text-[10px] text-[#9fe0bf]">🤝 {L(`Zaplaceno: Grimm se do ${game.rival.bribedUntil}. dne vašich zakázek nedotkne.`, `Paid: Grimm won't touch your orders until day ${game.rival.bribedUntil}.`)}</p>}
       <div className="mt-1.5">
         <StatBar icon="⚒" label={L('Síla konkurence', "Rival's strength")} value={rep} color={rep > 60 ? '#ee5f4c' : '#8f7bb8'} tip={L('Pověst Grimmů. Roste s každou přebranou zakázkou.', "The Grimms' reputation. It grows with every order they take.")} />
       </div>
-      <Btn small variant="warn" className="mt-1.5 w-full" disabled={cooldown > 0 || game.gold < cost || shut} onClick={() => run(sabotageRival, 'hammer')} title={L(`${odds} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`, `${odds} % success (+10 % with a Discreet master). Failure: +8 suspicion with both.`)}>
+      <div className="mt-1.5 grid grid-cols-2 gap-1">
+      <Btn small className="w-full" disabled={bribed || bribeWait > 0 || game.gold < bribeCost} onClick={() => run(bribeRival, 'paper')} title={L(`Grimm ${RIVAL.bribeDays} dní nepřebere žádnou nabídku a neskupuje železo. Bez rizika, bez podezření, ale draze.`, `For ${RIVAL.bribeDays} days Grimm takes no offers and buys up no iron. No risk, no suspicion, but dear.`)}>
+        {bribeWait > 0 ? L(`🤝 Dohoda za ${bribeWait} d`, `🤝 Deal in ${bribeWait} d`) : <CostLabel label={L('🤝 Zaplatit za klid', '🤝 Pay for peace')} cost={bribeCost} />}
+      </Btn>
+      <Btn small variant="warn" className="w-full" disabled={cooldown > 0 || game.gold < cost || shut} onClick={() => run(sabotageRival, 'hammer')} title={L(`${odds} % úspěch (+10 % s Tichým mistrem). Nezdar: +8 podezření u obou.`, `${odds} % success (+10 % with a Discreet master). Failure: +8 suspicion with both.`)}>
         {cooldown > 0 ? L(`🌙 Noční návštěva za ${cooldown} d`, `🌙 Night visit in ${cooldown} d`) : <CostLabel label={L(`🌙 Noční návštěva · ${odds} %`, `🌙 Night visit · ${odds} %`)} cost={cost} />}
       </Btn>
+      </div>
       {convoy && !shut && <p className="mt-1 rounded bg-[#ff5f4f22] px-1.5 py-0.5 text-[10px] text-[#f3c0b8]">🛒 {L('Grimmův konvoj: dnes za poloviční cenu a s vyšší šancí.', "Grimm's convoy: half price today, with a better chance.")}</p>}
     </div>
   );

@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { sound, type SoundName } from '../audio/soundEngine';
 import { haptics } from '../audio/haptics';
-import { createInitialState, endDay, ENDING_INFO, importSave, migrateSave, SAVE_VERSION } from '../engine/simulation';
+import { createInitialState, endDay, ENDING_INFO, importSave, migrateSave, netWorth, SAVE_VERSION } from '../engine/simulation';
+import { canRewind, clearRewind, dailySetup, popRewind, pushRewind, recordBest, recordDaily, todayKey, unlockAch } from './meta';
 import { DIFFICULTY } from '../engine/difficulty';
 import { SECRET_INFO } from '../engine/variety';
 import { warTension } from '../engine/advisor';
@@ -50,6 +51,20 @@ function recordHall(g: GameState) {
     localStorage.setItem(HALL_KEY, JSON.stringify(all));
   } catch {
     /* storage full or unavailable */
+  }
+  if (g.tutorial) return;
+  const worth = Math.round(netWorth(g));
+  recordBest(g, worth, e.title);
+  if (g.flags.dailyDate) recordDaily(g.flags.dailyDate, { worth, ending: g.ending, title: e.title, win: e.win });
+}
+
+/** Toasts every achievement this state unlocks. */
+function checkAch(g: GameState) {
+  for (const a of unlockAch(g, netWorth(g))) {
+    setTimeout(() => {
+      useGame.getState().toast(L(`🏆 Úspěch: ${a.title} — ${a.text}`, `🏆 Achievement: ${a.title} — ${a.text}`), 'good');
+      sound.play('gong');
+    }, 700);
   }
 }
 
@@ -102,6 +117,11 @@ interface Store {
   homeOnNewDay: boolean;
   toggleHomeOnNewDay: () => void;
   toggleLowFx: () => void;
+  /** Colour-blind friendly palette (green → blue). */
+  cb: boolean;
+  toggleCb: () => void;
+  /** Undo the last ended day (not on Iron Fist or in a daily challenge). */
+  rewind: () => void;
   showJournal: boolean;
   setShowJournal: (b: boolean) => void;
   addNote: (text: string) => void;
@@ -115,7 +135,7 @@ interface Store {
   /** Applies an engine action; plays sound on success, shows a toast. */
   run: (fn: (s: GameState) => ActionResult, okSound?: SoundName) => boolean;
   nextDay: () => void;
-  newGame: (seed?: number, difficulty?: DifficultyId, opts?: { tutorial?: boolean; pack?: StartPackId }) => void;
+  newGame: (seed?: number, difficulty?: DifficultyId, opts?: { tutorial?: boolean; pack?: StartPackId; daily?: boolean }) => void;
   importGame: (json: string) => string | null;
   toggleMute: () => void;
   toast: (text: string, tone?: Toast['tone']) => void;
@@ -164,6 +184,19 @@ export const useGame = create<Store>()(
       homeOnNewDay: true,
       toggleHomeOnNewDay: () => set({ homeOnNewDay: !get().homeOnNewDay }),
       toggleLowFx: () => set({ lowFx: !get().lowFx, lowFxSet: true }),
+      cb: false,
+      toggleCb: () => set({ cb: !get().cb }),
+      rewind: () => {
+        const g = popRewind(get().game);
+        if (!g) {
+          get().toast(L('Není kam se vrátit.', 'There is nothing to go back to.'), 'bad');
+          return;
+        }
+        set({ game: g, dayReport: false, confirmEnd: false, showSettings: false });
+        sound.setTension(tensionLevel(g));
+        sound.play('paper');
+        get().toast(L(`Vráceno na ráno ${g.day}. dne.`, `Back to the morning of day ${g.day}.`), 'good');
+      },
       showJournal: false,
       setShowJournal: (b) => set({ showJournal: b }),
       addNote: (text) => {
@@ -210,6 +243,7 @@ export const useGame = create<Store>()(
             sound.play('gong');
             haptics.play('ending');
           }
+          checkAch(r.state);
         } else {
           sound.play('fail');
           haptics.play('fail');
@@ -226,8 +260,10 @@ export const useGame = create<Store>()(
           return;
         }
         const s = r.state;
+        if (canRewind(before)) pushRewind(before);
         set({ game: s, dayReport: !s.ending, confirmEnd: false, ...(get().homeOnNewDay && !s.ending ? { view: 'map' as const } : {}) });
         if (s.ending) recordHall(s);
+        checkAch(s);
         sound.setTension(tensionLevel(s));
         const fought = s.reports.length && s.reports[s.reports.length - 1].day === before.day;
         if (fought) {
@@ -243,8 +279,17 @@ export const useGame = create<Store>()(
       newGame: (seed, difficulty, opts) => {
         const tutorial = !!opts?.tutorial;
         const prev = get().game.difficulty ?? 'MASTER';
+        clearRewind();
+        let game: GameState;
+        if (opts?.daily) {
+          const k = todayKey();
+          const d = dailySetup(k);
+          game = createInitialState(d.seed, 'MASTER', { variety: true, pack: d.pack });
+          game.flags.dailyDate = k;
+        } else game = createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial, variety: !tutorial, pack: opts?.pack });
+        game.flags.startedAt = Date.now();
         set({
-          game: createInitialState(seed, difficulty ?? (prev === 'APPRENTICE' && get().game.tutorial ? 'MASTER' : prev), { tutorial, variety: !tutorial, pack: opts?.pack }),
+          game,
           screen: 'game',
           coachStep: 0,
           coachMin: false,
@@ -289,7 +334,7 @@ export const useGame = create<Store>()(
       name: 'balance-of-iron-save',
       version: SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, haptic: s.haptic, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet, homeOnNewDay: s.homeOnNewDay }),
+      partialize: (s) => ({ game: s.game, view: s.view, muted: s.muted, music: s.music, haptic: s.haptic, briefingStep: s.briefingStep, coachStep: s.coachStep, coachMin: s.coachMin, lowFx: s.lowFx, lowFxSet: s.lowFxSet, homeOnNewDay: s.homeOnNewDay, cb: s.cb }),
       migrate: (persisted) => {
         const p = persisted as { game?: GameState };
         if (p?.game) p.game = migrateSave(p.game);

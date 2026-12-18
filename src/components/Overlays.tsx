@@ -25,6 +25,9 @@ import { ItemIcon } from '../art/icons';
 import { warTension } from '../engine/advisor';
 import { L, GOLD, dayN } from '../i18n';
 import { LangSwitch } from './LangSwitch';
+import { AchievementWall, DayPreview, NightScene, WorthChart } from './Legacy';
+import { endingStory } from '../engine/legacy';
+import { bestToCompare, dailyLabel, readAch, rewindCount, REWIND_MAX, canRewind, SLOTS, readSlot, saveSlot, loadSlot } from '../store/meta';
 
 export function EventModal() {
   const game = useGame((s) => s.game);
@@ -58,11 +61,11 @@ export function EventModal() {
   return (
     <Modal z="z-50">
       <div className="shrink-0 border-b border-slate-edge">
-        <TownScene weather={game.weather} mood={warTension(game).level === 'CRITICAL' ? 'war' : 'calm'} height={84}>
+        <TownScene weather={game.weather} mood={ev.crisis ? 'fire' : warTension(game).level === 'CRITICAL' ? 'war' : 'calm'} height={ev.crisis ? 104 : 84}>
           <div className="flex h-full items-end gap-3 px-3 pb-2">
             <Medallion size={52}>{ev.art}</Medallion>
             <div className="pb-0.5">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-parchment/95">{L('Událost', 'Event')} · {dayN(game.day)}</div>
+              <div className={cx('text-[10px] uppercase tracking-[0.2em]', ev.crisis ? 'w-fit animate-pulse rounded bg-[#d8432f] px-1.5 font-bold text-white' : 'text-parchment/95')}>{ev.crisis ? L('🔥 Krize války · jednou za hru', '🔥 War crisis · once per game') : L('Událost', 'Event')} · {dayN(game.day)}</div>
               <h2 className="font-display text-base text-brass drop-shadow tab:text-lg">{ev.title}</h2>
             </div>
           </div>
@@ -134,7 +137,14 @@ export function DayReportModal() {
   const game = useGame((s) => s.game);
   const open = useGame((s) => s.dayReport);
   const close = useGame((s) => s.setDayReport);
+  const lowFx = useGame((s) => s.lowFx);
+  const [night, setNight] = useState<number | null>(null);
+  // Each new report opens with the night; the scene ends by itself or on a tap.
+  useEffect(() => {
+    if (open) setNight(game.day);
+  }, [open, game.day]);
   if (!open || game.ending) return null;
+  if (night === game.day) return <NightScene game={game} lowFx={lowFx} onDone={() => setNight(-1)} />;
   const yesterday = game.day - 1;
   const report = game.reports.find((r) => r.day === yesterday);
   // Today's character has its own card above; leave its chronicle line out here.
@@ -335,6 +345,8 @@ export function ConfirmEndModal() {
             </li>
           ))}
         </ul>
+        <h3 className="mb-1 mt-3 text-[10px] uppercase tracking-widest text-ash">{L('Co přinese noc', 'What the night brings')}</h3>
+        <DayPreview game={game} />
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-edge p-2">
         <Btn
@@ -471,6 +483,14 @@ function EndingBody() {
   const [pack, setPack] = useState<StartPackId | undefined>(undefined);
   const info = ENDING_INFO[game.ending!];
   const st = game.stats;
+  const [best] = useState(() => bestToCompare(game));
+  const [fresh] = useState(() => {
+    const have = readAch();
+    const started = Date.now() - 1000 * 60 * 60 * 24 * 7;
+    // "New in this war": unlocked during the last session of play (since the war began on this device).
+    return new Set(Object.keys(have).filter((k) => have[k] > Math.max(started, game.flags.startedAt ?? 0)));
+  });
+  const daily = game.flags.dailyDate;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
       <div className="w-full max-w-3xl overflow-hidden wood rounded border-2 border-[#8a6a3a] shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#ee5f4c'}` }}>
@@ -484,6 +504,7 @@ function EndingBody() {
             {game.secretGoal.done ? '✦' : '✧'} {L('Tajná zakázka', 'Secret commission')}: <b>{SECRET_INFO[game.secretGoal.id].title}</b> · {game.secretGoal.done ? L(`splněna, +${SECRET_REWARD} zl.`, `fulfilled, +${SECRET_REWARD} g`) : L('nesplněna', 'not fulfilled')}
           </p>
         )}
+        <EndingStory />
         {game.lastStand && game.lastStand.log.length > 0 && (
           <ul className="mt-2 max-h-28 space-y-0.5 overflow-y-auto text-[11px] text-[#f0b67f]">
             {game.lastStand.log.map((l, i) => (
@@ -494,10 +515,15 @@ function EndingBody() {
         <div className="mt-3 grid gap-3 sm:grid-cols-[1.4fr_1fr]">
           <div className="rounded border border-slate-edge bg-coal/40 p-2">
             <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-ash">
-              <span>{L('Pokladna během války', "Treasury during the war")}</span>
+              <span>{(game.legacy?.worth.length ?? 0) > 1 ? L('Jmění během války', 'Net worth during the war') : L('Pokladna během války', "Treasury during the war")}</span>
               <span className="font-mono normal-case text-[#ffcc4d]">● {fmt(game.gold)} {GOLD}</span>
             </div>
-            <GoldJourney ledger={game.ledger} today={game.todayLedger} gold={game.gold} />
+            {(game.legacy?.worth.length ?? 0) > 1 ? <WorthChart worth={game.legacy!.worth} best={best?.worth} /> : <GoldJourney ledger={game.ledger} today={game.todayLedger} gold={game.gold} />}
+            {best && (
+              <div className="mt-1 text-[10px] text-ash">
+                {netWorth(game) > best.final ? L(`🏆 Nový rekord! Předchozí nejlepší: ${fmt(best.final)} ${GOLD} (${best.title}).`, `🏆 New record! Previous best: ${fmt(best.final)} ${GOLD} (${best.title}).`) : L(`Nejlepší válka: ${fmt(best.final)} ${GOLD} (${best.title}).`, `Best war: ${fmt(best.final)} ${GOLD} (${best.title}).`)}
+              </div>
+            )}
           </div>
           <div className="space-y-2 rounded border border-slate-edge bg-coal/40 p-2">
             <div className="text-[10px] uppercase tracking-wide text-ash">{L('Fronta na konci', "Front at the end")}</div>
@@ -530,6 +556,23 @@ function EndingBody() {
             </div>
           ))}
         </div>
+        <div className="mt-3 rounded border border-slate-edge bg-coal/40 p-2">
+          <AchievementWall fresh={fresh} small />
+        </div>
+        {daily ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-[#6fa8d6]/50 bg-[#6fa8d6]/10 p-2 text-[11px] text-parchment">
+            <span>☀ {L(`Výzva dne ${dailyLabel(daily)}`, `Daily challenge ${dailyLabel(daily)}`)}: <b className="text-brass">{info.title}</b> · {fmt(netWorth(game))} {GOLD}</span>
+            <Btn
+              small
+              onClick={() => {
+                const t = L(`Balance of Iron · výzva ${dailyLabel(daily)} · ${info.title} · ${fmt(netWorth(game))} zl.`, `Balance of Iron · daily ${dailyLabel(daily)} · ${info.title} · ${fmt(netWorth(game))} g`);
+                navigator.clipboard?.writeText(t).then(() => useGame.getState().toast(L('Výsledek zkopírován — pošlete ho kamarádům.', 'Result copied — send it to your friends.'), 'good')).catch(() => useGame.getState().toast(t, 'neutral'));
+              }}
+            >
+              {L('⧉ Sdílet výsledek', '⧉ Share result')}
+            </Btn>
+          </div>
+        ) : null}
         <div className="mt-3 grid gap-3 desk:grid-cols-2">
           <div>
             <h3 className="mb-1 text-[10px] uppercase tracking-wide text-ash">{L('Další válka · obtížnost', "Next war · difficulty")}</h3>
@@ -551,6 +594,20 @@ function EndingBody() {
         </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function EndingStory() {
+  const game = useGame((s) => s.game);
+  const lines = endingStory(game);
+  if (!lines.length) return null;
+  return (
+    <div data-ending-story className="mt-2 rounded border border-brass/30 bg-[#22160c]/80 p-2 font-display text-[12px] leading-relaxed text-parchment/90 tab:text-[14px]">
+      <div className="mb-0.5 font-sans text-[10px] uppercase tracking-[0.2em] text-brass">{L('Kronika vaší války', 'The chronicle of your war')}</div>
+      {lines.map((l, i) => (
+        <p key={i}>{l}</p>
+      ))}
     </div>
   );
 }
@@ -583,6 +640,60 @@ function downloadSave(json: string, name: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Three save slots and the "undo a day" button. */
+function SlotsAndRewind({ onMsg }: { onMsg: (m: string | null) => void }) {
+  const game = useGame((s) => s.game);
+  const importGame = useGame((s) => s.importGame);
+  const rewind = useGame((s) => s.rewind);
+  const [, bump] = useState(0);
+  const n = rewindCount(game);
+  const allowed = canRewind(game);
+  return (
+    <div className="space-y-1.5">
+      <div className="grid gap-1.5 sm:grid-cols-3">
+        {Array.from({ length: SLOTS }, (_, i) => {
+          const meta = readSlot(i + 1);
+          return (
+            <div key={i} data-slot={i + 1} className="rounded border border-slate-edge bg-coal/40 p-1.5">
+              <div className="text-[10px] uppercase tracking-wide text-ash">{L(`Pozice ${i + 1}`, `Slot ${i + 1}`)}</div>
+              <div className="truncate text-[11px] text-parchment">{meta ? L(`den ${meta.day} · ${fmt(meta.gold)} zl.`, `day ${meta.day} · ${fmt(meta.gold)} g`) : L('prázdná', 'empty')}</div>
+              {meta && <div className="text-[10px] text-ash">{new Date(meta.at).toLocaleString()}</div>}
+              <div className="mt-1 flex gap-1">
+                <Btn
+                  small
+                  onClick={() => {
+                    saveSlot(i + 1, game);
+                    bump((x) => x + 1);
+                    onMsg(L(`Uloženo do pozice ${i + 1}.`, `Saved to slot ${i + 1}.`));
+                  }}
+                >
+                  {L('💾 Uložit', '💾 Save')}
+                </Btn>
+                <Btn
+                  small
+                  disabled={!meta}
+                  onClick={() => {
+                    const j = loadSlot(i + 1);
+                    onMsg(j ? importGame(j) : L('Pozice je prázdná.', 'The slot is empty.'));
+                  }}
+                >
+                  {L('🗂 Načíst', '🗂 Load')}
+                </Btn>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Btn data-rewind disabled={!allowed || n === 0} onClick={rewind} title={L('Vrátí hru na ráno předchozího dne. Pamatuje si poslední 3 dny.', 'Takes the game back to the morning of the previous day. Remembers the last 3 days.')}>
+          {L(`↶ Vrátit den (${n}/${REWIND_MAX})`, `↶ Undo a day (${n}/${REWIND_MAX})`)}
+        </Btn>
+        {!allowed && <span className="text-[10px] text-ash">{L('Na Železné pěsti a ve výzvě dne se vracet nedá.', 'No undo on Iron Fist or in the daily challenge.')}</span>}
+      </div>
+    </div>
+  );
 }
 
 function SetHead({ icon, color, children }: { icon: string; color: string; children: React.ReactNode }) {
@@ -636,6 +747,8 @@ export function SettingsModal() {
   const toggleMusic = useGame((s) => s.toggleMusic);
   const haptic = useGame((s) => s.haptic);
   const toggleHaptic = useGame((s) => s.toggleHaptic);
+  const cb = useGame((s) => s.cb);
+  const toggleCb = useGame((s) => s.toggleCb);
   useGame((s) => s.lowFx);
   if (!show) return null;
   return (
@@ -675,6 +788,7 @@ export function SettingsModal() {
           />
         </div>
         {err && <p className="text-empire">{err}</p>}
+        <SlotsAndRewind onMsg={setErr} />
         <SetHead icon="🔊" color="#46d690">{L('Zvuk a ovládání', "Sound and controls")}</SetHead>
         <div className="flex items-center justify-between gap-2 rounded border border-slate-edge px-2 py-1">
           <span className="text-ash">{L('Jazyk · hra se znovu načte (rozehraná hra zůstane)', 'Language · the game reloads (your game in progress is kept)')}</span>
@@ -686,6 +800,7 @@ export function SettingsModal() {
           {haptics.supported && <Toggle icon="📳" label={L("Vibrace", "Vibration")} on={haptic} onClick={toggleHaptic} title={L("Krátké zavibrování při bitvě, dobytí uzlu, hotové výrobě a chybě", "A short vibration on battles, captured nodes, finished production and errors")} />}
           <Toggle icon="🗺" label={L('Nový den začít na Mapě', 'Start each day on the Map')} on={homeOnNewDay} onClick={toggleHome} title={L('Po ukončení dne hra přepne na Mapu, kde je zpravodaj z fronty a hlášení z bitvy.', 'After you end the day the game switches to the Map with the front news and the battle report.')} />
           <Toggle icon="🪶" label={L("Úsporné efekty", "Low effects")} on={lowFx} onClick={toggleLowFx} title={L("Vypne animace — pomůže, pokud se obraz trhá nebo hra seká", "Turns off animations — helps if the picture tears or the game stutters")} />
+          <Toggle icon="👁" label={L('Barvy pro barvoslepé', 'Colour-blind palette')} on={cb} onClick={toggleCb} title={L('Zelenou (dobré) posune do modré, aby se nepletla s červenou (špatné). Pomůže při červeno-zelené barvosleposti.', 'Shifts green (good) towards blue so it is not confused with red (bad). Helps with red-green colour blindness.')} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-[180px] flex-1 items-center gap-2 text-ash">

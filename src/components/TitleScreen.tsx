@@ -8,6 +8,9 @@ import { Emblem } from '../art/scenes';
 import { PATHS } from '../engine/skills';
 import { useGame } from '../store/gameStore';
 import { DifficultyPicker, HallOfFame } from './Overlays';
+import { AchievementWall } from './Legacy';
+import { fmt } from './ui';
+import { achProgress, dailyStreak, readDaily, todayKey } from '../store/meta';
 import { cx } from './ui';
 import { TIPS } from './tips';
 import { LangSwitch } from './LangSwitch';
@@ -176,6 +179,15 @@ function WarTable() {
   );
 }
 
+/** Sub-line of the daily challenge button: today's result and the streak. */
+function dailySub(): string {
+  const k = todayKey();
+  const r = readDaily()[k];
+  const streak = dailyStreak();
+  const base = r ? L(`dnes: ${r.title}, ${fmt(r.worth)} zl. · zkusit znovu`, `today: ${r.title}, ${fmt(r.worth)} g · try again`) : L('stejná válka pro všechny, každý den jiná', 'the same war for everyone, a new one every day');
+  return streak > 1 ? `${base} · 🔥 ${streak} ${L('dní v řadě', 'days in a row')}` : base;
+}
+
 export function TitleScreen() {
   const game = useGame((s) => s.game);
   const setScreen = useGame((s) => s.setScreen);
@@ -232,10 +244,13 @@ export function TitleScreen() {
                 <MenuButton big={!canContinue} color="#ff8f3a" icon="⚔" onClick={() => setPanel('new')} sub={L('45 dní · obtížnost a start podle vás', '45 days · your difficulty and start')}>
                   {L('Nová válka', 'New war')}
                 </MenuButton>
+                <MenuButton color="#6fa8d6" icon="☀" onClick={() => newGame(undefined, 'MASTER', { daily: true })} sub={dailySub()}>
+                  {L('Výzva dne', 'Daily challenge')}
+                </MenuButton>
                 <MenuButton color="#46d690" icon="🧭" onClick={() => newGame(undefined, 'APPRENTICE', { tutorial: true })} sub={L(`${TRIAL_DAYS} dní s průvodcem${firstTime ? ' · doporučeno pro první hru' : ''}`, `${TRIAL_DAYS} days with a guide${firstTime ? ' · recommended for your first game' : ''}`)}>
                   {L('Zkušební hra', 'Trial game')}
                 </MenuButton>
-                <MenuButton color="#c08cff" icon="🏆" onClick={() => setPanel('hall')} sub={L('Vaše dokončené války', 'Your finished wars')}>
+                <MenuButton color="#c08cff" icon="🏆" onClick={() => setPanel('hall')} sub={L(`Dokončené války · úspěchy ${achProgress().got}/${achProgress().total}`, `Finished wars · achievements ${achProgress().got}/${achProgress().total}`)}>
                   {L('Síň slávy', 'Hall of fame')}
                 </MenuButton>
                 <MenuButton color="#2fd4bf" icon="⚙" onClick={() => setPanel('settings')} sub={L('Jazyk, zvuk, hudba, efekty', 'Language, sound, music, effects')}>
@@ -281,6 +296,7 @@ export function TitleScreen() {
             {panel === 'hall' && (
               <div className="space-y-2">
                 <h2 className="font-display text-base text-brass">{L('Síň slávy', 'Hall of fame')}</h2>
+                <AchievementWall />
                 <HallOfFame max={12} />
                 <button type="button" className="min-h-[44px] w-full rounded-md border border-slate-edge text-sm text-ash hover:text-parchment" onClick={() => setPanel('menu')}>
                   {L('Zpět', 'Back')}

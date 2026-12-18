@@ -20,7 +20,11 @@ export default function App() {
   const view = useGame((s) => s.view);
   const screen = useGame((s) => s.screen);
   const lowFx = useGame((s) => s.lowFx);
+  const cb = useGame((s) => s.cb);
   const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    document.documentElement.classList.toggle('cb', cb);
+  }, [cb]);
   // Some Android GPUs keep showing stale raster tiles of the previous view after a switch.
   // Nudging the background colour for one frame forces the whole layer to be re-rastered.
   useEffect(() => {
@@ -125,6 +129,14 @@ export default function App() {
   }, []);
   return (
     <div ref={rootRef} className={`flex h-full w-full flex-col overflow-hidden text-parchment${lowFx ? ' lowfx' : ''}`}>
+      {cb && (
+        <svg width="0" height="0" className="absolute" aria-hidden>
+          <filter id="boi-cb" colorInterpolationFilters="sRGB">
+            {/* Red-green safe: green leans to sky blue, red to orange; greys and parchment stay put. */}
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0.2 0.8 0 0 0  -0.6 0.6 1 0 0  0 0 0 1 0" />
+          </filter>
+        </svg>
+      )}
       {screen === 'title' ? (
         <TitleScreen />
       ) : (
