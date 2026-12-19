@@ -369,6 +369,7 @@ export function mutChooseSide(s: GameState, p: PathId): string {
   s.todayLedger.expenses += SIDE_COST;
   s.todayLedger.items.push({ label: L('Vedlejší cesta', 'Side path'), amount: -SIDE_COST });
   sk.side = p;
+  s.flags[`opened_${p}`] = s.day;
   const root = `${p}_R` as SkillId;
   if (!sk.known.includes(root)) sk.known = [...sk.known, root];
   sk.training = sk.training.filter((t) => t.id !== root);
@@ -560,6 +561,7 @@ export function mutChooseFocus(s: GameState, p: PathId): string {
     s.todayLedger.items.push({ label: L('Nové zaměření', 'New focus'), amount: -cost });
   }
   sk.focus = [...sk.focus, p];
+  s.flags[`opened_${p}`] = s.day;
   const root = `${p}_R` as SkillId;
   if (!sk.known.includes(root)) sk.known = [...sk.known, root];
   sk.training = sk.training.filter((t) => t.id !== root);

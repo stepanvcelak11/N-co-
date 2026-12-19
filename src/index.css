@@ -163,7 +163,7 @@
 
 /* notches & home indicators (viewport-fit=cover) */
 #root {
-  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  padding: var(--sat) var(--sar) var(--sab) var(--sal);
   height: 100dvh;
   height: var(--app-h, 100dvh);
   width: var(--app-w, 100%);
@@ -346,3 +346,54 @@ html.cb #root {
   50% { opacity: 1; transform: scale(1.25); }
 }
 .night-forge { animation: nightForge 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* Boarded-up sections (play styles of paths not open in this war) */
+.wood-cover { background: #2a1a0c; box-shadow: inset 0 0 0 2px #3b2513, inset 0 0 24px #000a; }
+.wood-plank {
+  background-image: repeating-linear-gradient(90deg, rgba(255, 230, 190, 0.05) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, rgba(255, 220, 170, 0.12), transparent 40%, rgba(0, 0, 0, 0.25));
+  background-blend-mode: normal;
+  box-shadow: 0 2px 0 #1a0f06, inset 0 1px 0 rgba(255, 220, 170, 0.15);
+  border-radius: 2px;
+}
+.wood-nail {
+  position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d8d0c0, #6b6458 60%, #2b2722);
+  box-shadow: 0 1px 1px #000c;
+}
+.wood-brace {
+  position: absolute; left: -10%; right: -10%; top: 50%; height: 30px; margin-top: -15px;
+  background: linear-gradient(180deg, #8a6038, #5e3d20);
+  box-shadow: 0 3px 6px #000a, inset 0 1px 0 rgba(255, 220, 170, 0.2);
+  pointer-events: none;
+}
+.wood-plaque {
+  position: relative; z-index: 1;
+  background: linear-gradient(180deg, #efe2bf, #d9c494);
+  border: 2px solid #5b3a1f; box-shadow: 0 4px 10px #000c, inset 0 0 0 1px #fff6dd88;
+}
+.wood-cover:hover .wood-plaque { filter: brightness(1.08); }
+.plank-fall { animation: plankFall 0.9s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; }
+@keyframes plankFall {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  25% { transform: translateY(-4px) rotate(calc(var(--rot) * 0.2)); opacity: 1; }
+  100% { transform: translateY(160%) rotate(var(--rot)); opacity: 0; }
+}
+
+/* Safe areas (notch, rounded corners, home bar). Variables so tests can fake an inset. */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+}
+/* Full-screen overlays are position:fixed and so ignore #root's padding: add the insets. */
+.safe-fixed {
+  padding-top: calc(var(--sat) + 0.5rem) !important;
+  padding-right: calc(var(--sar) + 0.5rem) !important;
+  padding-bottom: calc(var(--sab) + 0.5rem) !important;
+  padding-left: calc(var(--sal) + 0.5rem) !important;
+}
+.safe-bottom { padding-bottom: calc(var(--sab) + 0.5rem) !important; padding-left: calc(var(--sal) + 0.5rem) !important; padding-right: calc(var(--sar) + 0.5rem) !important; }
+/* Small fixed boxes anchored to a corner: margins push them off the notch. */
+.safe-m { margin: var(--sat) var(--sar) var(--sab) var(--sal); }

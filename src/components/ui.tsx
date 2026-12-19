@@ -137,7 +137,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Modal({ children, onClose, wide, z = 'z-40' }: { children: ReactNode; onClose?: () => void; wide?: boolean; z?: string }) {
   return (
-    <div className={cx('modal-backdrop fixed inset-0 flex items-center justify-center p-2 tab:p-6', z)} onClick={onClose}>
+    <div className={cx('modal-backdrop safe-fixed fixed inset-0 flex items-center justify-center p-2 tab:p-6', z)} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

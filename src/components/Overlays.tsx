@@ -492,7 +492,7 @@ function EndingBody() {
   });
   const daily = game.flags.dailyDate;
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
+    <div className="safe-fixed fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
       <div className="w-full max-w-3xl overflow-hidden wood rounded border-2 border-[#8a6a3a] shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#ee5f4c'}` }}>
         <TownScene weather={game.weather} mood={info.win ? 'dawn' : 'fire'} height={110} />
         <div className="p-4 pt-1 tab:p-6 tab:pt-1">
@@ -926,7 +926,7 @@ export function Briefing() {
     setView(BRIEFING[n].view);
   };
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center p-2 tab:p-4">
+    <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center p-2 tab:p-4">
       <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-md border bg-[#24180d]/95 shadow-2xl shadow-black" style={{ borderColor: `${sec.color}99`, boxShadow: `inset 0 3px 0 ${sec.color}` }}>
         {step === 0 && <TownScene weather="CLEAR" mood="night" height={70} />}
         <div className="p-3">
@@ -980,7 +980,7 @@ export function Toasts() {
   const toasts = useGame((s) => s.toasts);
   // Click-through on purpose: a toast must never block a button underneath it.
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(calc(var(--app-w,100vw)*0.86),340px)] flex-col gap-1 tab:top-14" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 top-11 z-[70] mx-auto flex w-[min(calc(var(--app-w,100vw)*0.86),340px)] flex-col gap-1 tab:top-14" style={{ marginTop: 'var(--sat)' }} aria-live="polite">
       {toasts.slice(-2).map((t) => {
         const c = t.tone === 'bad' ? '#ff5f4f' : t.tone === 'good' ? '#3fd68f' : '#6fa8d6';
         return (

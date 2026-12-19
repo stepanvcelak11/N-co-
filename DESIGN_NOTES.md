@@ -615,7 +615,14 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - Cvičná hra a starší uložené hry zůstávají bez zámků (`skills.gated`).
 - Bilance (boti se zámky, `GATED=0` vypne): poctivý 18,1k, balancer 16,2k, skilled-industry 25,3k (TYCOON 17, BARON 12), skilled-shadow 22,8k (SHADOW 23). Jmění vzrostlo hlavně proto, že boti bez Vynálezce neutrácejí za drahé recepty, které se jim nevyplácely.
 
-## 35. Nápady do budoucna
+## 35. Zabedněné styly hry a výřez iPhonu (28. iterace)
+- Hráči vadilo, že na začátku hry vidí všude zámky. Teď se nezobrazuje nic, co patří k neotevřené cestě:
+  - drobné ovládací prvky (sabotáž v zadání výroby, černý trh u šarže, sázky, úplatek, noční návštěva, padělatel a důkazy, prodej městu) se vůbec nevykreslí;
+  - velké sekce (Městský trh, vlastní doly, Zachycené zprávy, Válečné dluhopisy, pokročilé recepty Rýsovny) jsou zabedněné prkny s cedulkou, která říká, co je pod nimi a která cesta to otevře (`WoodCover`, `Boarded` v `PathLock.tsx`).
+- V den, kdy cestu otevřete, prkna při prvním pohledu na sekci odpadnou (animace `plank-fall`; den se ukládá do `flags.opened_<cesta>`).
+- Výřez a zaoblené rohy iPhonu: překryvná okna (události, hlášení, potvrzení, nápověda, spodní panel stromu, upozornění) jsou `position: fixed`, takže nebrala v úvahu odsazení `#root`. Dostala třídy `safe-fixed`, `safe-bottom`, `safe-m`. Okraje se čtou z proměnných `--sat/--sar/--sab/--sal` (= `env(safe-area-inset-*)`), takže je jde v testech nasimulovat.
+
+## 36. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

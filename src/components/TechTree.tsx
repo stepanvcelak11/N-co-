@@ -1,7 +1,7 @@
 // Rýsovna — the recipe tree. Rows are tiers, every node is a recipe coloured by
 // its workshop; requirement chips show what has to be developed first.
 import { CATALOG, STAGE_INFO, WORKSHOP_INFO } from '../engine/catalog';
-import { PathLock, isLocked } from './PathLock';
+import { WoodCover, isLocked } from './PathLock';
 import { startResearch } from '../engine/simulation';
 import { TECH, TECH_BY_ITEM, isKnown, researchCost, researchDays, techState, workshopOpen, type TechState } from '../engine/tech';
 import type { GameState, ItemId, OperationStage, WorkshopId } from '../engine/types';
@@ -95,8 +95,7 @@ function Node({ id, game, onOpen }: { id: ItemId; game: GameState; onOpen: (ws: 
         </div>
       )}
       <div className="mt-auto pt-1">
-        {st === 'available' && node.tier >= 2 && isLocked(game, 'INVENTOR') && <PathLock path="INVENTOR" compact what={L('Pokročilý recept', 'Advanced recipe')} />}
-        {st === 'available' && !(node.tier >= 2 && isLocked(game, 'INVENTOR')) && (
+        {st === 'available' && (
           <Btn
             small
             variant="brass"
@@ -159,7 +158,9 @@ export function TechTree({ game, onOpen }: { game: GameState; onOpen: (ws: Works
           <p className="opacity-80">{L('Vývoj běží souběžně s výrobou, vždy jen jeden. Zkrátit a zlevnit ho umí cesta Vynálezce ve Stromu dovedností.', "Research runs alongside production, one at a time. The Inventor path in the Skill tree makes it shorter and cheaper.")}</p>
         </div>
       </div>
-      {[0, 1, 2, 3].map((tier) => (
+      {[0, 1, 2, 3].map((tier) => tier >= 2 && isLocked(game, 'INVENTOR') ? (
+        tier === 2 ? <WoodCover key="adv" path="INVENTOR" title={L('Pokročilé recepty', 'Advanced recipes')} minH={110} /> : null
+      ) : (
         <div key={tier}>
           <div className="mb-0.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-ash">
             <span>{TIER_NAME[tier]}</span>

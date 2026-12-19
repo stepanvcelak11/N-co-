@@ -1,6 +1,6 @@
 import { DayPreview } from './Legacy';
 import { JournalButton } from './Journal';
-import { SKILLS, pointCost, pointsLeft, skillCost, skillState, slots } from '../engine/skills';
+import { SKILLS, pathOpen, pointCost, pointsLeft, skillCost, skillState, slots } from '../engine/skills';
 import { RESOURCE_COLOR, SECTION, WORKSHOP_COLOR } from '../theme';
 import { overviewLines } from '../engine/overview';
 import { CHART } from '../art/charts';
@@ -327,7 +327,7 @@ function BalancePopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="fixed right-2 top-12 z-40 w-[min(400px,calc(var(--app-w,100vw)*0.96))] rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
+      <div role="dialog" aria-label={L("Vývoj rovnováhy války", "War balance trend")} className="safe-m fixed right-2 top-12 z-40 w-[min(400px,calc(var(--app-w,100vw)*0.96))] rounded-lg border border-slate-edge bg-[#24180d] p-2 shadow-2xl shadow-black">
         <div className="mb-1 flex items-center gap-2">
           <span className="font-display text-xs uppercase tracking-[0.15em] text-brass">{L('⚖ Rovnováha války', "⚖ War balance")}</span>
           <button type="button" className="ml-auto px-1 text-ash hover:text-parchment" onClick={onClose} aria-label={L("Zavřít", "Close")}>
@@ -419,7 +419,7 @@ export function Rail() {
   const sk = game.skills;
   const canLearn = !!sk && sk.training.length < slots(game) && SKILLS.some((x) => skillState(game, x.id) === 'available' && pointsLeft(game) >= pointCost(x.id) && game.gold >= skillCost(game, x.id) + 150);
   const fight = game.operation.regroupDays === 0;
-  const sellable = townOpen(game) ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
+  const sellable = townOpen(game) && pathOpen(game, 'MERCHANT') ? Math.min(Math.floor(townState(game).demand), game.stock.reduce((a, l) => a + townQty(game, l), 0)) : 0;
   // Every badge says why it is there: the reason replaces the subtitle and is the tooltip.
   const badge: Record<ViewId, { n: number | string; color: string; why: string } | null> = {
     map: fight ? { n: '!', color: '#ee5f4c', why: L(`Dnes bitva: ${STAGE_INFO[currentStage(game.operation)].name}`, `Battle today: ${STAGE_INFO[currentStage(game.operation)].name}`) } : null,
@@ -586,7 +586,7 @@ export function OrientationGuard() {
   }, []);
   if (!portrait) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-coal p-8 text-center">
+    <div className="safe-fixed fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-coal p-8 text-center">
       <svg viewBox="0 0 120 120" className="h-32 w-32" aria-hidden>
         <g className="origin-center animate-[rotateDevice_2.4s_ease-in-out_infinite]" style={{ transformOrigin: '60px 60px' }}>
           <rect x="38" y="18" width="44" height="84" rx="7" fill="none" stroke="#e8b04a" strokeWidth="3" />

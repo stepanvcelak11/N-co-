@@ -1,6 +1,6 @@
 // Sázková kancelář: bet on who gets the upper hand in today's battle.
 import { BETTING, betChance, betOdds, canBet, placeBet } from '../engine/simulation';
-import { PathLock, isLocked } from './PathLock';
+import { isLocked } from './PathLock';
 import { FACTION_INFO, enemyOf } from '../engine/campaign';
 import type { Faction, GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
@@ -15,7 +15,7 @@ export function BetCard({ game }: { game: GameState }) {
   const op = game.operation;
   const bet = game.bet && game.bet.day === game.day ? game.bet : null;
   const c = '#ffcc4d';
-  if (isLocked(game, 'BANKER')) return <PathLock path="BANKER" compact what={L('Sázková kancelář je zamčená', 'The bookmaker is locked')} />;
+  if (isLocked(game, 'BANKER')) return null;
   if (op.regroupDays > 0 || game.lastStand) {
     return (
       <div className="rounded border border-dashed border-slate-edge px-2 py-1 text-[10px] text-ash tab:text-[11px]">

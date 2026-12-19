@@ -18,7 +18,7 @@ import { TRAIT_INFO, todaysStage } from '../engine/economy';
 import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, prodDays, productionPlan, sellToBlackMarket, upgradeWorkshop, queueMax, upgradeCostOf } from '../engine/simulation';
 import { townBuys, townOpen } from '../engine/town';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
-import { PathLock, isLocked } from '../components/PathLock';
+import { isLocked } from '../components/PathLock';
 import { blackMarketQuote } from '../engine/rival';
 import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
@@ -421,9 +421,9 @@ export function WorkshopView() {
                 {quality === 'SUBSTITUTE' && L('60 % surovin · výkon ×0.8 · plná cena · riziko +5 podezření', "60 % materials · power ×0.8 · full price · risk +5 suspicion")}
               </p>
             </div>
-            <div data-tut="sabotage">
+            {!isLocked(game, 'SABOTEUR') && <div data-tut="sabotage">
               <div className="mb-0.5 text-[10px] uppercase tracking-wide text-ash">{L('Skrytá sabotáž', "Hidden sabotage")}</div>
-              {isLocked(game, 'SABOTEUR') ? <PathLock path="SABOTEUR" compact what={L('Sabotáž je zamčená', 'Sabotage is locked')} /> : <Seg
+              <Seg
                 value={sabotage}
                 onChange={setSabotage}
                 options={[
@@ -432,7 +432,7 @@ export function WorkshopView() {
                   { value: 'OFF_BALANCE', label: L('⚠ Těžiště', "⚠ Balance"), color: STATUS.warn },
                   { value: 'BACKDOOR_FLAW', label: L('☠ Slabina', '☠ Flaw'), color: STATUS.bad },
                 ]}
-              />}
+              />
               {sabotage !== 'NONE' && (
                 <div className="mt-1 space-y-1 rounded border border-warn/40 bg-warn/5 p-1.5 text-[10px] tab:text-[11px]">
                   <p className="text-[#f0c393]">{SABOTAGE_INFO[sabotage].desc}</p>
@@ -456,7 +456,7 @@ export function WorkshopView() {
                   {master && master.sympathy === enemyOf(target) && <p className="text-alliance">{L(`${master.name} sabotáž proti ${FACTION_INFO[target].short} uvítá.`, `${master.name} will welcome sabotage against ${FACTION_INFO[target].short}.`)}</p>}
                 </div>
               )}
-            </div>
+            </div>}
             <div className="flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-wide text-ash">{L('Kusů', "Pieces")}</span>
               <div className="flex items-center rounded border border-slate-edge">

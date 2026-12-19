@@ -98,7 +98,7 @@ export function Coach() {
       <button
         type="button"
         onClick={() => setMin(false)}
-        className="fixed bottom-2 left-2 z-[45] flex min-h-[40px] items-center gap-2 rounded-full border border-brass/70 bg-[#24180d] px-3 text-xs text-brass shadow-lg shadow-black"
+        className="safe-m fixed bottom-2 left-2 z-[45] flex min-h-[40px] items-center gap-2 rounded-full border border-brass/70 bg-[#24180d] px-3 text-xs text-brass shadow-lg shadow-black"
       >
         <span className="grid h-6 w-6 place-items-center rounded-full bg-brass font-display text-coal">H</span>
         {L('Průvodce', 'Guide')} · {step + 1}/{COACH.length} ▴
@@ -108,7 +108,7 @@ export function Coach() {
     <div
       ref={box}
       className={cx(
-        'fixed z-[45] w-[300px] rounded-lg tab:w-[360px] border border-brass/70 bg-[#24180d] shadow-2xl shadow-black',
+        'safe-m fixed z-[45] w-[300px] rounded-lg tab:w-[360px] border border-brass/70 bg-[#24180d] shadow-2xl shadow-black',
         top ? 'top-12' : 'bottom-2 tab:bottom-3',
         right ? 'right-2 tab:right-3' : 'left-2 tab:left-3',
       )}

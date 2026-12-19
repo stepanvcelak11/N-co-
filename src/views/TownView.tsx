@@ -15,7 +15,7 @@ import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon } from '../art/icons';
 import { Btn, Empty, InfoTip, Panel, Pill, cx, fmt } from '../components/ui';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
-import { PathLock, isLocked } from '../components/PathLock';
+import { Boarded, isLocked } from '../components/PathLock';
 import { BetCard } from '../components/BetCard';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { L, GOLD, days } from '../i18n';
@@ -26,7 +26,7 @@ function TownMarketPanel({ game }: { game: GameState }) {
   const t = townState(game);
   return (
     <Panel icon="🏘" title={L('Městský trh', 'Town market')} className="min-h-0 flex-1" bodyClass="min-h-0 space-y-1.5 overflow-y-auto p-1.5 tab:p-2">
-      {isLocked(game, 'MERCHANT') ? <PathLock path="MERCHANT" what={L('Městský trh je zamčený', 'The town market is locked')} /> : <TownCard game={game} />}
+      <TownCard game={game} />
       <SkillPerks game={game} area="town" />
       {open && (
         <>
@@ -189,7 +189,6 @@ function SitesPanel({ game }: { game: GameState }) {
         )}
         </InfoTip>
       </div>
-      {isLocked(game, 'INDUSTRY') && <PathLock path="INDUSTRY" compact what={L('Stavba dolů je zamčená', 'Building sites is locked')} />}
       {owned.length > 0 && (
         <p className="rounded bg-[#1a1009] px-1.5 py-1 text-[10px] text-parchment">
           {L('Každé ráno', 'Every morning')}:{' '}
@@ -210,12 +209,20 @@ export function TownView() {
   return (
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 p-1.5 tab:gap-2 tab:p-2">
       <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2">
-        <TownMarketPanel game={game} />
-        <div className="wood shrink-0 rounded border border-[#8a6a3a] p-1.5">
-          <BetCard game={game} />
-        </div>
+        <Boarded path="MERCHANT" game={game} title={L('Městský trh', 'Town market')} className="min-h-0 flex-1">
+          <TownMarketPanel game={game} />
+        </Boarded>
+        {!isLocked(game, 'BANKER') && (
+          <Boarded path="BANKER" game={game} title={L('Sázková kancelář', 'Bookmaker')}>
+            <div className="wood shrink-0 rounded border border-[#8a6a3a] p-1.5">
+              <BetCard game={game} />
+            </div>
+          </Boarded>
+        )}
       </div>
-      <SitesPanel game={game} />
+      <Boarded path="INDUSTRY" game={game} title={L('Vlastní doly, milíře a pily', 'Own mines, kilns and sawmills')} className="min-h-0">
+        <SitesPanel game={game} />
+      </Boarded>
     </div>
   );
 }

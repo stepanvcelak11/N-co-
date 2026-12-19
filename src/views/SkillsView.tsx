@@ -885,7 +885,7 @@ export function SkillsView() {
         )}
       </div>
       {(sel || help) && (
-        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[calc(var(--app-h,100vh)*0.58)] overflow-y-auto rounded-t-lg border-t-2 border-brass bg-[#1a1009] p-2 shadow-2xl tab:hidden">
+        <div className="safe-bottom fixed inset-x-0 bottom-0 z-40 max-h-[calc(var(--app-h,100vh)*0.58)] overflow-y-auto rounded-t-lg border-t-2 border-brass bg-[#1a1009] p-2 shadow-2xl tab:hidden">
           <Detail id={sel} game={game} onClose={close} />
         </div>
       )}
