@@ -96,7 +96,17 @@ export function TopBar() {
   const setConfirmEnd = useGame((s) => s.setConfirmEnd);
   const setView = useGame((s) => s.setView);
   const [resOpen, setResOpen] = useState(false);
+  const setDayReport = useGame((s) => s.setDayReport);
+  const setBriefingStep = useGame((s) => s.setBriefingStep);
   const requestEnd = () => {
+    // The button sits above popover backdrops, so close any popover it would otherwise hide behind.
+    setResOpen(false);
+    if (game.pendingEventId) {
+      // The event modal waits behind the morning report or the briefing: bring it forward.
+      setDayReport(false);
+      setBriefingStep(-1);
+      return;
+    }
     if (dayChecklist(game).length) setConfirmEnd(true);
     else nextDay();
   };
@@ -174,7 +184,7 @@ export function TopBar() {
       <button type="button" onClick={() => setShowSettings(true)} className="grid h-8 w-8 place-items-center rounded text-ash hover:text-parchment" title={L("Nastavení a uložení", "Settings and saving")} aria-label={L("Nastavení a uložení", "Settings and saving")}>
         <NavIcon id="gear" />
       </button>
-      <span data-tut="end-day" className="group relative inline-flex">
+      <span data-tut="end-day" className="group relative z-[35] inline-flex">
       <button
         type="button"
         onClick={requestEnd}

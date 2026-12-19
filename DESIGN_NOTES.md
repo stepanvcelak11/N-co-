@@ -624,6 +624,8 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 
 - Černý trh byl schovaný (tlačítko až po klepnutí na šarži), hráč ho nenašel a myslel, že Pašerák umí jen nouzově dodat náhražky. Ve Skladu je teď karta „🕯 Černý trh · pašerák Šklíba“ (cena, aktuální úroveň cen, co to stojí na podezření) a u každé šarže její cena 🕯. Každá cesta má `PATH_WHERE` — kde ve hře svůj styl najdete (karty cest, detail, zpráva při otevření).
 
+- „Ukončit den“ občas nereagoval: otevřený panel surovin (a panel rovnováhy války) má neviditelnou vrstvu přes celou obrazovku (`fixed inset-0 z-30`), která ležela i nad horní lištou, takže první klepnutí jen zavřelo panel. Tlačítko je teď nad ní (`z-[35]`) a panel samo zavře. Když čeká událost dne, tlačítko ji vytáhne dopředu (zavře ranní hlášení/úvod), místo aby jen ukázalo chybu.
+
 ## 36. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
