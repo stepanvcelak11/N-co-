@@ -622,6 +622,8 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - V den, kdy cestu otevřete, prkna při prvním pohledu na sekci odpadnou (animace `plank-fall`; den se ukládá do `flags.opened_<cesta>`).
 - Výřez a zaoblené rohy iPhonu: překryvná okna (události, hlášení, potvrzení, nápověda, spodní panel stromu, upozornění) jsou `position: fixed`, takže nebrala v úvahu odsazení `#root`. Dostala třídy `safe-fixed`, `safe-bottom`, `safe-m`. Okraje se čtou z proměnných `--sat/--sar/--sab/--sal` (= `env(safe-area-inset-*)`), takže je jde v testech nasimulovat.
 
+- Černý trh byl schovaný (tlačítko až po klepnutí na šarži), hráč ho nenašel a myslel, že Pašerák umí jen nouzově dodat náhražky. Ve Skladu je teď karta „🕯 Černý trh · pašerák Šklíba“ (cena, aktuální úroveň cen, co to stojí na podezření) a u každé šarže její cena 🕯. Každá cesta má `PATH_WHERE` — kde ve hře svůj styl najdete (karty cest, detail, zpráva při otevření).
+
 ## 36. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.

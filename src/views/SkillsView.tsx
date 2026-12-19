@@ -9,6 +9,7 @@ import {
   MAX_FOCUS,
   PATHS,
   PATH_UNLOCKS,
+  PATH_WHERE,
   SIDE_COST,
   canOpenSide,
   isGated,
@@ -242,6 +243,7 @@ function PathSlots({ game, onJump }: { game: GameState; onJump: (p: PathId) => v
             key={i}
             type="button"
             onClick={() => onJump(info.id)}
+            title={`${PATH_UNLOCKS[info.id]} — ${PATH_WHERE[info.id]}`}
             className="flex min-w-0 flex-1 items-center gap-2 rounded-md border-2 px-2 py-1 text-left"
             style={{ borderColor: sl.kind === 'side' ? `${info.color}88` : info.color, background: `${info.color}${sl.kind === 'side' ? '14' : '24'}`, borderStyle: sl.kind === 'side' ? 'dashed' : 'solid' }}
           >
@@ -252,7 +254,7 @@ function PathSlots({ game, onJump }: { game: GameState; onJump: (p: PathId) => v
               <span className="block font-display text-[15px]" style={{ color: info.color }}>
                 {sl.kind === 'side' ? '◐' : '★'} {info.name}
               </span>
-              <span className="block truncate text-[11px] text-parchment/80">{PATH_UNLOCKS[info.id]}</span>
+              <span className="block truncate text-[11px] text-parchment/80">📍 {PATH_WHERE[info.id]}</span>
             </span>
             <span className="ml-auto shrink-0 font-mono text-[12px] text-ash">{sl.kind === 'side' ? L('bez vylepšení', 'no upgrades') : `${pathSteps(game, info.id)}/9`}</span>
           </button>
@@ -670,6 +672,9 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
         <div className="flex flex-col gap-1 rounded border px-2 py-1.5" style={{ borderColor: `${p.color}55`, background: '#160d07' }}>
           <span className="text-ash">
             {pathOpen(game, sk.path) ? '◐' : '🔒'} {L('Styl hry této cesty', "This path's play style")}: <span className="text-parchment">{PATH_UNLOCKS[sk.path]}</span>
+          </span>
+          <span className="text-ash">
+            📍 {L('Ve hře', 'In the game')}: <span className="text-parchment">{PATH_WHERE[sk.path]}</span>
           </span>
           <OpenButtons p={p} game={game} />
         </div>

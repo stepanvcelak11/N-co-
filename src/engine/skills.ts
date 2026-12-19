@@ -341,6 +341,18 @@ export const PATH_UNLOCKS: Record<PathId, string> = {
   MERCHANT: L('Prodej městu (i se šizením)', 'Selling to the town (cheating too)'),
 };
 
+/** Where in the game each path's play style lives. */
+export const PATH_WHERE: Record<PathId, string> = {
+  ARMS: L('Manufaktura a Audienční síň', 'Manufactory and Audience Hall'),
+  SABOTEUR: L('Manufaktura › zadání výroby (sabotáž); Audienční síň › Zpravodajství', 'Manufactory › new order (sabotage); Audience Hall › Intelligence'),
+  SMUGGLER: L('Manufaktura › Sklad: klepněte na šarži › 🕯 Černý trh', 'Manufactory › Stock: tap a batch › 🕯 Black market'),
+  BANKER: L('Audienční síň › Zpravodajství a dluhopisy; Město › Sázková kancelář', 'Audience Hall › Intelligence and bonds; Town › Bookmaker'),
+  DIPLOMAT: L('Audienční síň › nabídky (Smlouvat…) a Grimm', 'Audience Hall › offers (Haggle…) and Grimm'),
+  INDUSTRY: L('Město › Vlastní zdroje surovin', 'Town › Own material sites'),
+  INVENTOR: L('Manufaktura › Rýsovna', 'Manufactory › Drafting room'),
+  MERCHANT: L('Město › Městský trh; Manufaktura › Sklad', 'Town › Town market; Manufactory › Stock'),
+};
+
 export function pathLockedMsg(p: PathId): string {
   const info = PATH_BY_ID[p];
   return L(`Tohle patří k cestě ${info.name}. Otevřete ji v Dovednostech.`, `This belongs to the ${info.name} path. Open it in Skills.`);
@@ -374,7 +386,7 @@ export function mutChooseSide(s: GameState, p: PathId): string {
   if (!sk.known.includes(root)) sk.known = [...sk.known, root];
   sk.training = sk.training.filter((t) => t.id !== root);
   const info = PATH_BY_ID[p];
-  return L(`Vedlejší cesta: ${info.name}. Smíte: ${PATH_UNLOCKS[p].toLowerCase()}. Umíte ${SKILL_BY_ID[root].name}, dál se ale nevylepšuje.`, `Side path: ${info.name}. You may now: ${PATH_UNLOCKS[p].toLowerCase()}. You know ${SKILL_BY_ID[root].name}, but it grows no further.`);
+  return L(`Vedlejší cesta: ${info.name}. Smíte: ${PATH_UNLOCKS[p].toLowerCase()} (${PATH_WHERE[p]}). Umíte ${SKILL_BY_ID[root].name}, dál se ale nevylepšuje.`, `Side path: ${info.name}. You may now: ${PATH_UNLOCKS[p].toLowerCase()} (${PATH_WHERE[p]}). You know ${SKILL_BY_ID[root].name}, but it grows no further.`);
 }
 
 const OLD: Record<string, NodeKey> = { '1': 'R', '2': 'A1', '3': 'B1', '4': 'A2' };
@@ -571,7 +583,7 @@ export function mutChooseFocus(s: GameState, p: PathId): string {
   return L(
     `Zaměření: ${info.name}. ${SKILL_BY_ID[root].name} umíte hned, uzly této cesty jsou levnější a rychlejší a máte o učební místo víc.`,
     `Focus: ${info.name}. You know ${SKILL_BY_ID[root].name} at once, this path's nodes are cheaper and faster, and you gain a learning slot.`,
-  ) + extra;
+  ) + (sk.gated && p !== 'ARMS' ? L(` Najdete: ${PATH_WHERE[p]}.`, ` Find it: ${PATH_WHERE[p]}.`) : '') + extra;
 }
 
 /** Mutates: pay and start learning a node in a free slot. */

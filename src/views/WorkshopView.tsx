@@ -19,7 +19,7 @@ import { buyMaterial, cancelOrder, capacityOf, enqueueBatches, masterOf, prodDay
 import { townBuys, townOpen } from '../engine/town';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
 import { isLocked } from '../components/PathLock';
-import { blackMarketQuote } from '../engine/rival';
+import { BLACK_MARKET, blackMarketQuote } from '../engine/rival';
 import type { Faction, GameState, ItemId, Quality, Resource, Sabotage, WorkshopId } from '../engine/types';
 import { ITEM_IDS } from '../engine/catalog';
 import { WORKSHOPS } from '../engine/types';
@@ -576,6 +576,40 @@ export function WorkshopView() {
   );
 }
 
+/** Černý trh (Smuggler path): who buys, for how much, and where the button is. */
+function BlackMarketCard({ game }: { game: GameState }) {
+  if (isLocked(game, 'SMUGGLER')) return null;
+  const c = '#c08cff';
+  const heat = Math.max(0.3, 1 - (game.flags.blackMarketHeat ?? 0) * BLACK_MARKET.saturation);
+  const closed = game.flags.smugglerEnemy ? L('Šklíba s vámi od udání nemluví.', 'Šklíba won’t talk to you since the denunciation.') : game.lastStand ? L('Město je uzavřené.', 'The town is sealed off.') : '';
+  return (
+    <div data-black-market className="rounded border p-1.5 text-[10px] tab:text-[11px]" style={{ borderColor: `${c}66`, background: `linear-gradient(110deg, ${c}1c, transparent 65%)`, boxShadow: `inset 3px 0 0 ${c}` }}>
+      <div className="flex items-center gap-1.5">
+        <span aria-hidden>🕯</span>
+        <b className="text-parchment">{L('Černý trh', 'Black market')}</b>
+        <span className="text-ash">· {L('pašerák Šklíba', 'Šklíba the smuggler')}</span>
+        {!closed && (
+          <span className="ml-auto font-mono" style={{ color: heat < 0.8 ? STATUS.warn : c }} title={L('Každý prodej na pár dní srazí Šklíbovu nabídku; zase se zotaví.', 'Every sale lowers Šklíba’s offer for a few days; it recovers.')}>
+            {L('ceny', 'prices')} {Math.round(heat * 100)} %
+          </span>
+        )}
+      </div>
+      {closed ? (
+        <div className="mt-0.5" style={{ color: STATUS.bad }}>
+          ⛔ {closed}
+        </div>
+      ) : (
+        <div className="mt-0.5 text-ash">
+          {L(
+            `Koupí od vás celou šarži kdykoliv, i sabotovanou, za ~${Math.round(BLACK_MARKET.ratio * 100)} % ceny. Zboží skončí u náhodné armády, obě strany vás podezírají o +${BLACK_MARKET.rumourSuspicion} víc. Cena je u každé šarže níže (🕯) — klepněte na ni a zvolte Černý trh.`,
+            `Buys a whole batch from you any time, sabotaged too, for ~${Math.round(BLACK_MARKET.ratio * 100)} % of the price. The goods end up with a random army, both sides suspect you +${BLACK_MARKET.rumourSuspicion} more. Each batch below shows the price (🕯) — tap it and choose Black market.`,
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StockList({ game }: { game: GameState }) {
   const run = useGame((s) => s.run);
   const [fence, setFence] = useState<number | null>(null);
@@ -586,6 +620,7 @@ function StockList({ game }: { game: GameState }) {
     return (
       <div className="space-y-1.5">
         <TownCard game={game} />
+        <BlackMarketCard game={game} />
         <Empty>{L('Sklad je prázdný. Hotové šarže se objeví ráno po dokončení výroby.', "The stock is empty. Finished batches appear the morning after production completes.")}</Empty>
       </div>
     );
@@ -594,6 +629,7 @@ function StockList({ game }: { game: GameState }) {
   return (
     <div className="space-y-1.5">
       <TownCard game={game} />
+      <BlackMarketCard game={game} />
       <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 desk:grid-cols-5">
         {lots.map((l) => {
           const wc = WORKSHOP_COLOR[CATALOG[l.itemId].workshop as WorkshopId] ?? '#d2be96';
@@ -614,6 +650,11 @@ function StockList({ game }: { game: GameState }) {
                 </span>
                 <span className="absolute right-1 top-1 rounded-full bg-coal px-1.5 font-mono text-[11px] font-bold text-parchment ring-1 ring-slate-edge">×{l.qty}</span>
                 <span className="w-full truncate text-[10px] font-semibold leading-tight text-parchment tab:text-[11px]">{CATALOG[l.itemId].short}</span>
+                {!bmClosed && (
+                  <span className="font-mono text-[10px] leading-none" style={{ color: '#d8c2ff' }} title={L('Šklíba za celou šarži', 'Šklíba for the whole batch')}>
+                    🕯 {fmt(blackMarketQuote(game, l))}
+                  </span>
+                )}
                 <span className="flex min-h-[14px] flex-wrap items-center justify-center gap-0.5">
                   <LotTags quality={l.quality} sabotage={l.sabotage} />
                   {orders.map((c) => (
@@ -676,7 +717,13 @@ function StockList({ game }: { game: GameState }) {
           )}
         </div>
       ) : (
-        <p className="text-center text-[10px] text-ash">{L('Klepněte na šarži pro prodej ve městě nebo na černém trhu. Tečka = čeká na ni zakázka.', 'Tap a batch to sell it in town or on the black market. Dot = an order is waiting for it.')}</p>
+        <p className="text-center text-[10px] text-ash">{!bmClosed && !isLocked(game, 'MERCHANT')
+            ? L('Klepněte na šarži pro prodej ve městě nebo na černém trhu. Tečka = čeká na ni zakázka.', 'Tap a batch to sell it in town or on the black market. Dot = an order is waiting for it.')
+            : !bmClosed
+              ? L('Klepněte na šarži pro prodej na černém trhu. Tečka = čeká na ni zakázka.', 'Tap a batch to sell it on the black market. Dot = an order is waiting for it.')
+              : !isLocked(game, 'MERCHANT')
+                ? L('Klepněte na šarži pro prodej ve městě. Tečka = čeká na ni zakázka.', 'Tap a batch to sell it in town. Dot = an order is waiting for it.')
+                : L('Tečka = na šarži čeká zakázka. Dodáváte v Audienční síni.', 'Dot = an order is waiting for the batch. Deliver in the Audience Hall.')}</p>
       )}
     </div>
   );
