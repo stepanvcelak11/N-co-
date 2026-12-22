@@ -626,7 +626,37 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 
 - „Ukončit den“ občas nereagoval: otevřený panel surovin (a panel rovnováhy války) má neviditelnou vrstvu přes celou obrazovku (`fixed inset-0 z-30`), která ležela i nad horní lištou, takže první klepnutí jen zavřelo panel. Tlačítko je teď nad ní (`z-[35]`) a panel samo zavře. Když čeká událost dne, tlačítko ji vytáhne dopředu (zavře ranní hlášení/úvod), místo aby jen ukázalo chybu.
 
-## 36. Nápady do budoucna
+## 36. Válka na 25 dní + nekonečná válka do 100. dne (29. iterace)
+
+- **Kratší válka:** řádná válka trvá `WAR_DAYS = 25` dní (zkušební hra dál 15). Kdo ji přežije, vyhrál; i „Šedý obchodník“ je teď vítězství. Kdo přežije, ale jeho jmění je pod počátečním kapitálem obtížnosti, končí bankrotem. Nečinný hráč tak dál prohrává (25 z 30 her).
+- **Nekonečná válka:** po konci 25. dne (Magnát, Kovář vítězství, Loutkář, Železný baron, Šedý obchodník; ne výzva dne ani zkušební hra) nabídne obrazovka konce tlačítko **∞ Pokračovat**. Nabídku najdete i na titulní obrazovce. `continueEndless` uloží první konec do `warEnding`, nastaví `endless` a `maxDays = 100` a vygeneruje zakázky na nový den. Vítězství se už zapsalo do síně slávy; konec na 100. den se zapíše znovu. V horní liště je u dne značka ∞.
+- **Cesta navíc:** v nekonečné válce lze otevřít **4. hlavní cestu** (`maxFocus`, `OPEN_COST[3] = 1200`, `OPEN_NEED[3] = 6`). Strom dovedností pro ni ukazuje pátý slot.
+- **Hranice konců pro 25 dní:**
+
+  | Konec | Řádná válka | Nekonečná válka (100. den) |
+  |---|---|---|
+  | Magnát | 15 000 | 45 000 |
+  | Stín, dluhopisy | 9 000 | 18 000 |
+  | Kovář vítězství, bitev | 3 | 8 |
+  | Loutkář, bitev | 2 | 6 |
+  | Baron | 10 úrovní, 10 000 | 15 úrovní, 30 000 |
+
+  Funkce `victoryFor(s)` a `endingsFor(s)`.
+- **Body dovedností:** start 3 a pak 2 body za každé 3 dny (`POINTS.every = 1.5`), za 25 dní 19 bodů.
+- **Krize:** dny 10–16; v nekonečné válce druhá, jiného druhu, o 40 dní později.
+- **Tajné zakázky:** zmenšené cíle (truhla 2,2× startu, pašeráci 3, zprávy 4, poctivé šarže 13).
+- **Nový úspěch:** „Stoletá válka“.
+- **Bilance (30 her, 25 dní):**
+  - honest 10,6k (vše Šedý obchodník);
+  - shark 13,8k (+ Magnát, Loutkář, Hrdina);
+  - banker 14,1k (Stín 19×);
+  - skilled-arms 9,8k (Baron 16×);
+  - skilled-industry 8,6k (Baron 8×);
+  - idle 2,0k (bankrot / pád města).
+  - V nekonečné válce boti hlavní město často neuhlídají, takže 100 dní je opravdová výzva.
+- **Oprava:** obrazovka konce na nízkém displeji (iPhone na šířku) byla vycentrovaná a její začátek nešlo odscrollovat. Nově `items-start` + `my-auto`.
+
+## 37. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

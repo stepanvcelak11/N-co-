@@ -118,6 +118,7 @@ export function TopBar() {
           <span className="hidden font-sans text-[10px] uppercase tracking-widest text-ash tab:inline">{L('Den', 'Day')}</span>
           <span className="font-display text-[15px] font-bold leading-none tab:text-[22px]" style={{ textShadow: '0 0 10px #e8b04a88' }}>{Math.min(game.day, game.maxDays)}</span>
           <span className="font-mono text-[10px] text-ash tab:text-xs">/{game.maxDays}</span>
+          {game.endless && <span className="font-sans text-[11px] font-bold leading-none text-[#ffcc4d] tab:text-sm" title={L('Nekonečná válka', 'Endless war')}>∞</span>}
         </span>
         {(() => {
           const m = DAY_MODS[dayMod(game)];

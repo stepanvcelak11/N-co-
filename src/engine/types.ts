@@ -375,6 +375,10 @@ export interface GameState {
   priceMods?: Partial<Record<Resource, number>>;
   /** Guided trial game: shorter campaign, coach overlay. */
   tutorial?: boolean;
+  /** Endless war: a won war played on to day 100; one more path can be opened. */
+  endless?: boolean;
+  /** The ending reached when the normal war ended, before going endless. */
+  warEnding?: EndingId;
   rival: RivalState;
   /** Deeds at the front, net worth per day (legacy.ts). */
   legacy?: import('./legacy').LegacyState;

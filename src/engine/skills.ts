@@ -267,8 +267,13 @@ export const FOCUS_NEED = [0, 3, 6];
 /** Every node you already know makes the next one 5 % dearer. */
 export const COST_GROWTH = 0.05;
 export const MAX_FOCUS = 3;
-/** Skill points: a few at the start, one more every other day — about a third of the tree per war. */
-export const POINTS = { start: 2, every: 2 };
+
+/** Focus paths this war allows: one more in an endless war. */
+export function maxFocus(s: Pick<GameState, 'endless'>): number {
+  return MAX_FOCUS + (s.endless ? 1 : 0);
+}
+/** Skill points: a few at the start, two more every three days — most of your open paths per 25-day war. */
+export const POINTS = { start: 3, every: 1.5 };
 
 export function pointCost(id: SkillId): number {
   return SKILL_BY_ID[id].key === 'C' ? 2 : 1;
@@ -315,8 +320,8 @@ export function newSkills(gated = false): SkillsState {
 // two more paths that grow (focus), and one side path that only lends its trade.
 
 /** Gated war: price of the 2nd and 3rd path, and learned nodes each needs. */
-export const OPEN_COST = [0, 300, 700];
-export const OPEN_NEED = [0, 0, 3];
+export const OPEN_COST = [0, 300, 700, 1200];
+export const OPEN_NEED = [0, 0, 3, 6];
 export const SIDE_COST = 350;
 
 export function isGated(s: Pick<GameState, 'skills'>): boolean {
@@ -404,7 +409,7 @@ export function normalizeSkills(raw: unknown): SkillsState {
   for (let i = 0; i < known.length; i++) for (const q of SKILL_BY_ID[known[i]].requires) if (!known.includes(q)) known.push(q);
   const tr = Array.isArray(r.training) ? (r.training as SkillsState['training']) : r.training ? [r.training as SkillsState['training'][number]] : [];
   const training = tr.map((t) => ({ ...t, id: conv(t.id) })).filter((t): t is SkillsState['training'][number] => !!t.id && !known.includes(t.id));
-  const out: SkillsState = { focus: focus.filter((p) => p in PATH_BY_ID).slice(0, MAX_FOCUS), known, training };
+  const out: SkillsState = { focus: focus.filter((p) => p in PATH_BY_ID).slice(0, MAX_FOCUS + 1), known, training };
   const g = raw as { gated?: boolean; side?: PathId | null } | null;
   if (g?.gated) {
     out.gated = true;
@@ -547,14 +552,15 @@ export function skillDays(s: GameState, id: SkillId): number {
 
 export function nextFocusCost(s: GameState): number | null {
   const n = s.skills?.focus.length ?? 0;
-  return n >= MAX_FOCUS ? null : (s.skills?.gated ? OPEN_COST : FOCUS_COST)[n];
+  if (n >= maxFocus(s)) return null;
+  return (s.skills?.gated ? OPEN_COST : FOCUS_COST)[n] ?? OPEN_COST[OPEN_COST.length - 1];
 }
 
 /** How many more learned nodes the next focus needs (0 = it is open). */
 export function focusNeed(s: GameState): number {
   const n = s.skills?.focus.length ?? 0;
-  if (n >= MAX_FOCUS) return 0;
-  return Math.max(0, (s.skills?.gated ? OPEN_NEED : FOCUS_NEED)[n] - learnedCount(s));
+  if (n >= maxFocus(s)) return 0;
+  return Math.max(0, ((s.skills?.gated ? OPEN_NEED : FOCUS_NEED)[n] ?? OPEN_NEED[OPEN_NEED.length - 1]) - learnedCount(s));
 }
 
 /** Mutates: add a focus path. Its root is learned at once. */
@@ -563,7 +569,7 @@ export function mutChooseFocus(s: GameState, p: PathId): string {
   if (sk.focus.includes(p)) throw new Error(L('Toto zaměření už máte.', 'You already have this focus.'));
   if (sk.side === p) throw new Error(L('Tohle je vaše vedlejší cesta; hlavní z ní už nebude.', 'This is your side path; it cannot become a main one.'));
   const cost = nextFocusCost(s);
-  if (cost === null) throw new Error(L(`Víc než ${MAX_FOCUS} zaměření mít nelze.`, `You cannot have more than ${MAX_FOCUS} focuses.`));
+  if (cost === null) throw new Error(L(`Víc než ${maxFocus(s)} zaměření mít nelze.`, `You cannot have more than ${maxFocus(s)} focuses.`));
   const need = focusNeed(s);
   if (need > 0) throw new Error(L(`Další zaměření se otevře, až se naučíte ještě ${need} ${need === 1 ? 'uzel' : need < 5 ? 'uzly' : 'uzlů'}.`, `Another focus opens after ${need} more learned ${need === 1 ? 'node' : 'nodes'}.`));
   if (s.gold < cost) throw new Error(L(`Další zaměření stojí ${cost} zl.`, `Another focus costs ${cost} g.`));
@@ -600,7 +606,7 @@ export function mutStartSkill(s: GameState, id: SkillId): string {
     const miss = SKILL_BY_ID[id].requires.filter((r) => !has(s, r)).map((r) => SKILL_BY_ID[r].name);
     throw new Error(L(`Nejdřív: ${miss.join(', ')}.`, `First: ${miss.join(', ')}.`));
   }
-  if (pointsLeft(s) < pointCost(id)) throw new Error(L(`Chybí body dovedností (potřeba ${pointCost(id)}). Nový bod přibude každý druhý den.`, `Not enough skill points (need ${pointCost(id)}). A new point comes every other day.`));
+  if (pointsLeft(s) < pointCost(id)) throw new Error(L(`Chybí body dovedností (potřeba ${pointCost(id)}). Za každé 3 dny přibudou 2 body.`, `Not enough skill points (need ${pointCost(id)}). Every 3 days bring 2 points.`));
   if (sk.training.length >= slots(s)) throw new Error(L(`Všechna učební místa jsou plná (${slots(s)}). Další dá nové zaměření.`, `Every learning slot is busy (${slots(s)}). Another focus adds one.`));
   const cost = skillCost(s, id);
   if (s.gold < cost) throw new Error(L(`Stojí ${cost} zl.`, `It costs ${cost} g.`));

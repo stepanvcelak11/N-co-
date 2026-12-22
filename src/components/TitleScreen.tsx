@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { sound } from '../audio/soundEngine';
 import { DIFFICULTY } from '../engine/difficulty';
-import { ENDING_INFO, TRIAL_DAYS } from '../engine/simulation';
+import { canGoEndless, ENDING_INFO, ENDLESS_DAYS, TRIAL_DAYS } from '../engine/simulation';
 import type { DifficultyId, StartPackId } from '../engine/types';
 import { PackPicker } from './PackShowcase';
 import { Emblem } from '../art/scenes';
@@ -241,7 +241,12 @@ export function TitleScreen() {
                     {L('Pokračovat', 'Continue')}
                   </MenuButton>
                 )}
-                <MenuButton big={!canContinue} color="#ff8f3a" icon="⚔" onClick={() => setPanel('new')} sub={L('45 dní · obtížnost a start podle vás', '45 days · your difficulty and start')}>
+                {canGoEndless(game) && (
+                  <MenuButton big color="#ffcc4d" icon="∞" onClick={() => setScreen('game')} sub={L(`Vyhráno: ${ENDING_INFO[game.ending!].title} · hrajte dál do ${ENDLESS_DAYS}. dne`, `Won: ${ENDING_INFO[game.ending!].title} · play on to day ${ENDLESS_DAYS}`)}>
+                    {L('Nekonečná válka', 'Endless war')}
+                  </MenuButton>
+                )}
+                <MenuButton big={!canContinue && !canGoEndless(game)} color="#ff8f3a" icon="⚔" onClick={() => setPanel('new')} sub={L('25 dní k vítězství · pak třeba nekonečná', '25 days to win · then endless if you like')}>
                   {L('Nová válka', 'New war')}
                 </MenuButton>
                 <MenuButton color="#6fa8d6" icon="☀" onClick={() => newGame(undefined, 'MASTER', { daily: true })} sub={dailySub()}>

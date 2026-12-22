@@ -453,7 +453,7 @@ describe('konce hry', () => {
 
 // ------------------------------------------------------------ 5. full campaign & invariants
 
-describe('kompletní 45denní kampaň', () => {
+describe('kompletní kampaň', () => {
   it('poctivý vyvážený obchodník projde celou kampaň a dosáhne konce hry', () => {
     const s = playGame(424242, HONEST);
     expect(s.ending).not.toBeNull();
@@ -475,7 +475,7 @@ describe('kompletní 45denní kampaň', () => {
     let bankrupt = 0;
     let lost = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const s = playGame(seed, IDLE);
+      const s = playGame(seed, IDLE, 60, (g) => ({ ...g, maxDays: 45 }));
       if (['ABYSS_BANKRUPT', 'ABYSS_CAPITAL'].includes(s.ending ?? '')) lost++;
       if (s.ending === 'ABYSS_BANKRUPT') bankrupt++;
     }
@@ -486,16 +486,16 @@ describe('kompletní 45denní kampaň', () => {
 
   it('jednostranné zásobování Impéria vede k dobytí hlavního města (válka potřebuje rovnováhu)', () => {
     let capital = 0;
-    for (let seed = 1; seed <= 6; seed++) if (playGame(seed * 101, EMPIRE_ONLY).ending === 'ABYSS_CAPITAL') capital++;
+    for (let seed = 1; seed <= 6; seed++) if (playGame(seed * 101, EMPIRE_ONLY, 60, (g) => ({ ...g, maxDays: 45 })).ending === 'ABYSS_CAPITAL') capital++;
     expect(capital).toBeGreaterThanOrEqual(4);
   });
 
-  it('vyvážené strategie většinou přežijí celých 45 dní', () => {
+  it('vyvážené strategie většinou přežijí celou válku', () => {
     let survived = 0;
     const N = 8;
     for (let seed = 1; seed <= N; seed++) {
       const s = playGame(seed * 313, BANKER);
-      if (s.day > 45 || s.ending === 'SHADOW') survived++;
+      if (s.day > s.maxDays || s.ending === 'SHADOW') survived++;
       expect(netWorth(s)).toBeGreaterThan(0);
     }
     expect(survived).toBeGreaterThanOrEqual(N / 2);
@@ -780,7 +780,7 @@ describe('opening imbalance & momentum', () => {
   it('a manufactory that does nothing watches a capital fall', () => {
     let fell = 0;
     for (let k = 1; k <= 10; k++) {
-      let s = createInitialState(k * 7919);
+      let s = { ...createInitialState(k * 7919), maxDays: 45 };
       while (!s.ending && s.day < 46) {
         s.gold = 99999;
         if (s.pendingEventId) {

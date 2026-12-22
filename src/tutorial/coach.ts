@@ -261,7 +261,7 @@ export const COACH: CoachStep[] = [
     day: 5,
     title: L('Teď už sami', "On your own now"),
     text: (c) =>
-      L(`Vydržte do ${c.game.maxDays}. dne a nedovolte, aby padlo hlavní město. Sledujte ukazatel napětí a posilujte slabšího. Hodně štěstí. A pamatujte, že v pravé hře máte 45 dní.`, `Hold out until day ${c.game.maxDays} and don't let a capital fall. Watch the tension meter and support the weaker side. Good luck. And remember that the real game has 45 days.`),
+      L(`Vydržte do ${c.game.maxDays}. dne a nedovolte, aby padlo hlavní město. Sledujte ukazatel napětí a posilujte slabšího. Hodně štěstí. A pamatujte, že v pravé hře máte 25 dní a pak si můžete zvolit nekonečnou válku.`, `Hold out until day ${c.game.maxDays} and don't let a capital fall. Watch the tension meter and support the weaker side. Good luck. And remember that the real game has 25 days, then you may choose an endless war.`),
     target: () => 'tension',
   },
 ];

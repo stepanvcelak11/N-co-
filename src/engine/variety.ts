@@ -78,15 +78,15 @@ function rollSecret(h: RngHost, startGold: number): SecretGoal {
   const id = pick(h, Object.keys(SECRET_INFO) as SecretGoalId[]);
   switch (id) {
     case 'FORTUNE':
-      return { id, target: Math.round((startGold * 3.2) / 500) * 500 };
+      return { id, target: Math.round((startGold * 2.2) / 500) * 500 };
     case 'KINGMAKER':
       return { id, target: 5, faction: chance(h, 0.5) ? 'EMPIRE' : 'ALLIANCE' };
     case 'SMUGGLER':
-      return { id, target: 4 };
+      return { id, target: 3 };
     case 'SPYMASTER':
-      return { id, target: 5 };
+      return { id, target: 4 };
     case 'HONEST':
-      return { id, target: 22 };
+      return { id, target: 13 };
     case 'LANDLORD':
       return { id, target: 4 };
     default:

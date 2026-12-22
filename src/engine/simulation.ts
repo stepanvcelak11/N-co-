@@ -1,5 +1,5 @@
 // Balance of Iron — main simulation. All exported actions are pure: (state, args) → new state.
-import { deedCount, heroOf, mutOperationDeed, mutRecordWorth, mutTrackBattle, NEW_ENDINGS, totalSiteLevels } from './legacy';
+import { deedCount, endingsFor, heroOf, mutOperationDeed, mutRecordWorth, mutTrackBattle, totalSiteLevels } from './legacy';
 import { less, mod, mutChooseFocus, mutChooseSide, mutProgressSkill, mutStartSkill, newSkills, normalizeSkills, pathOpen, requirePath, type PathId, type SkillId } from './skills';
 import { gmods, incomeMult } from './mods';
 import { mutMaybeReplaceGeneral, mutRollVariety, mutSettleSecret, mutTwistDay } from './variety';
@@ -71,12 +71,17 @@ import { L, days as dayWord, num } from '../i18n';
 export const SAVE_VERSION = 2;
 
 export const VICTORY = {
-  tycoonNetWorth: 25000,
+  tycoonNetWorth: 15000,
   peaceTreasury: 300,
   peaceNode: 3,
   shadowTrust: 90,
-  shadowBonds: 15000,
+  shadowBonds: 9000,
 };
+
+/** Endless war (to day 100): the magnate and shadow goals are higher. */
+export function victoryFor(s: Pick<GameState, 'endless'>): typeof VICTORY {
+  return s.endless ? { ...VICTORY, tycoonNetWorth: 45000, shadowBonds: 18000 } : VICTORY;
+}
 
 // ---------------------------------------------------------------- helpers
 
@@ -129,6 +134,10 @@ function makeFaction(id: Faction): FactionState {
 // ---------------------------------------------------------------- init
 
 export const TRIAL_DAYS = 15;
+/** A normal war: survive this many days to win. */
+export const WAR_DAYS = 25;
+/** Endless war: after a won war you may play on until this day. */
+export const ENDLESS_DAYS = 100;
 
 export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean; variety?: boolean; pack?: StartPackId; paths?: boolean } = {}): GameState {
   if (opts.tutorial) difficulty = 'APPRENTICE';
@@ -138,7 +147,7 @@ export function createInitialState(seed = Date.now() % 2147483647, difficulty: D
     seed,
     rng: seed | 0,
     day: 1,
-    maxDays: opts.tutorial ? TRIAL_DAYS : 45,
+    maxDays: opts.tutorial ? TRIAL_DAYS : WAR_DAYS,
     tutorial: opts.tutorial || undefined,
     gold: startGold,
     materials: { iron: 14, coal: 8, wood: 12, sulfur: 6, leather: 8 },
@@ -989,7 +998,7 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
   TYCOON: {
     title: L('Válečný magnát', "War Magnate"),
     win: true,
-    text: L('Čtyřicet pět dní ocele a krve. Válka pokračuje, ale vaše jmění je větší než pokladna obou mocností. Železný Brod vám patří — a s ním i ti, kdo budou válčit příště.', "Forty-five days of steel and blood. The war goes on, but your fortune is bigger than the treasuries of both powers. Ironford belongs to you — and with it those who will wage the next war."),
+    text: L('Dny ocele a krve jsou za vámi. Válka pokračuje, ale vaše jmění je větší než pokladna obou mocností. Železný Brod vám patří — a s ním i ti, kdo budou válčit příště.', "The days of steel and blood are behind you. The war goes on, but your fortune is bigger than the treasuries of both powers. Ironford belongs to you — and with it those who will wage the next war."),
   },
   PEACE: {
     title: L('Architekt vynuceného míru', "Architect of an Enforced Peace"),
@@ -1029,7 +1038,7 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
   TRIAL_DONE: {
     title: L('Zkouška dokončena', "Trial Complete"),
     win: true,
-    text: L('Patnáct dní ve Železném Brodě je za vámi. Znáte výheň, vyslance, frontu i stín, který vrhá sabotáž. Opravdová válka trvá 45 dní a nikdo vás v ní nepovede za ruku.', "Fifteen days in Ironford are behind you. You know the forge, the envoys, the front and the shadow cast by sabotage. The real war lasts 45 days and no one will hold your hand in it."),
+    text: L('Patnáct dní ve Železném Brodě je za vámi. Znáte výheň, vyslance, frontu i stín, který vrhá sabotáž. Opravdová válka trvá 25 dní a nikdo vás v ní nepovede za ruku.', "Fifteen days in Ironford are behind you. You know the forge, the envoys, the front and the shadow cast by sabotage. The real war lasts 25 days and no one will hold your hand in it."),
   },
   HERO: {
     title: L('Kovář vítězství', "Smith of Victory"),
@@ -1048,10 +1057,37 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
   },
   SURVIVOR: {
     title: L('Šedý obchodník', "Grey Merchant"),
-    win: false,
-    text: L('Přežili jste 45 dní, ale jmění nestačí na to, aby z vás udělalo pána. Válka jde dál a vy s ní — jako jeden z mnoha.', "You survived 45 days, but your fortune is not enough to make you a lord. The war goes on and so do you — as one of many."),
+    win: true,
+    text: L('Přežili jste válku, ale jmění nestačí na to, aby z vás udělalo pána. Válka jde dál a vy s ní — jako jeden z mnoha.', "You survived the war, but your fortune is not enough to make you a lord. The war goes on and so do you — as one of many."),
   },
 };
+
+/** Endings of a war held to its last day: these may go on into the endless war. */
+export const WAR_END_ENDINGS: EndingId[] = ['TYCOON', 'HERO', 'PUPPETEER', 'BARON', 'SURVIVOR'];
+
+/** Can this finished war go on as an endless war (to day 100)? */
+export function canGoEndless(s: GameState): boolean {
+  return !!s.ending && !s.tutorial && !s.endless && !s.flags.dailyDate && WAR_END_ENDINGS.includes(s.ending) && s.maxDays < ENDLESS_DAYS;
+}
+
+/** After a won war: play on to day 100. The first ending is kept; one more path may be opened. */
+export function continueEndless(state: GameState): ActionResult {
+  if (!canGoEndless(state)) return fail(state, L('Tahle válka pokračovat nemůže.', 'This war cannot go on.'));
+  const s = clone(state);
+  s.warEnding = s.ending!;
+  s.ending = null;
+  s.endingText = null;
+  s.endless = true;
+  s.maxDays = ENDLESS_DAYS;
+  const created = mutGenerateContracts(s);
+  harvestIntel(s, created.map((c) => ({ f: c.faction, item: c.itemId })));
+  const msg = L(
+    `Nekonečná válka: mocnosti dál bojují a vy s nimi až do ${ENDLESS_DAYS}. dne. Můžete otevřít ještě jednu cestu dovedností.`,
+    `Endless war: the powers fight on and so do you, until day ${ENDLESS_DAYS}. You may open one more skill path.`,
+  );
+  chron(s, 'WAR', msg, 'good');
+  return { state: s, ok: true, message: msg };
+}
 
 function setEnding(s: GameState, id: EndingId, extra?: string) {
   if (s.ending) return;
@@ -1075,11 +1111,13 @@ export function checkEndings(s: GameState): void {
   if (s.ending) return;
   if (s.lastStand) return;
   const { EMPIRE: E, ALLIANCE: A } = s.factions;
-  if (E.treasury < VICTORY.peaceTreasury && A.treasury < VICTORY.peaceTreasury && s.operation.nodeId === VICTORY.peaceNode) {
+  const V = victoryFor(s);
+  const NE = endingsFor(s);
+  if (E.treasury < V.peaceTreasury && A.treasury < V.peaceTreasury && s.operation.nodeId === V.peaceNode) {
     setEnding(s, 'PEACE');
     return;
   }
-  if (E.trust >= VICTORY.shadowTrust && A.trust >= VICTORY.shadowTrust && totalBonds(s) >= VICTORY.shadowBonds) {
+  if (E.trust >= V.shadowTrust && A.trust >= V.shadowTrust && totalBonds(s) >= V.shadowBonds) {
     setEnding(s, 'SHADOW');
     return;
   }
@@ -1088,13 +1126,15 @@ export function checkEndings(s: GameState): void {
       setEnding(s, 'TRIAL_DONE', L(`Za ${s.maxDays} dní jste vydělali ${Math.round(netWorth(s) - DIFFICULTY[s.difficulty].startGold).toLocaleString('cs-CZ')} zl. čistého. Teď víte, jak to chodí.`, `In ${s.maxDays} days you earned ${num(netWorth(s) - DIFFICULTY[s.difficulty].startGold)} g net. Now you know how it works.`));
       return;
     }
-    const nw = L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`);
+    const nw = (s.endless ? L(`Nekonečná válka do ${s.maxDays}. dne přežita. `, `Endless war survived to day ${s.maxDays}. `) : '') + L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`);
     const hero = heroOf(s);
-    if (netWorth(s) >= VICTORY.tycoonNetWorth) setEnding(s, 'TYCOON', nw);
-    else if (hero && deedCount(s, 'HERO', hero) >= NEW_ENDINGS.heroDeeds && deedCount(s, 'HERO', enemyOf(hero)) <= NEW_ENDINGS.heroOther && s.factions[hero].trust >= NEW_ENDINGS.heroTrust) setEnding(s, 'HERO', L(`Za ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} rozhodnutých bitev. ${nw}`, `For the ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} decided battles. ${nw}`));
-    else if (deedCount(s, 'SECRET') >= NEW_ENDINGS.puppetDeeds && Math.max(E.suspicion, A.suspicion) < NEW_ENDINGS.puppetSuspicion) setEnding(s, 'PUPPETEER', L(`${deedCount(s, 'SECRET')} bitev rozhodnutých ve stínu. ${nw}`, `${deedCount(s, 'SECRET')} battles decided in the shadows. ${nw}`));
-    else if (totalSiteLevels(s) >= NEW_ENDINGS.baronLevels && netWorth(s) >= NEW_ENDINGS.baronWorth) setEnding(s, 'BARON', L(`${totalSiteLevels(s)} úrovní vlastních zdrojů. ${nw}`, `${totalSiteLevels(s)} levels of own sites. ${nw}`));
-    else setEnding(s, 'SURVIVOR', L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`));
+    // Surviving is a win only if the manufactory is worth more than the day you inherited it.
+    if (netWorth(s) < DIFFICULTY[s.difficulty].startGold) setEnding(s, 'ABYSS_BANKRUPT', L(`Válku jste přežili, ale manufaktura má menší cenu než v den, kdy jste ji zdědili. ${nw}`, `You survived the war, but the manufactory is worth less than the day you inherited it. ${nw}`));
+    else if (netWorth(s) >= V.tycoonNetWorth) setEnding(s, 'TYCOON', nw);
+    else if (hero && deedCount(s, 'HERO', hero) >= NE.heroDeeds && deedCount(s, 'HERO', enemyOf(hero)) <= NE.heroOther && s.factions[hero].trust >= NE.heroTrust) setEnding(s, 'HERO', L(`Za ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} rozhodnutých bitev. ${nw}`, `For the ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} decided battles. ${nw}`));
+    else if (deedCount(s, 'SECRET') >= NE.puppetDeeds && Math.max(E.suspicion, A.suspicion) < NE.puppetSuspicion) setEnding(s, 'PUPPETEER', L(`${deedCount(s, 'SECRET')} bitev rozhodnutých ve stínu. ${nw}`, `${deedCount(s, 'SECRET')} battles decided in the shadows. ${nw}`));
+    else if (totalSiteLevels(s) >= NE.baronLevels && netWorth(s) >= NE.baronWorth) setEnding(s, 'BARON', L(`${totalSiteLevels(s)} úrovní vlastních zdrojů. ${nw}`, `${totalSiteLevels(s)} levels of own sites. ${nw}`));
+    else setEnding(s, 'SURVIVOR', nw);
   }
 }
 

@@ -30,12 +30,13 @@ describe('strom dovedností', () => {
     expect(s.skills).toEqual({ focus: [], known: [], training: [] });
   });
 
-  it('za celou válku jde otevřít zhruba třetinu stromu', () => {
+  it('za 25denní válku jde otevřít jen část stromu', () => {
     const s = createInitialState(3);
     const war = pointsForWar(s);
-    expect(war).toBeGreaterThanOrEqual(Math.floor(SKILLS.length / 3) - 2);
-    expect(war).toBeLessThanOrEqual(Math.ceil(SKILLS.length / 3) + 2);
-    expect(pointsLeft(s)).toBe(2);
+    expect(s.maxDays).toBe(25);
+    expect(war).toBeGreaterThanOrEqual(15);
+    expect(war).toBeLessThanOrEqual(Math.ceil(SKILLS.length / 3));
+    expect(pointsLeft(s)).toBe(3);
   });
 
   it('víc zaměření najednou: každé dá kořen a učební místo', () => {

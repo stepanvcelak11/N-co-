@@ -6,7 +6,7 @@ import { RESOURCE_INFO } from '../engine/catalog';
 import { LAST_STAND } from '../engine/espionage';
 import { ECONOMY } from '../engine/economy';
 import {
-  VICTORY,
+  victoryFor,
   bondValue,
   buyMaterial,
   capacityOf,
@@ -430,6 +430,7 @@ function Ledger({ game }: { game: GameState }) {
   const y = game.ledger[game.ledger.length - 1];
   const t = game.todayLedger;
   const nw = netWorth(game);
+  const V = victoryFor(game);
   const E = game.factions.EMPIRE;
   const A = game.factions.ALLIANCE;
   const under = (v: number, lim: number) => (v < lim ? 1 : Math.min(1, lim / Math.max(1, v)));
@@ -439,7 +440,7 @@ function Ledger({ game }: { game: GameState }) {
       icon: '💰',
       color: '#e8b04a',
       conds: [
-        { label: L('Čisté jmění', "Net worth"), v: nw / VICTORY.tycoonNetWorth, ok: nw >= VICTORY.tycoonNetWorth, text: `${fmt(nw)} / ${fmt(VICTORY.tycoonNetWorth)}` },
+        { label: L('Čisté jmění', "Net worth"), v: nw / V.tycoonNetWorth, ok: nw >= V.tycoonNetWorth, text: `${fmt(nw)} / ${fmt(V.tycoonNetWorth)}` },
         { label: L('Přežít válku', "Survive the war"), v: game.day / game.maxDays, ok: game.day >= game.maxDays, text: `${game.day} / ${game.maxDays}` },
       ],
     },
@@ -448,9 +449,9 @@ function Ledger({ game }: { game: GameState }) {
       icon: '🕊',
       color: '#3fd68f',
       conds: [
-        { label: L('Pokladna Impéria', "Empire treasury"), v: under(E.treasury, VICTORY.peaceTreasury), ok: E.treasury < VICTORY.peaceTreasury, text: `${fmt(E.treasury)} < ${VICTORY.peaceTreasury}`, c: CHART.EMPIRE },
-        { label: L('Pokladna Aliance', 'Alliance treasury'), v: under(A.treasury, VICTORY.peaceTreasury), ok: A.treasury < VICTORY.peaceTreasury, text: `${fmt(A.treasury)} < ${VICTORY.peaceTreasury}`, c: CHART.ALLIANCE },
-        { label: L('Fronta u mostu', 'Front at the bridge'), v: game.operation.nodeId === VICTORY.peaceNode ? 1 : 0, ok: game.operation.nodeId === VICTORY.peaceNode, text: game.operation.nodeId === VICTORY.peaceNode ? L('ano', 'yes') : L('ne', 'no') },
+        { label: L('Pokladna Impéria', "Empire treasury"), v: under(E.treasury, V.peaceTreasury), ok: E.treasury < V.peaceTreasury, text: `${fmt(E.treasury)} < ${V.peaceTreasury}`, c: CHART.EMPIRE },
+        { label: L('Pokladna Aliance', 'Alliance treasury'), v: under(A.treasury, V.peaceTreasury), ok: A.treasury < V.peaceTreasury, text: `${fmt(A.treasury)} < ${V.peaceTreasury}`, c: CHART.ALLIANCE },
+        { label: L('Fronta u mostu', 'Front at the bridge'), v: game.operation.nodeId === V.peaceNode ? 1 : 0, ok: game.operation.nodeId === V.peaceNode, text: game.operation.nodeId === V.peaceNode ? L('ano', 'yes') : L('ne', 'no') },
       ],
     },
     {
@@ -458,9 +459,9 @@ function Ledger({ game }: { game: GameState }) {
       icon: '🎭',
       color: '#c08cff',
       conds: [
-        { label: L('Důvěra Impéria', "Empire trust"), v: E.trust / VICTORY.shadowTrust, ok: E.trust >= VICTORY.shadowTrust, text: `${Math.round(E.trust)} / ${VICTORY.shadowTrust}`, c: CHART.EMPIRE },
-        { label: L('Důvěra Aliance', "Alliance trust"), v: A.trust / VICTORY.shadowTrust, ok: A.trust >= VICTORY.shadowTrust, text: `${Math.round(A.trust)} / ${VICTORY.shadowTrust}`, c: CHART.ALLIANCE },
-        { label: L('Dluhopisy', "Bonds"), v: totalBonds(game) / VICTORY.shadowBonds, ok: totalBonds(game) >= VICTORY.shadowBonds, text: `${fmt(totalBonds(game))} / ${fmt(VICTORY.shadowBonds)}` },
+        { label: L('Důvěra Impéria', "Empire trust"), v: E.trust / V.shadowTrust, ok: E.trust >= V.shadowTrust, text: `${Math.round(E.trust)} / ${V.shadowTrust}`, c: CHART.EMPIRE },
+        { label: L('Důvěra Aliance', "Alliance trust"), v: A.trust / V.shadowTrust, ok: A.trust >= V.shadowTrust, text: `${Math.round(A.trust)} / ${V.shadowTrust}`, c: CHART.ALLIANCE },
+        { label: L('Dluhopisy', "Bonds"), v: totalBonds(game) / V.shadowBonds, ok: totalBonds(game) >= V.shadowBonds, text: `${fmt(totalBonds(game))} / ${fmt(V.shadowBonds)}` },
       ],
     },
   ];

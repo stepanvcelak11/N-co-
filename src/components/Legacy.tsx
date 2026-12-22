@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { FACTION_INFO } from '../engine/campaign';
 import { dayPreview, endingProgress, grudgeLeft, type Deed } from '../engine/legacy';
-import { bondValue, dailyWages, netWorth, VICTORY } from '../engine/simulation';
+import { bondValue, dailyWages, netWorth, victoryFor } from '../engine/simulation';
 import type { Faction, GameState } from '../engine/types';
 import { readAch } from '../store/meta';
 import { STATUS } from '../theme';
@@ -53,7 +53,7 @@ export function DeedLetters({ game }: { game: GameState }) {
 
 /** Progress bars toward every ending. */
 export function EndingPaths({ game }: { game: GameState }) {
-  const goals = endingProgress(game, netWorth(game), bondValue(game), { tycoon: VICTORY.tycoonNetWorth, shadowTrust: VICTORY.shadowTrust, shadowBonds: VICTORY.shadowBonds, peaceTreasury: VICTORY.peaceTreasury, peaceNode: VICTORY.peaceNode });
+  const goals = endingProgress(game, netWorth(game), bondValue(game), (() => { const V = victoryFor(game); return { tycoon: V.tycoonNetWorth, shadowTrust: V.shadowTrust, shadowBonds: V.shadowBonds, peaceTreasury: V.peaceTreasury, peaceNode: V.peaceNode }; })());
   const best = goals.reduce((a, b) => (b.pct > a.pct ? b : a), goals[0]);
   return (
     <ul className="space-y-1" data-ending-paths>

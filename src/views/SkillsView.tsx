@@ -7,6 +7,7 @@ import { Ring } from '../art/charts';
 import { chooseFocus, chooseSide, startSkill } from '../engine/simulation';
 import {
   MAX_FOCUS,
+  OPEN_COST,
   PATHS,
   PATH_UNLOCKS,
   PATH_WHERE,
@@ -231,9 +232,15 @@ function PathSlots({ game, onJump }: { game: GameState; onJump: (p: PathId) => v
   const slotsArr: { p: PathId | null; label: string; kind: 'main' | 'side' }[] = [
     { p: sk.focus[0] ?? 'ARMS', label: L('základ', 'base'), kind: 'main' },
     { p: sk.focus[1] ?? null, label: L('2. cesta · zdarma', '2nd path · free'), kind: 'main' },
-    { p: sk.focus[2] ?? null, label: focusNeed(game) > 0 && sk.focus.length === 2 ? L(`3. cesta · po ${focusNeed(game)} uzl.`, `3rd path · ${focusNeed(game)} more nodes`) : L('3. cesta · 500 zl.', '3rd path · 500 g'), kind: 'main' },
+    { p: sk.focus[2] ?? null, label: focusNeed(game) > 0 && sk.focus.length === 2 ? L(`3. cesta · po ${focusNeed(game)} uzl.`, `3rd path · ${focusNeed(game)} more nodes`) : L(`3. cesta · ${fmt(OPEN_COST[2])} zl.`, `3rd path · ${fmt(OPEN_COST[2])} g`), kind: 'main' },
     { p: sk.side ?? null, label: sk.focus.length < 2 ? L('vedlejší · po 2. cestě', 'side · after 2nd path') : L(`vedlejší · ${SIDE_COST} zl.`, `side · ${SIDE_COST} g`), kind: 'side' },
   ];
+  if (game.endless || sk.focus[3])
+    slotsArr.push({
+      p: sk.focus[3] ?? null,
+      label: sk.focus.length < 3 ? L('∞ 4. cesta · po 3. cestě', '∞ 4th path · after the 3rd') : focusNeed(game) > 0 ? L(`∞ 4. cesta · po ${focusNeed(game)} uzl.`, `∞ 4th path · ${focusNeed(game)} more nodes`) : L(`∞ 4. cesta · ${fmt(OPEN_COST[3])} zl.`, `∞ 4th path · ${fmt(OPEN_COST[3])} g`),
+      kind: 'main',
+    });
   return (
     <div data-path-slots className="flex shrink-0 flex-wrap items-stretch gap-1.5">
       {slotsArr.map((sl, i) => {
@@ -593,14 +600,15 @@ function Detail({ id, game, onClose }: { id: SkillId | null; game: GameState; on
           <Rule
             icon="🔒"
             text={L(
-              `Každá válka je jiná: hrát smíte jen styly otevřených cest. Zbrojíř je otevřený vždy, k němu si otevřete 2 hlavní cesty (druhá zdarma, třetí za 500 zl. po 3 uzlech) a 1 vedlejší (${SIDE_COST} zl.) — z ní máte jen styl hry a kořen, nevylepšuje se.`,
-              `Every war is different: you may only play the styles of open paths. The Armourer is always open; add 2 main paths (the 2nd free, the 3rd for 500 g after 3 nodes) and 1 side path (${SIDE_COST} g) — it gives only its play style and root, it does not grow.`,
+              `Každá válka je jiná: hrát smíte jen styly otevřených cest. Zbrojíř je otevřený vždy, k němu si otevřete 2 hlavní cesty (druhá zdarma, třetí za ${fmt(OPEN_COST[2])} zl. po 3 uzlech) a 1 vedlejší (${SIDE_COST} zl.) — z ní máte jen styl hry a kořen, nevylepšuje se.`,
+              `Every war is different: you may only play the styles of open paths. The Armourer is always open; add 2 main paths (the 2nd free, the 3rd for ${fmt(OPEN_COST[2])} g after 3 nodes) and 1 side path (${SIDE_COST} g) — it gives only its play style and root, it does not grow.`,
             )}
           />
         )}
+        {isGated(game) && game.endless && <Rule icon="∞" text={L(`Nekonečná válka: můžete otevřít ještě jednu, 4. hlavní cestu (${fmt(OPEN_COST[3])} zl. po 6 naučených uzlech).`, `Endless war: you may open one more, a 4th main path (${fmt(OPEN_COST[3])} g after 6 learned nodes).`)} />}
         {!isGated(game) && <Rule icon="★" text={L(`Zaměření (až ${MAX_FOCUS}): kořen cesty hned, její uzly o 35 % levnější a o den rychlejší, +1 učební místo. Druhé se otevře po 3 naučených uzlech, třetí po 6.`, `Focus (up to ${MAX_FOCUS}): the path's root at once, its nodes 35 % cheaper and a day faster, +1 learning slot. The 2nd opens after 3 learned nodes, the 3rd after 6.`)} />}
         <Rule icon="↗" text={L('Každý naučený uzel zdraží další o 5 % — specializace se vyplácí víc než sbírání všeho.', 'Every node you learn makes the next 5 % dearer — specialising pays more than collecting everything.')} />
-        <Rule icon="●" text={L('Každý uzel stojí bod (vrchol 2). Nový bod přibude každý druhý den — za válku otevřete asi třetinu stromu.', 'Every node costs a point (capstone 2). A new point comes every other day — a war opens about a third of the tree.')} />
+        <Rule icon="●" text={L('Každý uzel stojí bod (vrchol 2). Za každé 3 dny přibudou 2 body — za 25 dní zhruba polovinu otevřených cest.', 'Every node costs a point (capstone 2). Every 3 days bring 2 points — in 25 days about half of your open paths.')} />
         <Rule icon="⑂" text={L('Každá cesta se větví jinak. Uzel se otevře, až umíte všechny uzly, ze kterých k němu vede čára.', 'Every path branches differently. A node opens once you know every node a line leads to it from.')} />
         <Rule icon="🔍" text={L('Kolečkem nebo dvěma prsty přibližujte, tažením posouvejte. Při přiblížení uvidíte jména uzlů.', 'Zoom with the wheel or two fingers, drag to pan. Zoomed in you see node names.')} />
         <Rule icon="⧗" text={L('Učení stojí zlato a dny; odpočet běží každou noc.', 'Learning costs gold and days; the countdown runs every night.')} />
@@ -811,8 +819,8 @@ export function SkillsView() {
         <span className="font-display text-base text-brass tab:text-lg">{L('Strom dovedností', 'Skill tree')}</span>
         <InfoTip>
           {L(
-            'Jeden velký strom: uprostřed vaše dílna, z ní vyrůstá osm cest, každá se větví jinak. Zvolte si až tři zaměření — můžete stavět víc stylů najednou. Body dovedností přibývají každý druhý den, takže za celou válku otevřete zhruba třetinu stromu: vybírejte, co se vám hodí.',
-            'One big tree: your workshop in the middle, eight paths growing out of it, each branching differently. Pick up to three focuses — you can build several styles at once. Skill points come every other day, so a whole war opens about a third of the tree: choose what suits you.',
+            'Jeden velký strom: uprostřed vaše dílna, z ní vyrůstá osm cest, každá se větví jinak. Zvolte si až tři zaměření — můžete stavět víc stylů najednou. Body dovedností přibývají (2 za každé 3 dny), takže za válku otevřete jen část stromu: vybírejte, co se vám hodí.',
+            'One big tree: your workshop in the middle, eight paths growing out of it, each branching differently. Pick up to three focuses — you can build several styles at once. Skill points keep coming (2 every 3 days), so a war opens only part of the tree: choose what suits you.',
           )}
         </InfoTip>
         <button

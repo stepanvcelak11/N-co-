@@ -151,15 +151,30 @@ export function mutRecordWorth(s: GameState, worth: number): void {
 // ---------------------------------------------------------------- endings
 
 export const NEW_ENDINGS = {
-  heroDeeds: 4,
+  heroDeeds: 3,
   /** The other side may owe you at most this many victories: a hero picks a side. */
   heroOther: 1,
   heroTrust: 65,
-  puppetDeeds: 3,
+  puppetDeeds: 2,
   puppetSuspicion: 50,
   baronLevels: 10,
-  baronWorth: 19000,
+  baronWorth: 10000,
 };
+
+/** Endless war (to day 100) asks for more before it crowns you. */
+export const ENDLESS_ENDINGS: typeof NEW_ENDINGS = {
+  heroDeeds: 8,
+  heroOther: 3,
+  heroTrust: 65,
+  puppetDeeds: 6,
+  puppetSuspicion: 50,
+  baronLevels: 15,
+  baronWorth: 30000,
+};
+
+export function endingsFor(s: Pick<GameState, 'endless'>): typeof NEW_ENDINGS {
+  return s.endless ? ENDLESS_ENDINGS : NEW_ENDINGS;
+}
 
 export function totalSiteLevels(s: GameState): number {
   return RESOURCES.reduce((a, r) => a + siteLevel(s, r), 0);
@@ -193,14 +208,15 @@ export function endingProgress(s: GameState, worth: number, bonds: number, v: { 
   const sd = deedCount(s, 'SECRET');
   const lv = totalSiteLevels(s);
   const maxSusp = Math.max(E.suspicion, A.suspicion);
+  const NE = endingsFor(s);
   const peaceT = clamp01((2 * v.peaceTreasury) / Math.max(v.peaceTreasury, E.treasury + A.treasury));
   return [
     { id: 'TYCOON', icon: '💰', title: L('Válečný magnát', 'War Magnate'), pct: clamp01(worth / v.tycoon), hint: L(`jmění ${Math.round(worth / 1000)}k / ${v.tycoon / 1000}k zl. na konci války`, `net worth ${Math.round(worth / 1000)}k / ${v.tycoon / 1000}k g at the end of the war`), color: '#ffcc4d' },
     { id: 'SHADOW', icon: '👑', title: L('Stínový vládce', 'Shadow Ruler'), pct: Math.min(clamp01(E.trust / v.shadowTrust), clamp01(A.trust / v.shadowTrust), clamp01(bonds / v.shadowBonds)), hint: L(`důvěra ${Math.round(E.trust)} a ${Math.round(A.trust)} / ${v.shadowTrust}, dluhopisy ${Math.round(bonds / 1000)}k / ${v.shadowBonds / 1000}k`, `trust ${Math.round(E.trust)} and ${Math.round(A.trust)} / ${v.shadowTrust}, bonds ${Math.round(bonds / 1000)}k / ${v.shadowBonds / 1000}k`), color: '#c08cff' },
     { id: 'PEACE', icon: '🕊', title: L('Architekt míru', 'Architect of Peace'), pct: peaceT * (s.operation.nodeId === v.peaceNode ? 1 : 0.6), hint: L(`obě pokladny pod ${v.peaceTreasury} zl. a fronta na Kamenném mostě`, `both treasuries below ${v.peaceTreasury} g with the front at the Stone Bridge`), color: '#7fd1c6' },
-    { id: 'HERO', icon: '🎖', title: L('Kovář vítězství', 'Smith of Victory'), pct: Math.min(clamp01(hd / NEW_ENDINGS.heroDeeds), clamp01(s.factions[hero].trust / NEW_ENDINGS.heroTrust), deedCount(s, 'HERO', enemyOf(hero)) > NEW_ENDINGS.heroOther ? 0.5 : 1), hint: L(`${hd}/${NEW_ENDINGS.heroDeeds} bitev rozhodnutých vaším poctivým zbožím pro ${FACTION_INFO[hero].short} (pro druhou stranu nejvýš ${NEW_ENDINGS.heroOther}), důvěra ${NEW_ENDINGS.heroTrust}+`, `${hd}/${NEW_ENDINGS.heroDeeds} battles decided by your honest goods for ${FACTION_INFO[hero].short} (at most ${NEW_ENDINGS.heroOther} for the other side), trust ${NEW_ENDINGS.heroTrust}+`), color: '#e8b04a' },
-    { id: 'PUPPETEER', icon: '🕯', title: L('Loutkář', 'Puppeteer'), pct: Math.min(clamp01(sd / NEW_ENDINGS.puppetDeeds), maxSusp < NEW_ENDINGS.puppetSuspicion ? 1 : 0.5), hint: L(`${sd}/${NEW_ENDINGS.puppetDeeds} bitev tajně rozhodnutých vadným zbožím, podezření pod ${NEW_ENDINGS.puppetSuspicion}`, `${sd}/${NEW_ENDINGS.puppetDeeds} battles secretly decided by faulty goods, suspicion below ${NEW_ENDINGS.puppetSuspicion}`), color: '#ff7ab8' },
-    { id: 'BARON', icon: '⛏', title: L('Železný baron', 'Iron Baron'), pct: Math.min(clamp01(lv / NEW_ENDINGS.baronLevels), clamp01(worth / NEW_ENDINGS.baronWorth)), hint: L(`${lv}/${NEW_ENDINGS.baronLevels} úrovní vlastních zdrojů a jmění ${NEW_ENDINGS.baronWorth / 1000}k`, `${lv}/${NEW_ENDINGS.baronLevels} levels of own sites and ${NEW_ENDINGS.baronWorth / 1000}k net worth`), color: '#d9a066' },
+    { id: 'HERO', icon: '🎖', title: L('Kovář vítězství', 'Smith of Victory'), pct: Math.min(clamp01(hd / NE.heroDeeds), clamp01(s.factions[hero].trust / NE.heroTrust), deedCount(s, 'HERO', enemyOf(hero)) > NE.heroOther ? 0.5 : 1), hint: L(`${hd}/${NE.heroDeeds} bitev rozhodnutých vaším poctivým zbožím pro ${FACTION_INFO[hero].short} (pro druhou stranu nejvýš ${NE.heroOther}), důvěra ${NE.heroTrust}+`, `${hd}/${NE.heroDeeds} battles decided by your honest goods for ${FACTION_INFO[hero].short} (at most ${NE.heroOther} for the other side), trust ${NE.heroTrust}+`), color: '#e8b04a' },
+    { id: 'PUPPETEER', icon: '🕯', title: L('Loutkář', 'Puppeteer'), pct: Math.min(clamp01(sd / NE.puppetDeeds), maxSusp < NE.puppetSuspicion ? 1 : 0.5), hint: L(`${sd}/${NE.puppetDeeds} bitev tajně rozhodnutých vadným zbožím, podezření pod ${NE.puppetSuspicion}`, `${sd}/${NE.puppetDeeds} battles secretly decided by faulty goods, suspicion below ${NE.puppetSuspicion}`), color: '#ff7ab8' },
+    { id: 'BARON', icon: '⛏', title: L('Železný baron', 'Iron Baron'), pct: Math.min(clamp01(lv / NE.baronLevels), clamp01(worth / NE.baronWorth)), hint: L(`${lv}/${NE.baronLevels} úrovní vlastních zdrojů a jmění ${NE.baronWorth / 1000}k`, `${lv}/${NE.baronLevels} levels of own sites and ${NE.baronWorth / 1000}k net worth`), color: '#d9a066' },
   ];
 }
 
@@ -253,11 +269,17 @@ export const CRISIS_CHOICE_TEXT = (): Record<number, string> => ({
 
 /** Day of this war's crisis (deterministic from the seed; no RNG draw). */
 export function crisisDay(s: GameState): number {
-  if (s.tutorial || s.maxDays < 30) return -1;
-  return 17 + (s.seed % 9);
+  if (s.tutorial || s.maxDays < 20) return -1;
+  return 10 + (s.seed % 7);
+}
+/** The endless war brings a second crisis, of another kind, 40 days after the first. */
+export function isCrisisDay(s: GameState): boolean {
+  const d = crisisDay(s);
+  return d > 0 && (s.day === d || (!!s.endless && s.day === d + 40));
 }
 export function crisisKind(s: GameState): 'SIEGE' | 'STRIKE' | 'PLAGUE' {
-  return (['SIEGE', 'STRIKE', 'PLAGUE'] as const)[Math.floor(s.seed / 9) % 3];
+  const second = s.endless && s.day > crisisDay(s) + 20 ? 1 : 0;
+  return (['SIEGE', 'STRIKE', 'PLAGUE'] as const)[(Math.floor(s.seed / 9) + second) % 3];
 }
 
 // ---------------------------------------------------------------- tomorrow
@@ -297,7 +319,7 @@ export function dayPreview(s: GameState, wages: number): PreviewLine[] {
     if (op.regroupDays > 0) out.push({ icon: '⛺', text: L(`Armády se přeskupují (${nodes(s)[op.nodeId].name}).`, `The armies regroup (${nodes(s)[op.nodeId].name}).`), tone: 'neutral' });
     else out.push({ icon: '⚔', text: L(`Bitva: ${FACTION_INFO[op.attacker].short} útočí na ${nodes(s)[op.nodeId].name}.`, `Battle: ${FACTION_INFO[op.attacker].short} attacks ${nodes(s)[op.nodeId].name}.`), tone: 'warn' });
   }
-  if (crisisDay(s) === s.day + 1) out.push({ icon: '🔥', text: L('Ve městě to vře. Zítra se něco stane.', 'The town is seething. Something will happen tomorrow.'), tone: 'warn' });
+  if (isCrisisDay({ ...s, day: s.day + 1 })) out.push({ icon: '🔥', text: L('Ve městě to vře. Zítra se něco stane.', 'The town is seething. Something will happen tomorrow.'), tone: 'warn' });
   if (s.day + 1 > s.maxDays) out.push({ icon: '⚑', text: L('Poslední den války!', 'The last day of the war!'), tone: 'warn' });
   return out;
 }

@@ -79,7 +79,7 @@ describe('ohlasy z fronty', () => {
 
   it('celá hra zapisuje jmění po dnech a ohlasy se objevují', () => {
     const s = playGame(77, HONEST);
-    expect(s.legacy!.worth.length).toBeGreaterThan(40);
+    expect(s.legacy!.worth.length).toBeGreaterThan(20);
     expect(s.legacy!.worth.every((v) => typeof v === 'number')).toBe(true);
   });
 });
@@ -88,7 +88,7 @@ describe('nové konce', () => {
   it('Kovář vítězství: dost bitev pro jednu stranu a její důvěra', () => {
     const s = fresh();
     s.day = s.maxDays + 1;
-    s.gold = 1000;
+    s.gold = 5000;
     s.factions.EMPIRE.trust = 80;
     s.legacy = { deeds: Array.from({ length: 4 }, (_, i) => ({ day: i + 1, f: 'EMPIRE' as const, kind: 'HERO' as const, text: '' })), worth: [] };
     checkEndings(s);
@@ -98,7 +98,7 @@ describe('nové konce', () => {
   it('Železný baron: hodně úrovní zdrojů a slušné jmění', () => {
     const s = fresh();
     s.day = s.maxDays + 1;
-    s.gold = 20000;
+    s.gold = 11000;
     s.sites = { iron: 4, coal: 3, wood: 3 };
     checkEndings(s);
     expect(s.ending).toBe('BARON');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSite, buyBonds, chooseFocus, chooseSide, createInitialState, sellToTown, startSkill, haggle } from '../simulation';
-import { OPEN_COST, SIDE_COST, pathOpen, skillState } from '../skills';
+import { buildSite, buyBonds, canGoEndless, checkEndings, chooseFocus, chooseSide, continueEndless, createInitialState, ENDING_INFO, sellToTown, startSkill, haggle } from '../simulation';
+import { nextFocusCost, OPEN_COST, SIDE_COST, SKILLS, pathOpen, skillState } from '../skills';
 
 const gated = () => {
   const s = createInitialState(4242, 'MASTER', { paths: true });
@@ -70,5 +70,67 @@ describe('cesty: každá válka hraje jen pár stylů', () => {
     expect(pathOpen(t, 'BANKER')).toBe(true);
     const o = createInitialState(1);
     expect(pathOpen(o, 'SMUGGLER')).toBe(true);
+  });
+});
+
+describe('25denní válka a nekonečná válka', () => {
+  const won = () => {
+    const s = createInitialState(11, 'MASTER', { paths: true });
+    s.day = s.maxDays + 1;
+    s.gold = 6000;
+    checkEndings(s);
+    return s;
+  };
+  it('normální válka trvá 25 dní a přežití je vítězství', () => {
+    const s = won();
+    expect(s.maxDays).toBe(25);
+    expect(s.ending).toBe('SURVIVOR');
+    expect(ENDING_INFO.SURVIVOR.win).toBe(true);
+  });
+  it('kdo jen přežije s jměním pod počátečním kapitálem, zkrachuje', () => {
+    const s = createInitialState(11, 'MASTER', { paths: true });
+    s.day = s.maxDays + 1;
+    s.gold = 500;
+    checkEndings(s);
+    expect(s.ending).toBe('ABYSS_BANKRUPT');
+    expect(canGoEndless(s)).toBe(false);
+  });
+  it('po vítězství jde pokračovat do 100. dne a otevřít 4. hlavní cestu', () => {
+    const s = won();
+    expect(canGoEndless(s)).toBe(true);
+    const r = continueEndless(s);
+    expect(r.ok).toBe(true);
+    const e = r.state;
+    expect(e.ending).toBeNull();
+    expect(e.endless).toBe(true);
+    expect(e.warEnding).toBe('SURVIVOR');
+    expect(e.maxDays).toBe(100);
+    expect(canGoEndless(e)).toBe(false);
+    e.gold = 99999;
+    e.skills!.known = [...new Set([...e.skills!.known, ...SKILLS.filter((k) => k.path === 'ARMS').map((k) => k.id)])];
+    let g = e;
+    for (const p of ['MERCHANT', 'BANKER', 'INDUSTRY'] as const) {
+      const r2 = chooseFocus(g, p);
+      expect(r2.ok, r2.message).toBe(true);
+      g = r2.state;
+    }
+    expect(g.skills!.focus.length).toBe(4);
+    expect(chooseFocus(g, 'DIPLOMAT').ok).toBe(false);
+  });
+  it('v řádné válce jsou jen 3 hlavní cesty', () => {
+    let g = createInitialState(12, 'MASTER', { paths: true });
+    g.gold = 99999;
+    g.skills!.known = [...new Set([...g.skills!.known, ...SKILLS.filter((k) => k.path === 'ARMS').map((k) => k.id)])];
+    for (const p of ['MERCHANT', 'BANKER'] as const) g = chooseFocus(g, p).state;
+    expect(g.skills!.focus.length).toBe(3);
+    expect(nextFocusCost(g)).toBeNull();
+  });
+  it('na 100. den se znovu hodnotí konec, s přísnějším magnátem', () => {
+    const e = continueEndless(won()).state;
+    e.day = 101;
+    e.gold = 20000;
+    checkEndings(e);
+    expect(e.ending).toBe('SURVIVOR');
+    expect(e.endingText).toContain('100');
   });
 });

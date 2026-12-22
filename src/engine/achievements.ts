@@ -35,6 +35,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'HAGGLER', icon: '⚖', title: L('Kupec z Brodu', 'Ironford trader'), text: L('Uspějte i ve třetím, nejtěžším kole smlouvání.', 'Succeed even in the third, hardest round of haggling.'), live: true, check: (s) => (s.flags.haggleTriple ?? 0) > 0 },
   { id: 'SMUGGLER', icon: '🏴', title: L('Přítel pašeráků', 'Friend of smugglers'), text: L('Doplňte 3 zakázky zbožím od pašeráků.', 'Fill 3 orders with smuggled goods.'), live: true, check: (s) => (s.flags.smuggled ?? 0) >= 3 },
   { id: 'DAILY', icon: '☀', title: L('Výzva dne', 'Daily challenge'), text: L('Dohrajte výzvu dne.', 'Finish a daily challenge.'), check: (s) => !!s.ending && !!s.flags.dailyDate },
+  { id: 'ENDLESS', icon: '∞', title: L('Stoletá válka', 'The hundred-day war'), text: L('Přežijte nekonečnou válku až do 100. dne.', 'Survive the endless war to day 100.'), check: (s) => !!s.endless && !!s.ending && s.day > s.maxDays && !s.ending.startsWith('ABYSS') },
 ];
 
 /** Ids that this state unlocks now (not already in `have`). */

@@ -6,7 +6,7 @@ import { haptics } from '../audio/haptics';
 import { STAGE_INFO } from '../engine/catalog';
 import { FACTION_INFO, nodes } from '../engine/campaign';
 import { getEvent } from '../engine/events';
-import { ENDING_INFO, exportSave, netWorth, resolveEvent } from '../engine/simulation';
+import { canGoEndless, continueEndless, ENDING_INFO, ENDLESS_DAYS, exportSave, netWorth, resolveEvent } from '../engine/simulation';
 import { readHall, useGame } from '../store/gameStore';
 import { dayChecklist } from '../engine/advisor';
 import { DIFFICULTY } from '../engine/difficulty';
@@ -492,13 +492,28 @@ function EndingBody() {
   });
   const daily = game.flags.dailyDate;
   return (
-    <div className="safe-fixed fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-coal/95 p-3">
-      <div className="w-full max-w-3xl overflow-hidden wood rounded border-2 border-[#8a6a3a] shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#ee5f4c'}` }}>
+    <div className="safe-fixed fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-coal/95 p-3">
+      <div className="my-auto w-full max-w-3xl overflow-hidden wood rounded border-2 border-[#8a6a3a] shadow-2xl" style={{ borderTop: `3px solid ${info.win ? '#e8b04a' : '#ee5f4c'}` }}>
         <TownScene weather={game.weather} mood={info.win ? 'dawn' : 'fire'} height={110} />
         <div className="p-4 pt-1 tab:p-6 tab:pt-1">
         <div className="text-[10px] uppercase tracking-[0.3em] text-ash">{info.win ? L('Vítězství', "Victory") : L('Konec', "End")} · {dayN(Math.min(game.day, game.maxDays))}</div>
         <h1 className={cx('mt-1 font-display text-xl tab:text-3xl', info.win ? 'text-brass' : 'text-[#e07a6e]')}>{info.title}</h1>
         <p className="mt-2 font-display text-[13px] leading-relaxed text-parchment/90 tab:text-base">{game.endingText}</p>
+        {game.warEnding && (
+          <p className="mt-1 text-[11px] text-ash tab:text-[13px]">∞ {L('Nekonečná válka', 'Endless war')} · {L(`konec řádné války: ${ENDING_INFO[game.warEnding].title}`, `end of the regular war: ${ENDING_INFO[game.warEnding].title}`)}</p>
+        )}
+        {canGoEndless(game) && (
+          <div data-endless-offer className="mt-3 flex flex-wrap items-center gap-3 rounded border-2 border-brass/70 bg-brass/10 p-2.5">
+            <span className="text-3xl leading-none text-brass" aria-hidden>∞</span>
+            <div className="min-w-[12rem] flex-1 text-[12px] leading-snug text-parchment tab:text-[13px]">
+              <b className="font-display text-[14px] text-brass tab:text-base">{L('Válka nekončí — chcete pokračovat?', 'The war goes on — keep playing?')}</b>
+              <div>{L(`Nekonečná válka až do ${ENDLESS_DAYS}. dne. Vítězství máte zapsané; navíc otevřete ještě jednu cestu dovedností. Konce na ${ENDLESS_DAYS}. den chtějí víc.`, `An endless war until day ${ENDLESS_DAYS}. Your victory is recorded; you may open one more skill path. Endings on day ${ENDLESS_DAYS} ask for more.`)}</div>
+            </div>
+            <Btn variant="brass" onClick={() => useGame.getState().run(continueEndless, 'gong')}>
+              {L('∞ Pokračovat', '∞ Play on')}
+            </Btn>
+          </div>
+        )}
         {game.secretGoal && (
           <p className="mt-1 text-[11px] tab:text-[13px]" style={{ color: game.secretGoal.done ? '#e8b04a' : '#b9a882' }}>
             {game.secretGoal.done ? '✦' : '✧'} {L('Tajná zakázka', 'Secret commission')}: <b>{SECRET_INFO[game.secretGoal.id].title}</b> · {game.secretGoal.done ? L(`splněna, +${SECRET_REWARD} zl.`, `fulfilled, +${SECRET_REWARD} g`) : L('nesplněna', 'not fulfilled')}
@@ -900,7 +915,7 @@ const BRIEFING = [
   },
   {
     title: L('Cesty k vítězství', "Paths to victory"),
-    text: L('Magnát: 25 000 zl. jmění po 45 dnech. Architekt míru: vysajte obě pokladny pod 300 zl. s frontou na Kamenném mostě. Stínový vládce: důvěra ≥ 90 u obou a dluhopisy za 15 000 zl. A pokud vás odhalí obě strany najednou… připravte si sklad na poslední vzdor.', "Magnate: 25,000 g net worth after 45 days. Architect of peace: drain both treasuries below 300 g with the front at the Stone Bridge. Shadow ruler: trust ≥ 90 with both and bonds worth 15,000 g. And if both sides expose you at once… get your warehouse ready for a last stand."),
+    text: L('Přežijte 25 dní a vyhrajete. Magnát: 15 000 zl. jmění na konci války. Architekt míru: vysajte obě pokladny pod 300 zl. s frontou na Kamenném mostě. Stínový vládce: důvěra ≥ 90 u obou a dluhopisy za 9 000 zl. A pokud vás odhalí obě strany najednou… připravte si sklad na poslední vzdor.', "Survive 25 days and you win. Magnate: 15,000 g net worth at the end of the war. Architect of peace: drain both treasuries below 300 g with the front at the Stone Bridge. Shadow ruler: trust ≥ 90 with both and bonds worth 9,000 g. And if both sides expose you at once… get your warehouse ready for a last stand."),
     view: 'map' as const,
   },
 ];

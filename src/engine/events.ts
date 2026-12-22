@@ -7,7 +7,7 @@ import { generateMaster } from './economy';
 import { mutCreateIntel } from './espionage';
 import type { Faction, GameState, Resource } from './types';
 import { RESOURCES } from './types';
-import { crisisDay, crisisKind, legacy } from './legacy';
+import { crisisKind, isCrisisDay, legacy } from './legacy';
 import { L } from '../i18n';
 
 export interface EventOption {
@@ -754,7 +754,7 @@ EVENTS.push(
 
 // ---------------------------------------------------------------- the crisis
 // One per war (legacy.crisisDay): a hard choice where every option has a real price.
-const isCrisis = (k: 'SIEGE' | 'STRIKE' | 'PLAGUE') => (s: GameState) => s.day === crisisDay(s) && crisisKind(s) === k && !s.lastStand;
+const isCrisis = (k: 'SIEGE' | 'STRIKE' | 'PLAGUE') => (s: GameState) => isCrisisDay(s) && crisisKind(s) === k && !s.lastStand;
 const townRep = (s: GameState, v: number) => {
   if (s.town) s.town.rep = Math.max(0, Math.min(100, s.town.rep + v));
 };
