@@ -282,7 +282,6 @@ function PathSlots({ game, onJump }: { game: GameState; onJump: (p: PathId) => v
 }
 
 // Memoised: panning and zooming only move the wrapper, the 72 nodes are not re-rendered.
-const noop = () => {};
 
 const TreeWorld = memo(function TreeWorld({ game, sel, names, onPick }: { game: GameState; sel: SkillId | null; names: boolean; onPick: (id: SkillId) => void }) {
   const left = pointsLeft(game);
@@ -900,31 +899,6 @@ export function SkillsView() {
       {(sel || help) && (
         <div className="safe-bottom fixed inset-x-0 bottom-0 z-40 max-h-[calc(var(--app-h,100vh)*0.58)] overflow-y-auto rounded-t-lg border-t-2 border-brass bg-[#1a1009] p-2 shadow-2xl tab:hidden">
           <Detail id={sel} game={game} onClose={close} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Non-interactive thumbnail of the whole tree (Management card). */
-export function SkillTreeMini({ game }: { game: GameState }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const upd = () => setSize({ w: el.clientWidth, h: el.clientHeight });
-    upd();
-    const ro = new ResizeObserver(upd);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const s = Math.min(size.w, size.h) / (WORLD * 0.96);
-  return (
-    <div ref={box} className="pointer-events-none relative min-h-[140px] flex-1 overflow-hidden" aria-hidden>
-      {s > 0 && (
-        <div className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${(size.w - WORLD * s) / 2}px, ${(size.h - WORLD * s) / 2}px) scale(${s})` }}>
-          <TreeWorld game={game} sel={null} names={false} onPick={noop} />
         </div>
       )}
     </div>

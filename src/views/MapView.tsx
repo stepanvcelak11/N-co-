@@ -98,7 +98,7 @@ export function MapView() {
                   ['node', `📍 ${wide ? SHORT[sel.tpl ?? sel.id] ?? sel.name : sel.name}`],
                 ] as const
               ).map(([id, label]) => (
-                <button key={id} type="button" onClick={() => setTab(id)} className={cx('rounded px-1.5 py-0.5 uppercase tracking-[0.1em]', tab === id ? 'bg-black/30 text-parchment' : 'opacity-60 hover:opacity-100')}>
+                <button key={id} type="button" onClick={() => setTab(id)} className={cx('whitespace-nowrap rounded px-1.5 py-0.5 uppercase tracking-[0.06em]', tab === id ? 'bg-black/30 text-parchment' : 'opacity-60 hover:opacity-100')}>
                   {label}
                 </button>
               ))}
@@ -106,7 +106,7 @@ export function MapView() {
           }
           right={
             tab === 'news' && reports.length > 0 ? (
-              <span className="flex items-center gap-1 text-[10px] text-ash">
+              <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[10px] text-ash">
                 <button type="button" className="px-1.5 py-1 hover:text-brass disabled:opacity-30" disabled={reportIdx >= reports.length - 1} onClick={() => setReportIdx(reportIdx + 1)}>
                   ◀
                 </button>

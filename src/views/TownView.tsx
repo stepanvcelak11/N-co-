@@ -15,7 +15,7 @@ import { useGame } from '../store/gameStore';
 import { ItemIcon, ResourceIcon } from '../art/icons';
 import { Btn, Empty, InfoTip, Panel, Pill, cx, fmt } from '../components/ui';
 import { TownCard, TownSellButtons } from '../components/TownMarket';
-import { Boarded, isLocked } from '../components/PathLock';
+import { Boarded, isLocked, WoodCover } from '../components/PathLock';
 import { BetCard } from '../components/BetCard';
 import { RESOURCE_COLOR, STATUS, WORKSHOP_COLOR } from '../theme';
 import { L, GOLD, days } from '../i18n';
@@ -204,25 +204,59 @@ function SitesPanel({ game }: { game: GameState }) {
   );
 }
 
+/** Neither town path is open: a quiet street of shuttered stalls instead of two walls of planks. */
+function ClosedTown({ game }: { game: GameState }) {
+  const setView = useGame((s) => s.setView);
+  return (
+    <div className="flex h-full min-h-0 items-center justify-center overflow-y-auto p-2 tab:p-4">
+      <div className="w-full max-w-[720px] space-y-2.5 tab:space-y-4">
+        <div className="text-center">
+          <h2 className="font-display text-lg text-brass tab:text-2xl">{L('Město má zatím zavřeno', 'The town is still shuttered')}</h2>
+          <p className="mx-auto mt-1 max-w-[520px] text-[12px] leading-snug text-parchment/75 tab:text-sm">
+            {L('Prodej měšťanům a vlastní zdroje surovin otevřou cesty ve stromu dovedností.', 'Selling to townsfolk and your own material sites open with paths in the skill tree.')}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 tab:gap-3">
+          <WoodCover path="MERCHANT" title={L('Městský trh', 'Town market')} minH={130} />
+          <WoodCover path="INDUSTRY" title={L('Vlastní zdroje', 'Own sites')} minH={130} />
+        </div>
+        {!isLocked(game, 'BANKER') && (
+          <div className="wood rounded border border-[#8a6a3a] p-1.5">
+            <BetCard game={game} />
+          </div>
+        )}
+        <div className="text-center">
+          <button type="button" className="btn-ghost min-h-[40px] rounded-md px-3 text-[12px] tab:text-sm" onClick={() => setView('skills')}>
+            {L('Otevřít strom dovedností ›', 'Open the skill tree ›')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TownView() {
   const game = useGame((s) => s.game);
+  const noMarket = isLocked(game, 'MERCHANT');
+  const noSites = isLocked(game, 'INDUSTRY');
+  if (noMarket && noSites) return <ClosedTown game={game} />;
   return (
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 p-1.5 tab:gap-2 tab:p-2">
       <div className="flex min-h-0 flex-col gap-1.5 tab:gap-2">
-        <Boarded path="MERCHANT" game={game} title={L('Městský trh', 'Town market')} className="min-h-0 flex-1">
+        <Boarded path="MERCHANT" game={game} title={L('Městský trh', 'Town market')} className={noMarket ? 'shrink-0' : 'min-h-0 flex-1'} minH={140}>
           <TownMarketPanel game={game} />
         </Boarded>
         {!isLocked(game, 'BANKER') && (
-          <Boarded path="BANKER" game={game} title={L('Sázková kancelář', 'Bookmaker')}>
-            <div className="wood shrink-0 rounded border border-[#8a6a3a] p-1.5">
-              <BetCard game={game} />
-            </div>
-          </Boarded>
+          <div className="wood shrink-0 rounded border border-[#8a6a3a] p-1.5">
+            <BetCard game={game} />
+          </div>
         )}
       </div>
-      <Boarded path="INDUSTRY" game={game} title={L('Vlastní doly, milíře a pily', 'Own mines, kilns and sawmills')} className="min-h-0">
-        <SitesPanel game={game} />
-      </Boarded>
+      <div className="flex min-h-0 flex-col">
+        <Boarded path="INDUSTRY" game={game} title={L('Vlastní doly, milíře a pily', 'Own mines, kilns and sawmills')} className={noSites ? 'shrink-0' : 'min-h-0 flex-1'} minH={140}>
+          <SitesPanel game={game} />
+        </Boarded>
+      </div>
     </div>
   );
 }

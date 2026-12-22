@@ -1,5 +1,4 @@
-import { PATH_BY_ID, SKILL_BY_ID, pointsLeft } from '../engine/skills';
-import { SkillTreeMini } from './SkillsView';
+import { PATH_BY_ID, SKILL_BY_ID, pathSteps, pointsLeft } from '../engine/skills';
 import { diff } from '../engine/difficulty';
 import { useState } from 'react';
 import { RESOURCE_INFO } from '../engine/catalog';
@@ -306,21 +305,37 @@ function Staff({ game }: { game: GameState }) {
         tabIndex={0}
         onClick={() => setView('skills')}
         onKeyDown={(e) => e.key === 'Enter' && setView('skills')}
-        className="flex min-h-0 flex-1 cursor-pointer flex-col justify-center gap-1 overflow-hidden rounded border p-2 text-left hover:brightness-110"
-        style={{ borderColor: `${focus?.color ?? '#f27ad0'}88`, background: `${focus?.color ?? '#f27ad0'}14` }}
+        className="flex shrink-0 cursor-pointer flex-col gap-1.5 rounded border p-2 text-left hover:brightness-110"
+        style={{ borderColor: `${focus?.color ?? '#f27ad0'}66`, background: `${focus?.color ?? '#f27ad0'}10` }}
       >
-        <span className="font-display text-sm" style={{ color: focus?.color ?? '#f27ad0' }}>
-          {focus ? sk!.focus.map((f) => PATH_BY_ID[f].icon + ' ' + PATH_BY_ID[f].name).join(' · ') : L('★ Zatím bez zaměření', '★ No focus yet')}
-        </span>
-        <span className="text-[11px] text-ash">
-          {L('Volné body', 'Free points')}: <b className="text-brass">{pointsLeft(game)}</b>
-        </span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display text-sm text-parchment">{L('Cesty dovedností', 'Skill paths')}</span>
+          <span className="text-[11px] text-ash">
+            {L('Volné body', 'Free points')}: <b className="text-brass">{pointsLeft(game)}</b>
+          </span>
+        </div>
+        {focus ? (
+          <div className="flex flex-wrap gap-1">
+            {[...sk!.focus, ...(sk!.side ? [sk!.side] : [])].map((f) => {
+              const p = PATH_BY_ID[f];
+              const side = sk!.side === f;
+              return (
+                <span key={f} className="flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px]" style={{ borderColor: `${p.color}88`, color: p.color, background: `${p.color}18`, borderStyle: side ? 'dashed' : 'solid' }}>
+                  <span aria-hidden>{p.icon}</span>
+                  {p.name}
+                  {!side && <span className="font-mono text-[10px] text-parchment/70">{pathSteps(game, f)}/9</span>}
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <span className="text-[11px] text-ash">{L('★ Zatím bez zaměření', '★ No focus yet')}</span>
+        )}
         {sk?.training.map((t) => (
           <span key={t.id} className="text-[11px]" style={{ color: STATUS.info }}>
             ⧗ {L('Učíte se', 'Learning')}: {SKILL_BY_ID[t.id].name} · {t.daysLeft} {L('d', 'd')}
           </span>
         ))}
-        <SkillTreeMini game={game} />
         <span className="text-[11px] text-ash">{L('Otevřít Strom dovedností ›', 'Open the Skill tree ›')}</span>
       </div>
     </div>

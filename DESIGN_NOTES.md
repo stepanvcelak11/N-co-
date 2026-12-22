@@ -656,7 +656,21 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
   - V nekonečné válce boti hlavní město často neuhlídají, takže 100 dní je opravdová výzva.
 - **Oprava:** obrazovka konce na nízkém displeji (iPhone na šířku) byla vycentrovaná a její začátek nešlo odscrollovat. Nově `items-start` + `my-auto`.
 
-## 37. Nápady do budoucna
+## 37. Vizuální pročištění: úvodní obrazovka, Město, Správa (30. iterace)
+
+- **Úvodní obrazovka – jasná hierarchie místo šesti stejně velkých tlačítek:**
+  - jedno hlavní tlačítko (Pokračovat / Nekonečná válka / Nová válka);
+  - tři menší volby (Nová válka, Výzva dne, Zkušební hra);
+  - dole tichý řádek ikon: Síň slávy, Nastavení, 💾 hra do PC, CZ/EN.
+  - Pryč: horní lišta s duplicitním názvem, karta s tipem, velká karta „Hra do počítače“ a úvodní odstavec.
+  - Tlačítka se už neroztahují na výšku okna; panel je svisle vycentrovaný a velký podle obsahu (i panel Nové války).
+  - Řada osmi cest je menší a ztmavení pod ní se k pravému okraji ztrácí, takže nemá tvrdou hranu.
+- **Město:** když nejsou otevřené cesty Obchodník ani Průmyslník, místo dvou stěn prken na celou výšku je klidná výloha. Má nadpis „Město má zatím zavřeno“, dvě menší zabedněné cedule a tlačítko do stromu. Je-li zavřená jen jedna polovina, zabednění má pevnou výšku a neroztahuje se.
+- **Správa:** zmenšenina celého stromu (na mobilu nečitelná) je nahrazená kartou „Cesty dovedností“. Ukazuje štítky otevřených cest s postupem x/9, volné body a co se učíte.
+- **Mapa:** záložky a „den 22“ v hlášeních se už nelámou na dva řádky.
+- Na výšku (telefon i tablet) hra dál ukazuje výzvu k otočení: je navržená na šířku.
+
+## 38. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

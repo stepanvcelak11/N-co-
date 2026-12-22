@@ -12,7 +12,6 @@ import { AchievementWall } from './Legacy';
 import { fmt } from './ui';
 import { achProgress, dailyStreak, readDaily, todayKey } from '../store/meta';
 import { cx } from './ui';
-import { TIPS } from './tips';
 import { LangSwitch } from './LangSwitch';
 import { L, dayN } from '../i18n';
 import { UI_SCALES, setUiScale, uiScale } from '../uiScale';
@@ -28,17 +27,23 @@ function MenuButton({ children, sub, onClick, color, icon, big }: { children: Re
         sound.play('click');
         onClick();
       }}
-      className={cx('group flex w-full flex-1 items-center gap-2.5 rounded-md border px-2.5 text-left transition-colors hover:brightness-110 tab:gap-3', big ? 'min-h-[54px] py-2 tab:max-h-[130px] tab:min-h-[80px]' : 'min-h-[44px] py-1.5 tab:max-h-[100px] tab:min-h-[60px]')}
-      style={{ borderColor: `${color}88`, background: `linear-gradient(90deg, ${color}${big ? '3a' : '1e'}, #1a100800 85%), linear-gradient(180deg, #3a2814, #1e1309)`, boxShadow: `inset 4px 0 0 ${color}, inset 0 1px 0 rgba(255,230,180,.12), 0 3px 8px -4px #000` }}
+      className={cx('group flex w-full items-center gap-2.5 rounded-md border px-2.5 text-left transition-[filter,border-color] hover:brightness-110 tab:gap-3', big ? 'min-h-[52px] py-2 tab:min-h-[76px] tab:px-3.5' : 'min-h-[44px] py-1.5 tab:min-h-[56px]')}
+      style={{ borderColor: big ? `${color}aa` : `${color}40`, background: big ? `linear-gradient(90deg, ${color}40, ${color}10 70%), linear-gradient(180deg, #3a2814, #1e1309)` : 'linear-gradient(180deg, #2a1c0f, #1b1209)', boxShadow: big ? `inset 4px 0 0 ${color}, inset 0 1px 0 rgba(255,230,180,.14), 0 6px 16px -8px ${color}88` : `inset 3px 0 0 ${color}aa, 0 2px 6px -4px #000` }}
     >
-      <span className={cx('medal grid shrink-0 place-items-center', big ? 'h-10 w-10 text-xl tab:h-14 tab:w-14 tab:text-2xl' : 'h-8 w-8 text-base tab:h-11 tab:w-11 tab:text-lg')} style={{ ['--sc' as string]: color }} aria-hidden>
-        {icon}
-      </span>
+      {big ? (
+        <span className="medal grid h-10 w-10 shrink-0 place-items-center text-xl tab:h-14 tab:w-14 tab:text-2xl" style={{ ['--sc' as string]: color }} aria-hidden>
+          {icon}
+        </span>
+      ) : (
+        <span className="grid h-7 w-7 shrink-0 place-items-center text-base tab:h-9 tab:w-9 tab:text-xl" style={{ color }} aria-hidden>
+          {icon}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
-        <span className={cx('block font-display leading-tight', big ? 'text-base tab:text-xl' : 'text-sm tab:text-base')} style={{ color }}>
+        <span className={cx('block font-display leading-tight', big ? 'text-lg tab:text-2xl' : 'text-[15px] tab:text-lg')} style={{ color: big ? color : '#f3e3c3' }}>
           {children}
         </span>
-        {sub && <span className="block truncate text-[10px] leading-tight text-parchment/80 tab:text-[11px]">{sub}</span>}
+        {sub && <span className={cx('block truncate leading-tight', big ? 'text-[11px] text-parchment/85 tab:text-[13px]' : 'text-[10px] text-ash tab:text-xs')}>{sub}</span>}
       </span>
       <span className="shrink-0 text-lg opacity-50 transition-opacity group-hover:opacity-100" style={{ color }} aria-hidden>
         ›
@@ -157,18 +162,19 @@ function WarTable() {
           <p className="mt-1 font-display text-[13px] italic text-[#ffe2b0] drop-shadow-[0_2px_3px_#000] tab:mt-3 tab:text-xl">{L('Kujte zbraně oběma stranám. Nedovolte nikomu vyhrát.', 'Forge weapons for both sides. Let no one win.')}</p>
         </div>
       </div>
-      <div className="relative -mx-3 -mb-3 bg-gradient-to-t from-black/80 via-black/55 to-transparent px-3 pb-3 pt-8 tab:-mx-8 tab:-mb-8 tab:px-8 tab:pb-8">
-        <p className="mb-2 hidden max-w-[640px] text-[12px] leading-snug text-[#f3e3c3] drop-shadow-[0_1px_2px_#000] tab:block tab:text-sm">
-          {L('Vaše manufaktura v Železném Brodě živí obě armády. Válka nikdy nezačíná vyrovnaně, a když padne jedno hlavní město, padne i vaše neutralita.', 'Your manufactory in Ironford feeds both armies. The war never starts even, and if a capital falls, your neutrality falls with it.')}
-        </p>
-        <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d68a] drop-shadow-[0_1px_2px_#000]">{L('Osm cest, jak hrát', 'Eight ways to play')} <span className="normal-case tracking-normal font-normal text-parchment/80">· {L('každá válka jen 4: Zbrojíř + 2 hlavní + 1 vedlejší', 'each war only 4: Armourer + 2 main + 1 side')}</span></div>
-        <div className="grid grid-cols-8 gap-1.5 tab:gap-3">
+      <div className="relative -mx-3 -mb-3 px-3 pb-3 pt-6 tab:-mx-8 tab:-mb-8 tab:px-8 tab:pb-7">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent [mask-image:linear-gradient(90deg,#000_65%,transparent)]" aria-hidden />
+        <div className="mb-1.5 flex items-baseline gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f6d68a] drop-shadow-[0_1px_2px_#000] tab:mb-2.5 tab:text-[11px]">
+          {L('Osm cest, jak hrát', 'Eight ways to play')}
+          <span className="font-normal normal-case tracking-normal text-parchment/70">{L('· v každé válce 4', '· 4 in each war')}</span>
+        </div>
+        <div className="grid max-w-[760px] grid-cols-8 gap-1.5 tab:gap-2.5">
           {PATHS.map((p) => (
             <div key={p.id} className="flex flex-col items-center gap-1 text-center" title={`${p.name} — ${p.style}`}>
-              <span className="medal grid h-9 w-9 place-items-center text-base tab:h-14 tab:w-14 tab:text-2xl" style={{ ['--sc' as string]: p.color }} aria-hidden>
+              <span className="medal grid h-8 w-8 place-items-center text-sm tab:h-11 tab:w-11 tab:text-lg" style={{ ['--sc' as string]: p.color }} aria-hidden>
                 {p.icon}
               </span>
-              <span className="w-full truncate text-[9px] font-semibold drop-shadow-[0_1px_2px_#000] tab:text-[11px]" style={{ color: p.color }}>
+              <span className="w-full truncate text-[9px] font-semibold opacity-90 drop-shadow-[0_1px_2px_#000] tab:text-[11px]" style={{ color: p.color }}>
                 {p.name}
               </span>
             </div>
@@ -207,65 +213,64 @@ export function TitleScreen() {
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#120a1c]">
       <HeroScene />
-      <header className="relative flex shrink-0 items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 py-1.5 tab:px-4">
-        <span className="h-6 w-6 shrink-0">
-          <Emblem />
-        </span>
-        <span className="font-display text-sm text-brass tab:text-base">Balance of Iron</span>
-        <span className="hidden text-[11px] text-ash tab:inline">· {L('Manufaktura U Kovadliny, Železný Brod', 'The Anvil Manufactory, Ironford')}</span>
-        <LangSwitch className="ml-auto" />
-      </header>
       <div className="relative flex min-h-0 flex-1 items-stretch gap-2 p-2 tab:gap-4 tab:p-4">
         <div className="hidden min-w-0 flex-1 sm:block">
           <WarTable />
         </div>
 
-        <div className="flex min-h-0 w-full shrink-0 flex-col sm:w-[min(calc(var(--app-w,100vw)*0.46),380px)] tab:w-[420px]">
-          <div className="frame flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md p-2 tab:p-4" style={{ backgroundColor: '#1d130aee' }}>
+        <div className="flex min-h-0 w-full shrink-0 flex-col justify-center sm:w-[min(calc(var(--app-w,100vw)*0.46),380px)] tab:w-[420px]">
+          <div className="frame flex max-h-full min-h-0 flex-col overflow-y-auto rounded-md p-2 tab:p-4" style={{ backgroundColor: '#1d130ae6' }}>
             {panel === 'menu' && (
-              <div className="flex min-h-full flex-col gap-1.5 tab:gap-2">
-                <div className="flex items-center gap-2 sm:hidden">
-                  <span className="h-10 w-10 shrink-0">
+              <div className="my-auto flex flex-col gap-1.5 tab:gap-2.5" data-title-menu>
+                <div className="mb-1 flex items-center gap-2 sm:hidden">
+                  <span className="h-9 w-9 shrink-0">
                     <Emblem />
                   </span>
                   <span className="font-display text-xl text-brass">Balance of Iron</span>
                 </div>
-                {canContinue && (
+                {canContinue ? (
                   <MenuButton
                     big
                     color="#e8b04a"
                     icon="⚒"
                     onClick={() => setScreen('game')}
-                    sub={`${game.tutorial ? L('Zkušební hra', 'Trial game') : DIFFICULTY[game.difficulty].name} · ${L('den', 'day')} ${game.day}/${game.maxDays}${game.scenario ? ` · ${game.scenario.title}` : ''}`}
+                    sub={`${game.tutorial ? L('Zkušební hra', 'Trial game') : DIFFICULTY[game.difficulty].name} · ${L('den', 'day')} ${game.day}/${game.maxDays}${game.endless ? ' ∞' : ''}`}
                   >
                     {L('Pokračovat', 'Continue')}
                   </MenuButton>
-                )}
-                {canGoEndless(game) && (
-                  <MenuButton big color="#ffcc4d" icon="∞" onClick={() => setScreen('game')} sub={L(`Vyhráno: ${ENDING_INFO[game.ending!].title} · hrajte dál do ${ENDLESS_DAYS}. dne`, `Won: ${ENDING_INFO[game.ending!].title} · play on to day ${ENDLESS_DAYS}`)}>
+                ) : canGoEndless(game) ? (
+                  <MenuButton big color="#ffcc4d" icon="∞" onClick={() => setScreen('game')} sub={L(`${ENDING_INFO[game.ending!].title} · hrajte dál do ${ENDLESS_DAYS}. dne`, `${ENDING_INFO[game.ending!].title} · play on to day ${ENDLESS_DAYS}`)}>
                     {L('Nekonečná válka', 'Endless war')}
                   </MenuButton>
+                ) : (
+                  <MenuButton big color="#ff8f3a" icon="⚔" onClick={() => setPanel('new')} sub={L('Přežijte 25 dní a vyhrajte', 'Survive 25 days and win')}>
+                    {L('Nová válka', 'New war')}
+                  </MenuButton>
                 )}
-                <MenuButton big={!canContinue && !canGoEndless(game)} color="#ff8f3a" icon="⚔" onClick={() => setPanel('new')} sub={L('25 dní k vítězství · pak třeba nekonečná', '25 days to win · then endless if you like')}>
-                  {L('Nová válka', 'New war')}
-                </MenuButton>
-                <MenuButton color="#6fa8d6" icon="☀" onClick={() => newGame(undefined, 'MASTER', { daily: true })} sub={dailySub()}>
-                  {L('Výzva dne', 'Daily challenge')}
-                </MenuButton>
-                <MenuButton color="#46d690" icon="🧭" onClick={() => newGame(undefined, 'APPRENTICE', { tutorial: true })} sub={L(`${TRIAL_DAYS} dní s průvodcem${firstTime ? ' · doporučeno pro první hru' : ''}`, `${TRIAL_DAYS} days with a guide${firstTime ? ' · recommended for your first game' : ''}`)}>
-                  {L('Zkušební hra', 'Trial game')}
-                </MenuButton>
-                <MenuButton color="#c08cff" icon="🏆" onClick={() => setPanel('hall')} sub={L(`Dokončené války · úspěchy ${achProgress().got}/${achProgress().total}`, `Finished wars · achievements ${achProgress().got}/${achProgress().total}`)}>
-                  {L('Síň slávy', 'Hall of fame')}
-                </MenuButton>
-                <MenuButton color="#2fd4bf" icon="⚙" onClick={() => setPanel('settings')} sub={L('Jazyk, zvuk, hudba, efekty', 'Language, sound, music, effects')}>
-                  {L('Nastavení', 'Settings')}
-                </MenuButton>
-                <div className="pt-1">
-                  <TipCard />
-                  <PcCard />
+                <div className="mt-0.5 flex flex-col gap-1 tab:mt-1 tab:gap-1.5">
+                  {(canContinue || canGoEndless(game)) && (
+                    <MenuButton color="#ff8f3a" icon="⚔" onClick={() => setPanel('new')} sub={L('Přežijte 25 dní a vyhrajte', 'Survive 25 days and win')}>
+                      {L('Nová válka', 'New war')}
+                    </MenuButton>
+                  )}
+                  <MenuButton color="#6fa8d6" icon="☀" onClick={() => newGame(undefined, 'MASTER', { daily: true })} sub={dailySub()}>
+                    {L('Výzva dne', 'Daily challenge')}
+                  </MenuButton>
+                  <MenuButton color="#46d690" icon="🧭" onClick={() => newGame(undefined, 'APPRENTICE', { tutorial: true })} sub={L(`${TRIAL_DAYS} dní s průvodcem${firstTime ? ' · doporučeno napoprvé' : ''}`, `${TRIAL_DAYS} days with a guide${firstTime ? ' · best for a first game' : ''}`)}>
+                    {L('Zkušební hra', 'Trial game')}
+                  </MenuButton>
                 </div>
-                {game.ending && (
+                <div className="mt-1 flex min-w-0 items-center gap-1 border-t border-[#8a6a3a]/30 pt-2 tab:mt-2 tab:gap-1.5 tab:pt-3">
+                  <SmallButton icon="🏆" color="#c08cff" onClick={() => setPanel('hall')} title={L(`Síň slávy · úspěchy ${achProgress().got}/${achProgress().total}`, `Hall of fame · achievements ${achProgress().got}/${achProgress().total}`)}>
+                    {L('Síň slávy', 'Hall of fame')}
+                  </SmallButton>
+                  <SmallButton icon="⚙" color="#2fd4bf" onClick={() => setPanel('settings')} title={L('Jazyk, zvuk, hudba, efekty', 'Language, sound, music, effects')}>
+                    {L('Nastavení', 'Settings')}
+                  </SmallButton>
+                  <PcButton />
+                  <LangSwitch className="ml-auto shrink-0" />
+                </div>
+                {game.ending && !canGoEndless(game) && (
                   <p className="text-center text-[10px] text-ash">
                     {L('Poslední hra', 'Last game')}: {ENDING_INFO[game.ending].title}, {dayN(Math.min(game.day, game.maxDays))}
                   </p>
@@ -352,26 +357,22 @@ export function TitleScreen() {
   );
 }
 
-function TipCard() {
-  const [i, setI] = useState(() => Math.floor(Math.random() * TIPS.length));
-  const tip = TIPS[i % TIPS.length];
+/** Low-key footer action of the title menu: icon and a short label. */
+function SmallButton({ children, icon, color, onClick, title }: { children: React.ReactNode; icon: string; color: string; onClick: () => void; title?: string }) {
   return (
     <button
       type="button"
-      onClick={() => setI((x) => x + 1)}
-      className="flex w-full items-start gap-2 rounded border px-2 py-1.5 text-left"
-      style={{ borderColor: `${tip.color}55`, background: `${tip.color}10`, boxShadow: `inset 3px 0 0 ${tip.color}` }}
-      title={L('Další rada', 'Next tip')}
+      title={title}
+      onClick={() => {
+        sound.play('click');
+        onClick();
+      }}
+      className="flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-[12px] text-parchment/80 transition-colors hover:bg-white/5 hover:text-parchment tab:min-h-[44px] tab:px-2.5 tab:text-[13px]"
     >
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded text-sm" style={{ background: `${tip.color}26`, color: tip.color }} aria-hidden>
-        {tip.icon}
+      <span className="text-base tab:text-lg" style={{ color }} aria-hidden>
+        {icon}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-wider" style={{ color: tip.color }}>
-          {L('Rada', 'Tip')} · {(i % TIPS.length) + 1}/{TIPS.length} <span className="font-normal normal-case text-ash">— {L('klepněte pro další', 'tap for the next one')}</span>
-        </span>
-        <span className="block text-[11px] leading-snug text-parchment/90 tab:text-xs">{tip.text}</span>
-      </span>
+      <span className="hidden whitespace-nowrap lg:inline">{children}</span>
     </button>
   );
 }
@@ -382,7 +383,7 @@ interface InstallPrompt extends Event {
 
 /** Get the game onto a computer: install it as an app where the browser offers it,
  *  otherwise download one HTML file that plays offline from disk. */
-function PcCard() {
+function PcButton() {
   const [install, setInstall] = useState<InstallPrompt | null>(null);
   useEffect(() => {
     const on = (e: Event) => {
@@ -393,27 +394,22 @@ function PcCard() {
     return () => window.removeEventListener('beforeinstallprompt', on);
   }, []);
   if (location.protocol === 'file:') return null;
-  const color = '#c9a35a';
-  return (
-    <div className="flex w-full items-center gap-2 rounded border px-2 py-1.5" style={{ borderColor: `${color}55`, background: `${color}10`, boxShadow: `inset 3px 0 0 ${color}` }} data-pc>
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded text-sm" style={{ background: `${color}26`, color }} aria-hidden>
+  const cls = 'flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-[12px] text-parchment/80 transition-colors hover:bg-white/5 hover:text-parchment tab:min-h-[44px] tab:px-2.5 tab:text-[13px]';
+  const label = (
+    <>
+      <span className="text-base text-[#c9a35a] tab:text-lg" aria-hidden>
         💾
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>
-          {L('Hra do počítače', 'Game for your PC')}
-        </span>
-        <span className="block text-[11px] leading-snug text-parchment/80">{L('Jeden soubor, hraje se offline dvojklikem.', 'One file, plays offline with a double-click.')}</span>
-      </span>
-      {install && (
-        <button type="button" className="btn-ghost rounded px-2 py-1 text-[11px]" onClick={() => void install.prompt().then(() => setInstall(null))}>
-          {L('Nainstalovat', 'Install')}
-        </button>
-      )}
-      <a className="btn-brass rounded px-2 py-1 text-[11px] font-semibold" href="balance-of-iron.html" download="balance-of-iron.html" target="_blank" rel="noopener" data-pc-download>
-        {L('Stáhnout', 'Download')}
-      </a>
-    </div>
+    </>
+  );
+  return install ? (
+    <button type="button" className={cls} title={L('Nainstalovat hru jako aplikaci', 'Install the game as an app')} onClick={() => void install.prompt().then(() => setInstall(null))} data-pc>
+      {label}
+    </button>
+  ) : (
+    <a className={cls} href="balance-of-iron.html" download="balance-of-iron.html" target="_blank" rel="noopener" title={L('Stáhnout jeden soubor, hraje se offline dvojklikem', 'Download one file that plays offline with a double-click')} data-pc data-pc-download>
+      {label}
+    </a>
   );
 }
 
