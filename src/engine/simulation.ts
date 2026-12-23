@@ -138,6 +138,8 @@ export const TRIAL_DAYS = 15;
 export const WAR_DAYS = 25;
 /** Endless war: after a won war you may play on until this day. */
 export const ENDLESS_DAYS = 100;
+/** Surviving the war wins only with a net worth at least this many times the starting gold. */
+export const SURVIVE_GAIN = 1.2;
 
 export function createInitialState(seed = Date.now() % 2147483647, difficulty: DifficultyId = 'MASTER', opts: { tutorial?: boolean; allTech?: boolean; variety?: boolean; pack?: StartPackId; paths?: boolean } = {}): GameState {
   if (opts.tutorial) difficulty = 'APPRENTICE';
@@ -1025,6 +1027,11 @@ export const ENDING_INFO: Record<EndingId, { title: string; win: boolean; text: 
     win: false,
     text: L('Hlavní město padlo. Vítězná mocnost už neutrálního zbrojíře nepotřebuje — vaše dílna je znárodněna a vy kujete pro dobyvatele v řetězech.', "The capital has fallen. The victorious power no longer needs a neutral armourer — your workshop is nationalised and you forge for the conqueror in chains."),
   },
+  COLD_FORGE: {
+    title: L('Vyhaslá výheň', 'The Cold Forge'),
+    win: false,
+    text: L('Válka se přehnala kolem vás. Armády si našly jiné dodavatele, mistři odešli za prací a výheň vychladla. Přežili jste — ale manufaktura nevydělala nic.', 'The war swept past you. The armies found other suppliers, the masters left for work elsewhere and the forge went cold. You survived, but the manufactory earned nothing.'),
+  },
   LAST_STAND_SURVIVED: {
     title: L('Poslední vzdor — Přežití', "Last Stand — Survival"),
     win: true,
@@ -1128,8 +1135,9 @@ export function checkEndings(s: GameState): void {
     }
     const nw = (s.endless ? L(`Nekonečná válka do ${s.maxDays}. dne přežita. `, `Endless war survived to day ${s.maxDays}. `) : '') + L(`Čisté jmění: ${netWorth(s).toLocaleString('cs-CZ')} zl.`, `Net worth: ${num(netWorth(s))} g.`);
     const hero = heroOf(s);
-    // Surviving is a win only if the manufactory is worth more than the day you inherited it.
-    if (netWorth(s) < DIFFICULTY[s.difficulty].startGold) setEnding(s, 'ABYSS_BANKRUPT', L(`Válku jste přežili, ale manufaktura má menší cenu než v den, kdy jste ji zdědili. ${nw}`, `You survived the war, but the manufactory is worth less than the day you inherited it. ${nw}`));
+    // Surviving is a win only if the manufactory earned something: sitting the war out is not.
+    const need = Math.round(DIFFICULTY[s.difficulty].startGold * SURVIVE_GAIN);
+    if (netWorth(s) < need) setEnding(s, 'COLD_FORGE', L(`Na vítězství chtělo jmění aspoň ${need.toLocaleString('cs-CZ')} zl. ${nw}`, `A win needed a net worth of at least ${num(need)} g. ${nw}`));
     else if (netWorth(s) >= V.tycoonNetWorth) setEnding(s, 'TYCOON', nw);
     else if (hero && deedCount(s, 'HERO', hero) >= NE.heroDeeds && deedCount(s, 'HERO', enemyOf(hero)) <= NE.heroOther && s.factions[hero].trust >= NE.heroTrust) setEnding(s, 'HERO', L(`Za ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} rozhodnutých bitev. ${nw}`, `For the ${FACTION_INFO[hero].name}: ${deedCount(s, 'HERO', hero)} decided battles. ${nw}`));
     else if (deedCount(s, 'SECRET') >= NE.puppetDeeds && Math.max(E.suspicion, A.suspicion) < NE.puppetSuspicion) setEnding(s, 'PUPPETEER', L(`${deedCount(s, 'SECRET')} bitev rozhodnutých ve stínu. ${nw}`, `${deedCount(s, 'SECRET')} battles decided in the shadows. ${nw}`));

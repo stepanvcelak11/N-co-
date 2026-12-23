@@ -915,7 +915,7 @@ const BRIEFING = [
   },
   {
     title: L('Cesty k vítězství', "Paths to victory"),
-    text: L('Přežijte 25 dní a vyhrajete. Magnát: 15 000 zl. jmění na konci války. Architekt míru: vysajte obě pokladny pod 300 zl. s frontou na Kamenném mostě. Stínový vládce: důvěra ≥ 90 u obou a dluhopisy za 9 000 zl. A pokud vás odhalí obě strany najednou… připravte si sklad na poslední vzdor.', "Survive 25 days and you win. Magnate: 15,000 g net worth at the end of the war. Architect of peace: drain both treasuries below 300 g with the front at the Stone Bridge. Shadow ruler: trust ≥ 90 with both and bonds worth 9,000 g. And if both sides expose you at once… get your warehouse ready for a last stand."),
+    text: L('Přežijte 25 dní s manufakturou, která vydělává, a vyhrajete. Kdo jen odklikává dny, nechá válku padnout na jednu stranu. Magnát: 15 000 zl. jmění na konci války. Architekt míru: vysajte obě pokladny pod 300 zl. s frontou na Kamenném mostě. Stínový vládce: důvěra ≥ 90 u obou a dluhopisy za 9 000 zl. A pokud vás odhalí obě strany najednou… připravte si sklad na poslední vzdor.', "Survive 25 days with a manufactory that earns and you win. Whoever just clicks through the days lets the war fall to one side. Magnate: 15,000 g net worth at the end of the war. Architect of peace: drain both treasuries below 300 g with the front at the Stone Bridge. Shadow ruler: trust ≥ 90 with both and bonds worth 9,000 g. And if both sides expose you at once… get your warehouse ready for a last stand."),
     view: 'map' as const,
   },
 ];

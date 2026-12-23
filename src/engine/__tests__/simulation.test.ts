@@ -19,6 +19,7 @@ import {
   netWorth,
   resolveEvent,
   sellIntel,
+  ENDING_INFO,
 } from '../simulation';
 import type { ArsenalLot, Faction, GameState, ItemId, Quality, Sabotage } from '../types';
 import { BALANCER, BANKER, EMPIRE_ONLY, HONEST, IDLE, SHARK, playGame } from './bot';
@@ -471,17 +472,17 @@ describe('kompletní kampaň', () => {
     expect(exportSave(a)).toBe(exportSave(b));
   });
 
-  it('nečinný hráč prohraje, často zkrachuje na mzdách (ekonomika má riziko)', () => {
-    let bankrupt = 0;
+  it('nečinný hráč prohraje, a to hlavně proto, že bez něj válka padne na jednu stranu', () => {
+    let capital = 0;
     let lost = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const s = playGame(seed, IDLE, 60, (g) => ({ ...g, maxDays: 45 }));
-      if (['ABYSS_BANKRUPT', 'ABYSS_CAPITAL'].includes(s.ending ?? '')) lost++;
-      if (s.ending === 'ABYSS_BANKRUPT') bankrupt++;
+      if (!ENDING_INFO[s.ending!]?.win) lost++;
+      if (s.ending === 'ABYSS_CAPITAL') capital++;
     }
     // A lucky stalemate can carry an idle player through; almost never.
     expect(lost).toBeGreaterThanOrEqual(5);
-    expect(bankrupt).toBeGreaterThanOrEqual(2);
+    expect(capital).toBeGreaterThanOrEqual(3);
   });
 
   it('jednostranné zásobování Impéria vede k dobytí hlavního města (válka potřebuje rovnováhu)', () => {
@@ -830,5 +831,34 @@ describe('pašeráci', () => {
     expect(r.state.factions[c.faction].suspicion).toBeGreaterThan(susp);
     expect(r.state.arsenal.some((a) => a.quality === 'SUBSTITUTE' && a.owner === c.faction)).toBe(true);
     expect(Math.abs(r.state.gold - gold - (q.pay - q.cost))).toBeLessThanOrEqual(q.pay * 0.15);
+  });
+});
+
+describe('hráč, který jen odklikává dny', () => {
+  it('na Mistrovi skoro vždy prohraje a většinou kvůli válce, ne kvůli bankrotu', () => {
+    const ends: Record<string, number> = {};
+    const N = 20;
+    for (let seed = 1; seed <= N; seed++) {
+      let s = createInitialState(seed * 7919, 'MASTER', { variety: true, paths: true });
+      for (let i = 0; i < 40 && !s.ending; i++) {
+        if (s.pendingEventId) {
+          for (let o = 0; o < 4; o++) {
+            const r = resolveEvent(s, o);
+            if (r.ok) {
+              s = r.state;
+              break;
+            }
+          }
+        }
+        const r = endDay(s);
+        if (!r.ok) break;
+        s = r.state;
+      }
+      ends[s.ending ?? 'none'] = (ends[s.ending ?? 'none'] ?? 0) + 1;
+    }
+    const won = Object.entries(ends).filter(([e]) => ENDING_INFO[e as keyof typeof ENDING_INFO]?.win).reduce((a, [, n]) => a + n, 0);
+    expect(won).toBeLessThanOrEqual(4);
+    expect(ends.ABYSS_CAPITAL ?? 0).toBeGreaterThanOrEqual(N * 0.4);
+    expect(ends.ABYSS_CAPITAL ?? 0).toBeGreaterThan(ends.ABYSS_BANKRUPT ?? 0);
   });
 });

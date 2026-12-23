@@ -30,7 +30,7 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
     detectMult: 0.7,
     rivalAggression: 0.5,
     priceMult: 1.08,
-    imbalance: 0.12,
+    imbalance: 0.16,
     frontShift: false,
   },
   MASTER: {
@@ -54,7 +54,7 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
     detectMult: 1.35,
     rivalAggression: 1.6,
     priceMult: 0.92,
-    imbalance: 0.27,
+    imbalance: 0.22,
     frontShift: true,
   },
   IRON: {
@@ -66,7 +66,7 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
     detectMult: 1.5,
     rivalAggression: 1.9,
     priceMult: 0.88,
-    imbalance: 0.34,
+    imbalance: 0.27,
     frontShift: true,
   },
 };

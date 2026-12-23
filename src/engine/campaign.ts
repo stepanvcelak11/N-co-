@@ -142,13 +142,13 @@ export const BATTLE = {
   intelBonus: 0.15,
   pontoonPenalty: 0.5,
   /** Momentum: winning feeds the war machine. */
-  edgeOnCapture: 0.04,
-  edgeOnRepel: 0.04,
+  edgeOnCapture: 0.06,
+  edgeOnRepel: 0.05,
   edgeDecay: 0.996,
   frostPenalty: 0.85,
   medicineReduction: 0.45,
-  supplyPenaltyPerNode: 0.12,
-  homeBonusPerNode: 0.1,
+  supplyPenaltyPerNode: 0.07,
+  homeBonusPerNode: 0.05,
   brittleChance: 0.45,
   brittleMorale: 18,
 };
@@ -262,7 +262,7 @@ export function computeSide(
   // Rubber band: long supply lines weaken the attacker, home ground steels the defender.
   const distHome = Math.abs(node.id - CAPITAL[faction]);
   if (role === 'ATTACK' && distHome > 2) {
-    const supply = Math.max(0.6, 1 - BATTLE.supplyPenaltyPerNode * (distHome - 2));
+    const supply = Math.max(0.72, 1 - BATTLE.supplyPenaltyPerNode * (distHome - 2));
     multiplierPre *= supply;
     lines.push({ side: faction, tone: 'bad', text: L(`Zásobovací linie se táhnou přes ${distHome} uzly — vozy nestíhají (×${supply.toFixed(2)}).`, `Supply lines stretch across ${distHome} territories and the wagons cannot keep up (×${supply.toFixed(2)}).`) });
   }

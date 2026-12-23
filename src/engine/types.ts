@@ -262,6 +262,7 @@ export type EndingId =
   | 'ABYSS_TREASON'
   | 'ABYSS_BANKRUPT'
   | 'ABYSS_CAPITAL'
+  | 'COLD_FORGE'
   | 'LAST_STAND_SURVIVED'
   | 'LAST_STAND_FALLEN'
   | 'SURVIVOR'

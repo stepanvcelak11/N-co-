@@ -14,7 +14,7 @@ export interface Achievement {
   check: (s: GameState, worth: number) => boolean;
 }
 
-const won = (s: GameState) => !!s.ending && !['ABYSS_TREASON', 'ABYSS_BANKRUPT', 'ABYSS_CAPITAL', 'LAST_STAND_FALLEN', 'SURVIVOR', 'TRIAL_DONE'].includes(s.ending);
+const won = (s: GameState) => !!s.ending && !['ABYSS_TREASON', 'ABYSS_BANKRUPT', 'ABYSS_CAPITAL', 'COLD_FORGE', 'LAST_STAND_FALLEN', 'SURVIVOR', 'TRIAL_DONE'].includes(s.ending);
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'FIRST_WAR', icon: '⚔', title: L('První válka', 'First war'), text: L('Dohrajte celou válku (ne zkušební hru).', 'Play a whole war to its end (not the trial).'), check: (s) => !!s.ending && !s.tutorial },

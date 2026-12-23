@@ -87,12 +87,12 @@ describe('25denní válka a nekonečná válka', () => {
     expect(s.ending).toBe('SURVIVOR');
     expect(ENDING_INFO.SURVIVOR.win).toBe(true);
   });
-  it('kdo jen přežije s jměním pod počátečním kapitálem, zkrachuje', () => {
+  it('kdo jen přežije a nic nevydělá, nevyhrál (vyhaslá výheň)', () => {
     const s = createInitialState(11, 'MASTER', { paths: true });
     s.day = s.maxDays + 1;
     s.gold = 500;
     checkEndings(s);
-    expect(s.ending).toBe('ABYSS_BANKRUPT');
+    expect(s.ending).toBe('COLD_FORGE');
     expect(canGoEndless(s)).toBe(false);
   });
   it('po vítězství jde pokračovat do 100. dne a otevřít 4. hlavní cestu', () => {

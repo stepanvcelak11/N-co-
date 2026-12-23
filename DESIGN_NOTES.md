@@ -670,7 +670,26 @@ Hráč: „zaměř se čistě na vizuál a pořádně ho brutálně vylepši“.
 - **Mapa:** záložky a „den 22“ v hlášeních se už nelámou na dva řádky.
 - Na výšku (telefon i tablet) hra dál ukazuje výzvu k otočení: je navržená na šířku.
 
-## 38. Nápady do budoucna
+## 38. Kdo jen odklikává dny, prohraje válku (31. iterace)
+
+Podnět: hráč jen odklikával dny a přežil skoro 20 dní, a když padl, tak bankrotem. Prohra má ale přijít hlavně z války, kterou hráč ovlivňuje.
+
+- **Válka bez hráče padne rychleji na jednu stranu.** Setrvačnost vítězství `edgeOnCapture 0.04→0.06`, `edgeOnRepel 0.04→0.05`. Gumička slabší: zásobovací postih `0.12→0.07` za uzel (minimum ×0.72), domácí bonus obránce `0.1→0.05`.
+- **Výchozí nerovnováha armád zmírněná na těžších obtížnostech**, aby tamní aktivní hráči neprohrávali naslepo: Učeň 0.12→0.16, Cechmistr 0.27→0.22, Železná pěst 0.34→0.27, Mistr beze změny 0.2.
+- **Nový konec `COLD_FORGE` „Vyhaslá výheň“** (prohra) místo zavádějícího „bankrotu“: přežili jste, ale jmění je pod 1,2× počátečního zlata (`SURVIVE_GAIN`). Bankrot znamená zase jen skutečný dluh.
+- **Test v simulation.test.ts:** odklikávač na Mistrovi vyhraje nejvýš 4 z 20 her a pád hlavního města je u něj častější než bankrot.
+
+Výsledky odklikávače, 40 her:
+
+| Obtížnost | Pád hlavního města | Bankrot / vyhaslá výheň | Přežil | Medián dne konce |
+|---|---|---|---|---|
+| Mistr | 22 | 13 | 5 | 22 |
+| Cechmistr | 19 | 16 | 5 | 22 |
+| Železná pěst | 27 | 8 | 5 | 16 |
+
+Aktivní boti na Mistrovi přežívají 15–20 z 20 her, nejhůř žralok, který hraje jen pro zisk.
+
+## 39. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.
