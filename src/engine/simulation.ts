@@ -24,8 +24,9 @@ import {
   mutAdvanceOperation,
   mutResolveBattleDay,
   rollWeather,
+  shiftEdge,
 } from './campaign';
-import { ECONOMY, mutGenerateContracts, mutUpdatePrices } from './economy';
+import { ECONOMY, PLEA, mutGenerateContracts, mutUpdatePrices } from './economy';
 import {
   mutCheckDesertion,
   mutCheckExposure,
@@ -766,6 +767,13 @@ function mutDeliver(d: GameState, contractId: number, lotId: number, qty?: numbe
     if (lot.quality === 'SUBSTITUTE' && !mod(d, 'subPass') && chance(d, 0.1)) {
       fs.suspicion = Math.min(100, fs.suspicion + 5);
       msg += L(' Přejímací důstojník si všiml lehčí váhy (+5 podezření).', " The receiving officer noticed the lighter weight (+5 suspicion).");
+    }
+    if (c.delivered >= c.qty && c.plea) {
+      fs.morale = Math.min(100, fs.morale + PLEA.morale);
+      shiftEdge(d, c.faction, PLEA.edge);
+      fs.trust = Math.min(100, fs.trust + PLEA.trust);
+      d.flags.pleasAnswered = (d.flags.pleasAnswered ?? 0) + 1;
+      msg += L(` Volání o pomoc vyslyšeno: obránci ${FACTION_INFO[c.faction].short} se vzchopili (morálka +${PLEA.morale}, síla +${Math.round(PLEA.edge * 100)} %).`, ` Call for help answered: the ${FACTION_INFO[c.faction].short} defenders rally (morale +${PLEA.morale}, strength +${Math.round(PLEA.edge * 100)} %).`);
     }
     if (c.delivered >= c.qty) {
       d.contracts = d.contracts.filter((x) => x.id !== c.id);

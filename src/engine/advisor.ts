@@ -44,7 +44,7 @@ export function warTension(s: GameState): WarTension {
     }
   }
   let text: string;
-  if (threatened && level === 'CRITICAL') text = L(`${nodes(s)[CAPITAL[threatened]].name} je v obležení! Pád = konec vaší neutrality.`, `${nodes(s)[CAPITAL[threatened]].name} is under siege! Its fall = the end of your neutrality.`);
+  if (threatened && level === 'CRITICAL') text = L(`${nodes(s)[CAPITAL[threatened]].name} je v obležení! Jeho pád ukončí válku i vaši hru. Dodávky obráncům ho mohou zachránit.`, `${nodes(s)[CAPITAL[threatened]].name} is under siege! Its fall ends the war and your game. Supplies to the defenders can save it.`);
   else if (threatened) text = L(`Fronta je u bran: ${FACTION_INFO[threatened].short} brání poslední uzel před hlavním městem.`, `The front is at the gates: ${FACTION_INFO[threatened].short} defends the last node before the capital.`);
   else if (leader && Math.abs(strength) > 0.2) text = L(`${FACTION_INFO[leader].short} má drtivou převahu. Bez pomoci slabšímu brzy padne další uzel.`, `${FACTION_INFO[leader].short} has crushing superiority. Without help to the weaker side another node will fall soon.`);
   else if (leader) text = L(`${FACTION_INFO[leader].short} má navrch. Rovnováha se naklání.`, `${FACTION_INFO[leader].short} has the upper hand. The balance is tipping.`);
@@ -94,6 +94,9 @@ export function dayChecklist(s: GameState): CheckItem[] {
     if (s.factions[f].suspicion >= 85) out.push({ level: 'danger', text: L(`Podezření ${FACTION_INFO[f].short} ${Math.round(s.factions[f].suspicion)} % — při 100 vás veřejně obviní.`, `${FACTION_INFO[f].short} suspicion ${Math.round(s.factions[f].suspicion)} % — at 100 they will accuse you publicly.`) });
   }
   const t = warTension(s);
-  if (t.level === 'CRITICAL' || t.level === 'HIGH') out.push({ level: t.level === 'CRITICAL' ? 'danger' : 'warn', text: t.text });
+  const plea = s.contracts.find((c) => c.plea && c.delivered < c.qty);
+  if (plea)
+    out.push({ level: t.level === 'CRITICAL' ? 'danger' : 'warn', text: L(`${t.text} ${FACTION_INFO[plea.faction].short} volá o pomoc: ${CATALOG[plea.itemId].short} ×${plea.qty - plea.delivered} v Diplomacii. Splnění posílí obránce.`, `${t.text} ${FACTION_INFO[plea.faction].short} calls for help: ${CATALOG[plea.itemId].short} ×${plea.qty - plea.delivered} in Diplomacy. Filling it steels the defenders.`) });
+  else if (t.level === 'CRITICAL' || t.level === 'HIGH') out.push({ level: t.level === 'CRITICAL' ? 'danger' : 'warn', text: t.text });
   return out;
 }

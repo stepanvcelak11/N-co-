@@ -40,7 +40,7 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
     <li
       className="rounded border bg-[#1a1009] p-1.5"
       title={c.note}
-      style={{ boxShadow: `inset 4px 0 0 ${c.express ? '#ffae3d' : fc}`, borderColor: c.express ? '#ffae3d99' : c.accepted ? `${fc}99` : '#6b4e2c' }}
+      style={{ boxShadow: `inset 4px 0 0 ${c.express ? '#ffae3d' : c.plea ? '#ff5f4f' : fc}${c.plea ? ', 0 0 0 1px #ff5f4f55' : ''}`, borderColor: c.express ? '#ffae3d99' : c.plea ? '#ff5f4fcc' : c.accepted ? `${fc}99` : '#6b4e2c' }}
     >
       <div className="flex items-center gap-1.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-edge bg-[#1a1009]">
@@ -65,9 +65,14 @@ function ContractCard({ c, game }: { c: Contract; game: GameState }) {
         </div>
       </div>
       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
+        {c.plea && (
+          <Pill kind="bad" solid title={L('Obležené město prosí o zbraně. Splněním celé zakázky dostanou obránci morálku a sílu navíc.', 'The besieged city begs for arms. Filling the whole order gives the defenders extra morale and strength.')}>
+            {L('🔥 Volání o pomoc', '🔥 Call for help')}
+          </Pill>
+        )}
         {c.express && <Pill kind="warn" solid>{L('⚡ Expres +50 %', "⚡ Express +50 %")}</Pill>}
         {c.accepted && !c.express && <Pill color={fc} solid>{L('✍ Podepsáno', "✍ Signed")}</Pill>}
-        {!c.accepted && !c.express && <Pill kind="muted">{L('nabídka', "offer")}</Pill>}
+        {!c.accepted && !c.express && !c.plea && <Pill kind="muted">{L('nabídka', "offer")}</Pill>}
         {c.minQuality && <Tag color="#ff5f4f" title={L("Inspektor odmítne náhražky", "The inspector will refuse substitutes")}>{L('bez náhražek', "no substitutes")}</Tag>}
         {have > 0 && <Pill kind="good">{L('📦 skladem ', "📦 in stock ")} {have}</Pill>}
         {missing > have && need === 0 && <Pill kind="info">{L('⚒ ve výrobě', "⚒ in production")}</Pill>}
@@ -213,7 +218,7 @@ function EnvoyPanel({ f, game }: { f: Faction; game: GameState }) {
   const fs = game.factions[f];
   const info = FACTION_INFO[f];
   const mood = envoyMood(game, f);
-  const contracts = game.contracts.filter((c) => c.faction === f).sort((a, b) => Number(b.express) - Number(a.express) || a.deadlineDay - b.deadlineDay);
+  const contracts = game.contracts.filter((c) => c.faction === f).sort((a, b) => Number(b.express) - Number(a.express) || Number(!!b.plea) - Number(!!a.plea) || a.deadlineDay - b.deadlineDay);
   const exposed = isExposed(game, f);
   return (
     <Panel title={info.name} accent={info.color} icon={f === 'EMPIRE' ? '👑' : '🕊'} className="min-h-0" bodyClass="min-h-0 overflow-y-auto p-1.5 tab:p-2">

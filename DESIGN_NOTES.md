@@ -689,7 +689,21 @@ Výsledky odklikávače, 40 her:
 
 Aktivní boti na Mistrovi přežívají 15–20 z 20 her, nejhůř žralok, který hraje jen pro zisk.
 
-## 39. Nápady do budoucna
+## 39. Volání o pomoc (32. iterace)
+
+Navazuje na 38: když válka bez hráče padá, hráč musí mít jasnou páku, jak pád hlavního města zvrátit.
+
+- **Kdy přijde volání:** strana, která brání hlavní město nebo poslední uzel před ním, pošle zakázku „🔥 Volání o pomoc“. Je to věc, kterou obránci nejvíc potřebují: 2–4 kusy za 1,35× základní ceny s rozumným termínem (`PLEA` v economy.ts).
+- **Pravidla zakázky:** jde o nepodepsanou nabídku. Konkurence (Grimm) ji nesebere a propadne bez trestu. Smlouvat se o ní nedá. Stejná strana zavolá znovu nejdřív za 5 dní.
+- **Splnění celé zakázky:** obránci dostanou morálku +10, válečnou sílu +6 % a důvěru +4. Kronika to zapíše a za první vyslyšené volání je úspěch „Na hradbách“.
+- **UI:**
+  - **Diplomacie:** karta má červený rámeček a štítek „Volání o pomoc“ a řadí se hned za expresní zakázky.
+  - **Kontrolní seznam dne:** u obleženého města ukazuje, co přesně dodat.
+  - **Text o obležení:** říká, že pád ukončí hru a že dodávky obráncům ho mohou zachránit.
+
+Na bilanci to aktivním hráčům pomáhá s udržením války: žralok už s hlavním městem neprohrává. Odklikávače to neovlivní, protože nic nedodává.
+
+## 40. Nápady do budoucna
 - Druhý syndikát (konkurenční zbrojíř), který přebírá zakázky, když je hráč nespolehlivý.
 - Pašerácká trasa přes bažiny jako alternativní trh se surovinami.
 - Vícekolové vyjednávání ceny místo jednoho hodu.

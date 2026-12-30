@@ -34,6 +34,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'GRIMM_BREAKER', icon: '🌙', title: L('Noční směna', 'Night shift'), text: L('Zastavte Grimmovu slévárnu třikrát v jedné válce.', 'Stop the Grimm Foundry three times in one war.'), live: true, check: (s) => (s.flags.rivalHits ?? 0) >= 3 },
   { id: 'HAGGLER', icon: '⚖', title: L('Kupec z Brodu', 'Ironford trader'), text: L('Uspějte i ve třetím, nejtěžším kole smlouvání.', 'Succeed even in the third, hardest round of haggling.'), live: true, check: (s) => (s.flags.haggleTriple ?? 0) > 0 },
   { id: 'SMUGGLER', icon: '🏴', title: L('Přítel pašeráků', 'Friend of smugglers'), text: L('Doplňte 3 zakázky zbožím od pašeráků.', 'Fill 3 orders with smuggled goods.'), live: true, check: (s) => (s.flags.smuggled ?? 0) >= 3 },
+  { id: 'RESCUER', icon: '🔥', title: L('Na hradbách', 'On the walls'), text: L('Vyslyšte volání o pomoc obleženého města.', 'Answer a besieged city’s call for help.'), live: true, check: (s) => (s.flags.pleasAnswered ?? 0) > 0 },
   { id: 'DAILY', icon: '☀', title: L('Výzva dne', 'Daily challenge'), text: L('Dohrajte výzvu dne.', 'Finish a daily challenge.'), check: (s) => !!s.ending && !!s.flags.dailyDate },
   { id: 'ENDLESS', icon: '∞', title: L('Stoletá válka', 'The hundred-day war'), text: L('Přežijte nekonečnou válku až do 100. dne.', 'Survive the endless war to day 100.'), check: (s) => !!s.endless && !!s.ending && s.day > s.maxDays && !s.ending.startsWith('ABYSS') },
 ];

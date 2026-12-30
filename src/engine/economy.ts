@@ -135,6 +135,18 @@ export function openValue(state: GameState, faction: Faction): number {
 }
 
 /** Creates new faction contracts for the day. Returns created contracts (already pushed to state). */
+/** A besieged side's call for help. */
+export const PLEA = {
+  /** Price per piece against the base price. */
+  price: 1.35,
+  /** Days before the same side calls again. */
+  cooldown: 5,
+  /** Filling the whole call: the defenders' morale, war edge and goodwill. */
+  morale: 10,
+  edge: 0.06,
+  trust: 4,
+};
+
 export function mutGenerateContracts(state: GameState): Contract[] {
   const created: Contract[] = [];
   if (state.lastStand) return created;
@@ -189,6 +201,39 @@ export function mutGenerateContracts(state: GameState): Contract[] {
       };
       state.contracts.push(c);
       created.push(c);
+    }
+
+    // Call for help: a side defending its capital (or the last node before it) begs for arms.
+    const threatDist = Math.abs(op.nodeId - CAPITAL[f]);
+    const lastPlea = state.flags[`plea_${f}`] ?? -99;
+    if (op.attacker !== f && threatDist <= 1 && state.day - lastPlea >= PLEA.cooldown && !state.contracts.some((c) => c.faction === f && c.plea)) {
+      const best = knownItems(state)
+        .map((id) => ({ id, u: itemUtility(state, f, id, stages) }))
+        .sort((a, b) => b.u - a.u)[0];
+      if (best) {
+        const def = CATALOG[best.id];
+        const qty = def.productionDays >= 3 ? 2 : def.productionDays === 2 ? 3 : 4;
+        const price = Math.round(def.baseSellPrice * PLEA.price * priceMod * grudgeMult(state, f));
+        const city = nodes(state)[CAPITAL[f]].name;
+        const c: Contract = {
+          id: state.nextId++,
+          faction: f,
+          itemId: best.id,
+          qty,
+          delivered: 0,
+          pricePerUnit: price,
+          issuedDay: state.day,
+          deadlineDay: state.day + def.productionDays * Math.ceil(qty / WORKSHOP_CAPACITY[state.workshops[def.workshop].level]) + 2,
+          express: false,
+          haggled: true,
+          accepted: false,
+          plea: true,
+          note: L(`${city} volá o pomoc: ${def.short} pro obránce hradeb. Kdo je dodá, toho si město zapamatuje.`, `${city} calls for help: ${def.short} for the defenders on the walls. The city will remember whoever brings them.`),
+        };
+        state.flags[`plea_${f}`] = state.day;
+        state.contracts.push(c);
+        created.push(c);
+      }
     }
 
     // Express order for the next battle phase (+50 %)

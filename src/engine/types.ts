@@ -157,6 +157,8 @@ export interface Contract {
   counter?: number;
   /** Minimum quality demanded (inspectors check on delivery). */
   minQuality?: Quality;
+  /** A besieged side's call for help: pays well, and filling it steels the defence. */
+  plea?: boolean;
   note: string;
 }
 

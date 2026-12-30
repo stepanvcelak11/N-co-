@@ -101,13 +101,13 @@ export function mutRivalDay(s: GameState): string[] {
     s.flags.pressure_iron = (s.flags.pressure_iron ?? 0) + RIVAL.hoardPressure;
     out.push(L(`${r.name} skoupila železo na trhu. Cena železa jde nahoru.`, `${r.name} bought up the iron on the market. The price of iron goes up.`));
   }
-  const offers = s.contracts.filter((c) => !c.accepted && !c.express && c.issuedDay < s.day && c.delivered === 0);
+  const offers = s.contracts.filter((c) => !c.accepted && !c.express && !c.plea && c.issuedDay < s.day && c.delivered === 0);
   if (!offers.length) return out;
   const p = RIVAL.snatchChance * diff(s).rivalAggression * (1 + r.reputation / 100) * (r.cartel ? 0.5 : 1);
   // up to two snatches a day for a strong rival
   const attempts = r.reputation > 60 ? 2 : 1;
   for (let i = 0; i < attempts; i++) {
-    const pool = s.contracts.filter((c) => !c.accepted && !c.express && c.issuedDay < s.day && c.delivered === 0);
+    const pool = s.contracts.filter((c) => !c.accepted && !c.express && !c.plea && c.issuedDay < s.day && c.delivered === 0);
     if (!pool.length || !chance(s, p)) continue;
     const c = pick(s, pool);
     s.contracts = s.contracts.filter((x) => x.id !== c.id);
